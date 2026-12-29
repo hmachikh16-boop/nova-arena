@@ -30397,6 +30397,32 @@ void main() {
       const hood = box(g, 0.28, 0.07, 0.23, wood, side * 1.5, 1.34, 1.68);
       hood.rotation.z = 0.08;
     }
+    const ridgeCap = mat("#613b32"), tileHighlight = mat("#b56c50");
+    box(g, 0.18, 0.18, 3.05, ridgeCap, 0, 4.02, 0);
+    for (let side of [-1, 1]) {
+      for (let row = 0; row < 4; row++) {
+        for (let col = 0; col < 7; col++) {
+          const tile = box(g, 0.48, 0.045, 0.36, tileHighlight, col * 0.52 - 1.56, 3.72 - row * 0.31, side * (0.18 + row * 0.42));
+          tile.rotation.x = side * 0.48;
+        }
+      }
+      for (let r = 0; r < 5; r++) box(g, 0.11, 0.18, 0.14, woodLight, -1.62 + r * 0.81, 0.22, side * 1.48);
+    }
+    box(g, 0.86, 0.62, 0.08, darkWood, 0, 2.76, 1.48);
+    box(g, 0.7, 0.46, 0.045, woodLight, 0, 2.76, 1.54);
+    for (const side of [-1, 1]) {
+      box(g, 0.055, 0.5, 0.04, wood, side * 0.34, 2.76, 1.58);
+      const brace = box(g, 0.045, 0.48, 0.04, woodLight, side * 0.17, 2.76, 1.61);
+      brace.rotation.z = side * 0.72;
+    }
+    const ventRing = new Mesh(new TorusGeometry(0.19, 0.045, 5, 12), woodLight);
+    ventRing.position.set(0, 2.88, 1.62);
+    g.add(ventRing);
+    for (const side of [-1, 1]) {
+      for (let row = 0; row < 4; row++) box(g, 0.2, 0.26, 0.12, stone, side * 1.88, 0.28 + row * 0.52, 1.43);
+      box(g, 0.12, 0.12, 0.22, woodLight, side * 1.82, 0.12, 1.62);
+    }
+    box(g, 1.3, 0.12, 0.22, stone, 0, 0.08, 1.62);
     box(g, 1.1, 0.12, 0.72, woodLight, 1.93, 1.9, -0.15);
   }
   function addCoop(x, z) {
@@ -30425,6 +30451,27 @@ void main() {
       box(g, 0.06, 0.2, 0.05, woodLight, nx - 0.2, 0.55, 1.4);
       box(g, 0.06, 0.2, 0.05, woodLight, nx + 0.2, 0.55, 1.4);
     }
+    const coopTile = mat("#b96c4e"), coopRidge = mat("#704338");
+    for (const side of [-1, 1]) {
+      for (let row = 0; row < 3; row++) {
+        for (let col = 0; col < 5; col++) {
+          const tile = box(g, 0.42, 0.04, 0.3, coopTile, col * 0.43 - 0.86, 2.42 - row * 0.2, side * (0.12 + row * 0.27));
+          tile.rotation.x = side * 0.48;
+        }
+      }
+    }
+    box(g, 0.16, 0.14, 2.35, coopRidge, 0, 2.55, 0);
+    box(g, 0.92, 0.12, 0.12, wood, 0, 1.05, 1.09);
+    box(g, 0.72, 0.3, 0.055, woodLight, 0, 1.34, 1.1);
+    box(g, 0.08, 0.08, 0.045, mat("#d6b45d"), 0.27, 0.48, 1.16);
+    box(g, 0.7, 0.22, 0.07, wood, 0, 1.86, 1.08);
+    box(g, 0.52, 0.1, 0.04, woodLight, 0, 1.86, 1.13);
+    for (let i = 0; i < 3; i++) box(g, 0.055, 0.28, 0.045, woodLight, -0.17 + i * 0.17, 1.86, 1.16);
+    for (const side of [-1, 1]) {
+      box(g, 0.2, 0.3, 0.18, stone, side * 1.17, 0.18, 0.98);
+      box(g, 0.16, 0.16, 0.16, woodLight, side * 1.13, 1.72, 0.98);
+    }
+    box(g, 0.96, 0.09, 0.82, stone, 0, 0.055, 1.62);
     for (let i = 0; i < 4; i++) box(g, 0.48, 0.045, 0.06, woodLight, -1.24, 0.95 + i * 0.15, -0.15);
     const ramp = box(g, 0.78, 0.09, 0.72, woodLight, 0, 0.12, 1.52);
     ramp.rotation.x = -0.18;
@@ -30906,6 +30953,47 @@ void main() {
     box(g, 0.52, 1.5, 0.52, mat("#92705a"), 1.3, 3.45, -0.72);
     box(g, 0.68, 0.13, 0.68, stone, 1.3, 4.22, -0.72);
     sphere(g, 0.24, mat("#a7b9a0"), 0, 3.18, 1.72, 1, 1, 0.25);
+    const cornerStone = mat("#a49b82"), iron = mat("#514b40"), glassGlow = new MeshStandardMaterial({ color: "#d9d9ae", emissive: "#8c8b54", emissiveIntensity: 0.22, roughness: 0.28 });
+    for (const side of [-1, 1]) for (const front of [-1, 1]) {
+      for (let level = 0; level < 4; level++) {
+        const block = box(g, 0.22, 0.24, 0.2, cornerStone, side * 1.91, 0.32 + level * 0.57, front * 1.58);
+        block.rotation.y = level % 2 * 0.12;
+      }
+    }
+    for (const side of [-1, 1]) {
+      for (const wing of [-1, 1]) {
+        box(g, 0.16, 0.76, 0.075, trim, side * 1.22 + wing * 0.43, 1.62, 1.79);
+        for (let slat = 0; slat < 4; slat++) box(g, 0.14, 0.045, 0.09, woodLight, side * 1.22 + wing * 0.43, 1.36 + slat * 0.17, 1.84);
+        box(g, 0.045, 0.13, 0.035, iron, side * 1.22 + wing * 0.43 - wing * 0.055, 1.35, 1.9);
+      }
+      box(g, 1.02, 0.1, 0.42, trim, side * 1.22, 1.04, 1.96);
+      for (let j = 0; j < 5; j++) {
+        const flowerColor = ["#e9b6a2", "#f0dca5", "#d9c5e8"][j % 3];
+        sphere(g, 0.065, mat(flowerColor), side * 1.22 - 0.38 + j * 0.19, 1.34 + j % 2 * 0.035, 2.02, 0.9, 0.8, 0.9);
+      }
+    }
+    for (const side of [-1, 1]) {
+      box(g, 0.08, 0.58, 0.08, woodLight, side * 1.08, 0.42, 2.82);
+      box(g, 0.08, 0.58, 0.08, woodLight, side * 0.36, 0.42, 2.82);
+      box(g, 0.82, 0.075, 0.09, trim, side * 0.72, 0.68, 2.82);
+      for (let post = 0; post < 3; post++) box(g, 0.045, 0.42, 0.045, woodLight, side * (0.43 + post * 0.28), 0.43, 2.82);
+    }
+    box(g, 0.78, 0.12, 0.055, woodLight, 0, 1.92, 1.79);
+    for (const side of [-1, 1]) {
+      const lantern = new Group();
+      lantern.position.set(side * 1.02, 2.12, 2.12);
+      g.add(lantern);
+      box(lantern, 0.055, 0.2, 0.055, iron, 0, 0.18, 0);
+      box(lantern, 0.24, 0.055, 0.2, trim, 0, 0.29, 0);
+      const glow = new Mesh(new BoxGeometry(0.13, 0.18, 0.13), glassGlow);
+      glow.position.y = 0.15;
+      lantern.add(glow);
+      box(lantern, 0.2, 0.045, 0.18, trim, 0, 0.045, 0);
+    }
+    for (let row = 0; row < 4; row++) {
+      box(g, 0.54, 0.035, 0.018, cornerStone, 1.3, 3.02 + row * 0.27, -0.445);
+    }
+    box(g, 0.72, 0.1, 0.72, trim, 1.3, 4.3, -0.72);
     const walk = new InstancedMesh(new BoxGeometry(0.62, 0.07, 0.42), stone, 8), dummy = new Object3D();
     for (let i = 0; i < 8; i++) {
       dummy.position.set(-0.15 - i * 0.13, 0.045, 2.85 + i * 0.62);
