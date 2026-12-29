@@ -158,8 +158,25 @@ function addBarn(x,z){
  /* Stone footing lifts the timber walls visually off the grass. */
  box(g,3.95,.28,3.02,stone,0,.14,0);
  box(g,3.7,2.5,2.8,wall,0,1.42,0);
- const roof=new THREE.Mesh(new THREE.ConeGeometry(2.65,1.65,4),roofMat);
- roof.rotation.y=Math.PI/4;roof.position.set(0,3.25,0);roof.scale.set(1,1,.8);roof.castShadow=true;g.add(roof);
+ /* Rebuilt gable roof: two clean pitched planes instead of the old faceted cone. */
+ for(const side of [-1,1]){
+  const roofPlane=box(g,4.05,.16,2.28,roofMat,0,3.29,side*.76);
+  roofPlane.rotation.x=side*.77;roofPlane.castShadow=true;roofPlane.receiveShadow=true;
+  const underEave=box(g,4.12,.12,.16,roofEdge,0,2.57,side*1.49);
+  underEave.rotation.x=side*.77;
+ }
+ /* Timber gable silhouette at both ends, with a dark recessed triangular infill. */
+ const gableShape=new THREE.Shape();gableShape.moveTo(-1.9,2.62);gableShape.lineTo(1.9,2.62);gableShape.lineTo(0,4.03);gableShape.closePath();
+ const gableGeo=new THREE.ShapeGeometry(gableShape);
+ for(const zSide of [-1,1]){
+  const gable=new THREE.Mesh(gableGeo,wall);gable.position.set(0,0,zSide*1.405);gable.material=wall;gable.castShadow=true;gable.receiveShadow=true;
+  if(zSide<0)gable.rotation.y=Math.PI;
+  g.add(gable);
+  for(const side of [-1,1]){
+   const rake=box(g,.14,1.62,.16,woodLight,side*1.05,3.31,zSide*1.47);rake.rotation.z=side*.93;
+  }
+  box(g,3.92,.13,.14,darkWood,0,2.59,zSide*1.48);
+ }
  /* Front timber cladding and corner framing. */
  for(let y=.35;y<2.45;y+=.34)box(g,3.66,.055,.045,y%0.68<.34?woodLight:darkWood,0,y,1.425);
  for(const side of [-1,1]){
@@ -198,18 +215,7 @@ function addBarn(x,z){
   sphere(g,.105,lampMat,side*1.5,1.18,1.72,.85,1.15,.85);
   const hood=box(g,.28,.07,.23,wood,side*1.5,1.34,1.68);hood.rotation.z=.08;
  }
- /* Roof detailing: raised ridge, repeated tile courses and exposed rafter tails. */
- const ridgeCap=mat('#613b32'),tileHighlight=mat('#b56c50');
- box(g,.18,.18,3.05,ridgeCap,0,4.02,0);
- for(let side of [-1,1]){
-  for(let row=0;row<4;row++){
-   for(let col=0;col<7;col++){
-    const tile=box(g,.48,.045,.36,tileHighlight,col*.52-1.56,3.72-row*.31,side*(.18+row*.42));
-    tile.rotation.x=side*.48;
-   }
-  }
-  for(let r=0;r<5;r++)box(g,.11,.18,.14,woodLight,-1.62+r*.81,.22,side*1.48);
- }
+ /* The roof is now dressed by one consistent instanced tile system below. */
  /* Gable hay-loft doors and a small round vent make the upper facade readable. */
  box(g,.86,.62,.08,darkWood,0,2.76,1.48);
  box(g,.7,.46,.045,woodLight,0,2.76,1.54);
@@ -295,7 +301,7 @@ function addBarn(x,z){
  const tileDummy=new THREE.Object3D();let tileIndex=0;
  for(const side of [-1,1])for(let row=0;row<4;row++)for(let col=0;col<9;col++){
   tileDummy.position.set(-1.48+col*.37,3.86-row*.34,side*(.2+row*.39));
-  tileDummy.rotation.set(side*.48,0,(col%2?-.025:.025));tileDummy.updateMatrix();
+  tileDummy.rotation.set(side*.77,0,(col%2?-.018:.018));tileDummy.updateMatrix();
   barnTiles.setMatrixAt(tileIndex++,tileDummy.matrix);
   barnTiles.setColorAt(tileIndex-1,new THREE.Color((row+col)%4===0?'#85483a':(row+col)%3===0?'#b16a50':'#a65d47'));
  }
@@ -304,8 +310,8 @@ function addBarn(x,z){
  /* Premium roof finish: layered eaves, weathered accents and a raised ridge crown. */
  const barnRoofTrim=mat('#6d4034'),barnRoofHighlight=mat('#c17a5b');
  for(const side of [-1,1]){
-  const eave=box(g,3.92,.13,.16,barnRoofTrim,0,2.55,side*1.48);eave.rotation.x=side*.48;
-  for(let i=0;i<7;i++){const cap=box(g,.22,.075,.18,i%3===0?barnRoofHighlight:roofEdge,-1.68+i*.56,2.59,side*1.52);cap.rotation.x=side*.48;}
+  const eave=box(g,3.92,.13,.16,barnRoofTrim,0,2.55,side*1.48);eave.rotation.x=side*.77;
+  for(let i=0;i<7;i++){const cap=box(g,.22,.075,.18,i%3===0?barnRoofHighlight:roofEdge,-1.68+i*.56,2.59,side*1.52);cap.rotation.x=side*.77;}
  }
  const barnRidgeCaps=new THREE.InstancedMesh(new THREE.CylinderGeometry(.095,.095,.3,8),barnRoofHighlight,11),barnRidgeDummy=new THREE.Object3D();
  for(let i=0;i<11;i++){barnRidgeDummy.position.set(-1.5+i*.3,4.02,0);barnRidgeDummy.rotation.z=Math.PI/2;barnRidgeDummy.updateMatrix();barnRidgeCaps.setMatrixAt(i,barnRidgeDummy.matrix)}
