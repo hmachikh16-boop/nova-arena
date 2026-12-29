@@ -30112,7 +30112,7 @@ void main() {
   var mat = (color, roughness = 0.92) => new MeshStandardMaterial({ color, roughness });
   var scene = new Scene();
   scene.background = new Color("#b9c9b0");
-  scene.fog = new Fog("#b9c9b0", 40, 80);
+  scene.fog = new Fog("#b9c9b0", 145, 280);
   var camera = new OrthographicCamera(-16, 16, 12, -12, 0.1, 140);
   camera.position.set(18, 22, 20);
   camera.lookAt(0, 0, 0);
@@ -30145,10 +30145,10 @@ void main() {
   sun.position.set(-12, 22, 10);
   sun.castShadow = true;
   sun.shadow.mapSize.set(1024, 1024);
-  sun.shadow.camera.left = -28;
-  sun.shadow.camera.right = 28;
-  sun.shadow.camera.top = 25;
-  sun.shadow.camera.bottom = -25;
+  sun.shadow.camera.left = -72;
+  sun.shadow.camera.right = 72;
+  sun.shadow.camera.top = 62;
+  sun.shadow.camera.bottom = -62;
   sun.shadow.bias = -25e-5;
   scene.add(sun);
   function makeFarmTexture(base, tones, seed, style = "speckle") {
@@ -30204,7 +30204,7 @@ void main() {
   var pathMaterial = mat("#ffffff");
   pathMaterial.map = pathTexture;
   pathMaterial.map.repeat.set(3, 1);
-  var ground = new Mesh(new BoxGeometry(42, 0.65, 36), grass);
+  var ground = new Mesh(new BoxGeometry(132.8, 0.65, 113.8), grass);
   ground.position.y = -0.36;
   ground.receiveShadow = true;
   scene.add(ground);
@@ -31816,6 +31816,65 @@ void main() {
   pebbleMesh.count = pebbleCount;
   pebbleMesh.instanceMatrix.needsUpdate = true;
   scene.add(pebbleMesh);
+  var outerMeadow = new Group();
+  scene.add(outerMeadow);
+  var outerSeed = 20261230;
+  var outerRand = () => {
+    outerSeed = outerSeed * 1664525 + 1013904223 >>> 0;
+    return outerSeed / 4294967296;
+  };
+  var outerGrass = new InstancedMesh(new ConeGeometry(0.055, 0.42, 5), grassLight, 1500);
+  var outerGrassDummy = new Object3D();
+  var outerGrassCount = 0;
+  for (let i = 0; i < 1500; i++) {
+    const x = -64 + outerRand() * 128, z = -55 + outerRand() * 110;
+    if (Math.abs(x) < 22 && Math.abs(z) < 18) continue;
+    outerGrassDummy.position.set(x, 0.2, z);
+    outerGrassDummy.rotation.set(0, outerRand() * Math.PI * 2, (outerRand() - 0.5) * 0.28);
+    const scale = 0.55 + outerRand() * 0.9;
+    outerGrassDummy.scale.set(scale, scale, scale);
+    outerGrassDummy.updateMatrix();
+    outerGrass.setMatrixAt(outerGrassCount++, outerGrassDummy.matrix);
+    if (outerGrassCount >= 1500) break;
+  }
+  outerGrass.count = outerGrassCount;
+  outerGrass.instanceMatrix.needsUpdate = true;
+  outerMeadow.add(outerGrass);
+  var outerFlowerMaterials = [mat("#e8d6a0"), mat("#d99a91"), mat("#d7c5e8")];
+  var outerFlowers = new InstancedMesh(new SphereGeometry(0.085, 6, 5), outerFlowerMaterials[0], 260);
+  var outerFlowerCount = 0;
+  for (let i = 0; i < 260; i++) {
+    const x = -63 + outerRand() * 126, z = -54 + outerRand() * 108;
+    if (Math.abs(x) < 23 && Math.abs(z) < 19) continue;
+    outerGrassDummy.position.set(x, 0.16, z);
+    outerGrassDummy.rotation.set(0, outerRand() * Math.PI * 2, 0);
+    const scale = 0.65 + outerRand() * 0.7;
+    outerGrassDummy.scale.set(scale, scale * 1.2, scale);
+    outerGrassDummy.updateMatrix();
+    outerFlowers.setMatrixAt(outerFlowerCount, outerGrassDummy.matrix);
+    outerFlowers.setColorAt(outerFlowerCount, new Color(["#e8d6a0", "#d99a91", "#d7c5e8"][i % 3]));
+    outerFlowerCount++;
+  }
+  outerFlowers.count = outerFlowerCount;
+  outerFlowers.instanceMatrix.needsUpdate = true;
+  if (outerFlowers.instanceColor) outerFlowers.instanceColor.needsUpdate = true;
+  outerMeadow.add(outerFlowers);
+  var islandRim = new InstancedMesh(new DodecahedronGeometry(0.72, 0), stone, 240);
+  var rimCount = 0;
+  for (let i = 0; i < 240; i++) {
+    const perimeter = i / 240 * 4, edge = perimeter < 1 ? "north" : perimeter < 2 ? "east" : perimeter < 3 ? "south" : "west";
+    const t = perimeter % 1;
+    const x = edge === "north" ? -64 + t * 128 : edge === "south" ? 64 - t * 128 : edge === "east" ? 64 : -64;
+    const z = edge === "east" ? -55 + t * 110 : edge === "west" ? 55 - t * 110 : edge === "north" ? -55 : 55;
+    outerGrassDummy.position.set(x, 0.08 + i % 4 * 0.025, z);
+    outerGrassDummy.rotation.set(outerRand() * 0.2, outerRand() * Math.PI * 2, outerRand() * 0.2);
+    const scale = 0.75 + outerRand() * 0.85;
+    outerGrassDummy.scale.set(scale, 0.5 + outerRand() * 0.45, scale);
+    outerGrassDummy.updateMatrix();
+    islandRim.setMatrixAt(rimCount++, outerGrassDummy.matrix);
+  }
+  islandRim.instanceMatrix.needsUpdate = true;
+  outerMeadow.add(islandRim);
   var pondRipples = [];
   for (let i = 0; i < 3; i++) {
     const ring = new Mesh(new TorusGeometry(0.34 + i * 0.28, 0.018, 5, 32), new MeshBasicMaterial({ color: "#d1edf0", transparent: true, opacity: 0.36, depthWrite: false }));
@@ -32466,7 +32525,7 @@ void main() {
     { minX: 6.35, maxX: 9.65, minZ: -7.55, maxZ: -4.65 }
   ];
   var farmerCanStand = (x, z) => {
-    if (x < -20 || x > 20 || z < -16 || z > 16) return false;
+    if (x < -64 || x > 64 || z < -55 || z > 55) return false;
     return !farmerBlocked.some((r) => x > r.minX && x < r.maxX && z > r.minZ && z < r.maxZ);
   };
   var farmerHint = document.createElement("div");
