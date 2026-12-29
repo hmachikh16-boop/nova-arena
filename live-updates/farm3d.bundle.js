@@ -30087,6 +30087,11 @@ void main() {
   var mode = "hoe";
   var toastTimer = 0;
   var selectedCrop = crops[game.activeCrop] ? game.activeCrop : "wheat";
+  var farmBuildings = [];
+  function registerFarmBuilding(group, name, subtitle, icon) {
+    group.userData.farmBuilding = { name, subtitle, icon };
+    farmBuildings.push(group);
+  }
   var save = () => {
     try {
       localStorage.setItem("terra-verde-save", JSON.stringify(game));
@@ -30350,6 +30355,7 @@ void main() {
     const g = new Group();
     g.position.set(x, 0, z);
     scene.add(g);
+    registerFarmBuilding(g, "\u0627\u0644\u062D\u0638\u064A\u0631\u0629", "\u0645\u062E\u0632\u0646 \u0627\u0644\u0645\u0632\u0631\u0639\u0629 \u0648\u0627\u0644\u0623\u062F\u0648\u0627\u062A", "\u{1F3DA}\uFE0F");
     const wall = mat("#9a6843"), darkWood = mat("#70482f"), roofMat = mat("#914e39"), roofEdge = mat("#673d31");
     box(g, 3.95, 0.28, 3.02, stone, 0, 0.14, 0);
     box(g, 3.7, 2.5, 2.8, wall, 0, 1.42, 0);
@@ -30498,6 +30504,25 @@ void main() {
     barnTiles.castShadow = true;
     barnTiles.receiveShadow = true;
     g.add(barnTiles);
+    const barnRoofTrim = mat("#6d4034"), barnRoofHighlight = mat("#c17a5b");
+    for (const side of [-1, 1]) {
+      const eave = box(g, 3.92, 0.13, 0.16, barnRoofTrim, 0, 2.55, side * 1.48);
+      eave.rotation.x = side * 0.48;
+      for (let i = 0; i < 7; i++) {
+        const cap = box(g, 0.22, 0.075, 0.18, i % 3 === 0 ? barnRoofHighlight : roofEdge, -1.68 + i * 0.56, 2.59, side * 1.52);
+        cap.rotation.x = side * 0.48;
+      }
+    }
+    const barnRidgeCaps = new InstancedMesh(new CylinderGeometry(0.095, 0.095, 0.3, 8), barnRoofHighlight, 11), barnRidgeDummy = new Object3D();
+    for (let i = 0; i < 11; i++) {
+      barnRidgeDummy.position.set(-1.5 + i * 0.3, 4.02, 0);
+      barnRidgeDummy.rotation.z = Math.PI / 2;
+      barnRidgeDummy.updateMatrix();
+      barnRidgeCaps.setMatrixAt(i, barnRidgeDummy.matrix);
+    }
+    barnRidgeCaps.instanceMatrix.needsUpdate = true;
+    barnRidgeCaps.castShadow = true;
+    g.add(barnRidgeCaps);
     const stoneJoint = mat("#c0b49a"), woodGrain = mat("#d0a06a"), barnIron = mat("#49443d");
     for (const side of [-1, 1]) {
       for (let i = 0; i < 8; i++) box(g, 0.018, 0.19, 0.014, stoneJoint, -1.72 + i * 0.49, 0.16, side * 1.515);
@@ -30550,6 +30575,7 @@ void main() {
     const g = new Group();
     g.position.set(x, 0, z);
     scene.add(g);
+    registerFarmBuilding(g, "\u0628\u064A\u062A \u0627\u0644\u062F\u062C\u0627\u062C", "\u0645\u0633\u0643\u0646 \u0627\u0644\u062F\u062C\u0627\u062C \u0648\u0645\u0643\u0627\u0646 \u062C\u0645\u0639 \u0627\u0644\u0628\u064A\u0636", "\u{1F414}");
     box(g, 2.58, 0.2, 2.18, stone, 0, 0.1, 0);
     box(g, 2.4, 1.65, 2, woodLight, 0, 0.92, 0);
     for (let y = 0.35; y < 1.65; y += 0.27) box(g, 2.38, 0.045, 2.02, y % 0.54 < 0.27 ? wood : woodLight, 0, y, 0);
@@ -30666,6 +30692,25 @@ void main() {
     if (coopRoofTiles.instanceColor) coopRoofTiles.instanceColor.needsUpdate = true;
     coopRoofTiles.castShadow = true;
     g.add(coopRoofTiles);
+    const coopEave = mat("#754438"), coopCap = mat("#d08a65");
+    for (const side of [-1, 1]) {
+      const fascia = box(g, 2.42, 0.105, 0.13, coopEave, 0, 1.91, side * 0.99);
+      fascia.rotation.x = side * 0.48;
+      for (let i = 0; i < 5; i++) {
+        const cap = box(g, 0.3, 0.07, 0.19, i % 2 ? coopTile : coopCap, -0.88 + i * 0.44, 1.96, side * 1.02);
+        cap.rotation.x = side * 0.48;
+      }
+    }
+    const coopRidgeCaps = new InstancedMesh(new CylinderGeometry(0.085, 0.085, 0.28, 8), coopCap, 7), coopRidgeDummy = new Object3D();
+    for (let i = 0; i < 7; i++) {
+      coopRidgeDummy.position.set(-0.84 + i * 0.28, 2.58, 0);
+      coopRidgeDummy.rotation.z = Math.PI / 2;
+      coopRidgeDummy.updateMatrix();
+      coopRidgeCaps.setMatrixAt(i, coopRidgeDummy.matrix);
+    }
+    coopRidgeCaps.instanceMatrix.needsUpdate = true;
+    coopRidgeCaps.castShadow = true;
+    g.add(coopRidgeCaps);
     const coopStoneLight = mat("#b2a991"), coopWoodEdge = mat("#d0a06a");
     for (const side of [-1, 1]) {
       for (let i = 0; i < 5; i++) {
@@ -31137,6 +31182,7 @@ void main() {
     const g = new Group();
     g.position.set(x, 0, z);
     scene.add(g);
+    registerFarmBuilding(g, "\u0645\u0646\u0632\u0644 \u0627\u0644\u0645\u0632\u0627\u0631\u0639", "\u0627\u0644\u0628\u064A\u062A \u0627\u0644\u0631\u0626\u064A\u0633\u064A \u0644\u0644\u0645\u0632\u0631\u0639\u0629", "\u{1F3E1}");
     const plaster = mat("#d4c39a"), trim = mat("#75523b"), roofMat = mat("#70443a"), roofTile = mat("#9b5944");
     box(g, 4.15, 0.28, 3.55, stone, 0, 0.14, 0);
     box(g, 3.85, 2.45, 3.25, plaster, 0, 1.48, 0);
@@ -31311,6 +31357,8 @@ void main() {
       shingles.setMatrixAt(shingleIndex++, shingleDummy.matrix);
     }
     shingles.instanceMatrix.needsUpdate = true;
+    for (let i = 0; i < shingleIndex; i++) shingles.setColorAt(i, new Color(i % 7 === 0 ? "#874b3d" : i % 5 === 0 ? "#b87358" : "#a85f49"));
+    if (shingles.instanceColor) shingles.instanceColor.needsUpdate = true;
     shingles.castShadow = true;
     shingles.receiveShadow = true;
     g.add(shingles);
@@ -31987,6 +32035,21 @@ void main() {
   var pointer = new Vector2();
   var pointerDown = false;
   var lastPlot = -1;
+  var buildingCard = document.createElement("div");
+  buildingCard.className = "farm-building-card";
+  buildingCard.setAttribute("role", "status");
+  buildingCard.setAttribute("aria-live", "polite");
+  buildingCard.innerHTML = '<span class="farm-building-icon">\u{1F3E1}</span><span class="farm-building-copy"><small>\u0645\u0628\u0646\u0649 \u0627\u0644\u0645\u0632\u0631\u0639\u0629</small><strong></strong><em></em></span><button type="button" aria-label="\u0625\u063A\u0644\u0627\u0642">\xD7</button>';
+  host.appendChild(buildingCard);
+  buildingCard.querySelector("button").addEventListener("click", () => buildingCard.classList.remove("visible"));
+  function showBuilding(building) {
+    const data = building.userData.farmBuilding;
+    if (!data) return;
+    buildingCard.querySelector(".farm-building-icon").textContent = data.icon;
+    buildingCard.querySelector("strong").textContent = data.name;
+    buildingCard.querySelector("em").textContent = data.subtitle;
+    buildingCard.classList.add("visible");
+  }
   renderer.domElement.addEventListener("pointerdown", (e) => {
     if (e.button !== 0) return;
     pointerDown = true;
@@ -31994,8 +32057,18 @@ void main() {
     pointer.x = (e.clientX - r.left) / r.width * 2 - 1;
     pointer.y = -((e.clientY - r.top) / r.height) * 2 + 1;
     raycaster.setFromCamera(pointer, camera);
+    const buildingHits = raycaster.intersectObjects(farmBuildings, true);
+    if (buildingHits.length) {
+      let root = buildingHits[0].object;
+      while (root.parent && !root.userData.farmBuilding) root = root.parent;
+      if (root.userData.farmBuilding) {
+        showBuilding(root);
+        return;
+      }
+    }
     const hits = raycaster.intersectObjects(plotViews.map((p) => p.hit), false);
     if (hits.length) {
+      buildingCard.classList.remove("visible");
       lastPlot = hits[0].object.userData.plot;
       action(lastPlot);
     }
