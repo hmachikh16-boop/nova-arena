@@ -15,7 +15,7 @@ const animalTypes={
 };
 const seasons=[{name:'الربيع',icon:'🌷'},{name:'الصيف',icon:'☀️'},{name:'الخريف',icon:'🍂'},{name:'الشتاء',icon:'❄️'}];
 const weatherTypes=[{key:'sunny',name:'مشمس',icon:'☀️',temp:24},{key:'cloudy',name:'غائم',icon:'⛅',temp:19},{key:'rainy',name:'ممطر',icon:'🌧️',temp:16},{key:'windy',name:'عاصف',icon:'🌬️',temp:21}];
-const fresh=()=>({money:100,seeds:10,stock:0,stockValue:0,activeCrop:'wheat',day:1,seasonIndex:0,weather:'sunny',animals:[],feed:0,compost:2,animalGoods:{eggs:0,milk:0,wool:0},pomegranateOrchardOwned:false,plots:Array.from({length:120},()=>({tilled:false,crop:false,water:0,age:0,kind:'wheat',fertility:100,weed:false}))});
+const fresh=()=>({money:100,seeds:10,stock:0,stockValue:0,activeCrop:'wheat',day:1,seasonIndex:0,weather:'sunny',animals:[],feed:0,compost:2,animalGoods:{eggs:0,milk:0,wool:0},pomegranateOrchardOwned:false,cattleFarmOwned:false,plots:Array.from({length:120},()=>({tilled:false,crop:false,water:0,age:0,kind:'wheat',fertility:100,weed:false}))});
 let game=fresh();
 try{
  const saved=JSON.parse(localStorage.getItem('terra-verde-save')||'null');
@@ -29,6 +29,7 @@ try{
 while(game.plots.length<120)game.plots.push({tilled:false,crop:false,water:0,age:0,kind:'wheat',fertility:100,weed:false});
 game.animals=Array.isArray(game.animals)?game.animals.filter(a=>animalTypes[a.type]).map(a=>({...a,fedToday:!!a.fedToday})):[];
 game.pomegranateOrchardOwned=!!game.pomegranateOrchardOwned;
+game.cattleFarmOwned=!!game.cattleFarmOwned;
 game.day=Number.isInteger(game.day)&&game.day>0?game.day:1;
 game.seasonIndex=Number.isInteger(game.seasonIndex)?((game.seasonIndex%4)+4)%4:0;
 game.compost=Number.isFinite(game.compost)?Math.max(0,game.compost):2;
@@ -907,6 +908,118 @@ function addPomegranateOrchard(){
  sale.visible=!game.pomegranateOrchardOwned;
  return {estate,sale};
 }
+/* Spacious cattle ranch estate beside the pomegranate orchard, sold as a complete property. */
+const CATTLE_FARM_COST=650;
+const cattleFarmPurchasePoint=new THREE.Vector3(51.35,0,0);
+function addCattleFarm(){
+ const ranch=new THREE.Group();scene.add(ranch);
+ const ground=new THREE.Mesh(new THREE.BoxGeometry(24.5,.075,30.5),makeFarmTexture('#8c9b6a',['#a9b77e','#738657','#bdc08c'],319));
+ ground.position.set(64.75,-.005,2.25);ground.receiveShadow=true;ranch.add(ground);
+ /* Broad central lane from the entrance to the cattle barn. */
+ const lane=new THREE.Mesh(new THREE.BoxGeometry(2.2,.05,25.2),pathMaterial);
+ lane.position.set(53.55,.045,2.25);lane.receiveShadow=true;ranch.add(lane);
+ const laneStones=new THREE.InstancedMesh(new THREE.BoxGeometry(.66,.065,.44),stone,30),dummy=new THREE.Object3D();
+ for(let i=0;i<30;i++){dummy.position.set(53.55,.085,-9.8+i*.82);dummy.rotation.y=(i%3-1)*.07;dummy.scale.set(.92,1,.9);dummy.updateMatrix();laneStones.setMatrixAt(i,dummy.matrix)}
+ laneStones.instanceMatrix.needsUpdate=true;ranch.add(laneStones);
+ /* Timber fence around the full-size ranch, with a wide front gate. */
+ const fence=(x1,z1,x2,z2)=>{
+  const dx=x2-x1,dz=z2-z1,len=Math.hypot(dx,dz),n=Math.ceil(len/1.25),step=len/n,angle=Math.atan2(-dz,dx);
+  const posts=new THREE.InstancedMesh(new THREE.BoxGeometry(.17,1.08,.17),wood,n+1);
+  const rails=new THREE.InstancedMesh(new THREE.BoxGeometry(1,.12,.12),woodLight,n*2);
+  for(let i=0;i<=n;i++){dummy.position.set(x1+dx*i/n,.54,z1+dz*i/n);dummy.rotation.set(0,angle,0);dummy.scale.set(1,1,1);dummy.updateMatrix();posts.setMatrixAt(i,dummy.matrix)}
+  let k=0;for(let i=0;i<n;i++)for(const y of [.36,.76]){dummy.position.set(x1+dx*(i+.5)/n,y,z1+dz*(i+.5)/n);dummy.rotation.set(0,angle,0);dummy.scale.set(step,1,1);dummy.updateMatrix();rails.setMatrixAt(k++,dummy.matrix)}
+  posts.instanceMatrix.needsUpdate=true;rails.instanceMatrix.needsUpdate=true;posts.castShadow=true;rails.castShadow=true;ranch.add(posts,rails);
+ };
+ fence(52.5,-13,77,-13);fence(52.5,17.5,77,17.5);fence(77,-13,77,17.5);
+ fence(52.5,-13,52.5,-1.5);fence(52.5,1.5,52.5,17.5);
+ const gate=new THREE.Group();gate.position.set(52.5,0,0);ranch.add(gate);
+ for(const side of [-1,1]){
+  box(gate,.13,1.2,.13,wood,0,.6,side*.78);
+  box(gate,.11,.13,1.58,woodLight,0,1.02,side*.78);
+  box(gate,.11,.13,1.58,woodLight,0,.3,side*.78);
+  const brace=box(gate,.08,.88,.08,woodLight,0,.62,side*.78);brace.rotation.x=side*.7;
+ }
+ const gateLabel=box(gate,1.28,.44,.1,wood,0,1.48,0);
+ const labelCanvas=document.createElement('canvas');labelCanvas.width=512;labelCanvas.height=180;
+ const labelCtx=labelCanvas.getContext('2d');labelCtx.fillStyle='#65442e';labelCtx.fillRect(0,0,512,180);labelCtx.strokeStyle='#dfc18b';labelCtx.lineWidth=10;labelCtx.strokeRect(9,9,494,162);
+ labelCtx.fillStyle='#fff0cb';labelCtx.font='bold 58px sans-serif';labelCtx.textAlign='center';labelCtx.textBaseline='middle';labelCtx.fillText('مزرعة الأبقار',256,88);
+ const labelTex=new THREE.CanvasTexture(labelCanvas);labelTex.colorSpace=THREE.SRGBColorSpace;
+ const labelFace=new THREE.Mesh(new THREE.PlaneGeometry(1.2,.38),new THREE.MeshBasicMaterial({map:labelTex}));labelFace.position.set(0,1.48,.06);gate.add(labelFace);
+ /* Large traditional cattle barn with stone foundation, timber siding and pitched roof. */
+ const barn=new THREE.Group();barn.position.set(69.3,0,-7.1);ranch.add(barn);
+ box(barn,9.2,.35,6.5,stone,0,.2,0);
+ box(barn,8.8,3.55,6.05,wood,0,2.05,0);
+ for(let x=-4.1;x<=4.11;x+=.52)box(barn,.045,3.25,.055,woodLight,x,2.05,3.06);
+ for(const side of [-1,1]){
+  const roof=box(barn,5.0,.2,7.1,mat('#82483a'),side*2.2,4.12,0);roof.rotation.z=side*.48;
+  box(barn,.14,.2,7.2,woodLight,side*4.48,3.3,0);
+  box(barn,.16,3.5,.18,woodLight,side*4.32,2.05,3.08);
+ }
+ const gable=new THREE.Mesh(new THREE.ConeGeometry(4.55,2.25,4),wood);gable.rotation.y=Math.PI/4;gable.position.set(0,4.85,2.98);gable.scale.set(1,.55,.12);barn.add(gable);
+ /* Wide sliding stable doors, cross-bracing, hinges and ventilation window. */
+ box(barn,3.15,2.55,.12,soilDark,0,1.62,3.13);
+ for(const side of [-1,1]){
+  box(barn,1.48,2.45,.14,woodLight,side*.78,1.62,3.22);
+  for(let x=-.5;x<=.51;x+=.5)box(barn,.045,2.25,.045,wood,side*.78+x,1.62,3.31);
+  const cross=box(barn,.09,2.1,.07,wood,side*.78,1.62,3.34);cross.rotation.z=side*.72;
+  for(const y of [.58,2.55])box(barn,.1,.16,.09,stone,side*1.38,y,3.38);
+ }
+ box(barn,1.35,.62,.1,mat('#8fb5a0'),0,3.25,3.1);
+ for(let x=-.55;x<=.56;x+=.55)box(barn,.07,.66,.09,woodLight,x,3.25,3.17);
+ /* Attached feed-and-tool shed and visible equipment rack. */
+ const toolShed=new THREE.Group();toolShed.position.set(4.9,0,-1.15);barn.add(toolShed);
+ box(toolShed,2.55,.2,2.75,stone,0,.12,0);
+ box(toolShed,2.35,2.2,2.5,wood,0,1.28,0);
+ const toolRoof=box(toolShed,2.9,.16,2.95,mat('#9a6040'),0,2.48,0);toolRoof.rotation.x=.02;
+ box(toolShed,.9,1.65,.1,soilDark,0,.95,1.28);
+ for(const x of [-.48,.48])box(toolShed,.08,1.7,.1,woodLight,x,.95,1.34);
+ for(let y=.6;y<2;y+=.48)box(toolShed,1.75,.07,.48,woodLight,-.12,y,-.15);
+ for(let i=0;i<3;i++){const shaft=box(toolShed,.06,1.18,.06,woodLight,-.75+i*.52,.82,.18);shaft.rotation.z=(i-1)*.1;box(toolShed,.34,.09,.08,stone,-.75+i*.52,1.42,.18)}
+ /* Four detailed stylized cows in the fenced pasture. */
+ const cowSpots=mat('#51463c'),cowWhite=mat('#eee8d8'),cowCream=mat('#d7c7a5'),muzzle=mat('#c98979'),horn=mat('#d8c59c'),hoof=mat('#51443a');
+ const makeCow=(x,z,scale,turn)=>{
+  const cow=new THREE.Group();cow.position.set(x,0,z);cow.rotation.y=turn;cow.scale.setScalar(scale);ranch.add(cow);
+  const part=(geo,material,px,py,pz)=>{const m=new THREE.Mesh(geo,material);m.position.set(px,py,pz);m.castShadow=true;m.receiveShadow=true;cow.add(m);return m};
+  part(new THREE.SphereGeometry(.78,12,9),cowWhite,0,1.08,0).scale.set(1.28,.78,.82);
+  part(new THREE.SphereGeometry(.43,10,8),cowWhite,0,1.42,.68).scale.set(.78,1, .72);
+  part(new THREE.SphereGeometry(.29,10,8),muzzle,0,1.2,1.0).scale.set(1,.68,.55);
+  for(const side of [-1,1]){
+   part(new THREE.SphereGeometry(.22,8,6),cowWhite,side*.42,1.65,.62).scale.set(1.55,.48,.65);
+   part(new THREE.ConeGeometry(.1,.32,7),horn,side*.28,1.83,.62).rotation.z=side*-.28;
+   part(new THREE.SphereGeometry(.065,7,6),mat('#282522'),side*.17,1.49,1.03);
+   const leg=part(new THREE.CylinderGeometry(.105,.09,.62,7),cowWhite,side*.48,.42,side*.36);
+   part(new THREE.CylinderGeometry(.11,.12,.16,7),hoof,side*.48,.13,side*.36);
+  }
+  part(new THREE.SphereGeometry(.36,9,7),cowSpots,-.56,1.35,-.12).scale.set(.18,.78,.78);
+  part(new THREE.SphereGeometry(.28,9,7),cowSpots,.55,1.2,-.15).scale.set(.2,.7,.75);
+  const tail=part(new THREE.CylinderGeometry(.035,.055,.78,6),cowSpots,.78,1.05,-.55);tail.rotation.x=-.45;tail.rotation.z=-.35;
+  part(new THREE.SphereGeometry(.1,7,6),cowSpots,.98,.68,-.8);
+  return cow;
+ };
+ const cows=[makeCow(58.8,5.5,.9,.3),makeCow(64.2,7.4,1.02,-.35),makeCow(70.1,5.6,.88,.65),makeCow(60.5,12.2,.92,-.2)];
+ /* Feeding and watering stations in the front half of the paddock. */
+ const trough=new THREE.Group();trough.position.set(72,0,7.6);ranch.add(trough);
+ box(trough,2.35,.3,.72,woodLight,0,.72,0);
+ box(trough,2.15,.12,.55,water,0,.91,0);
+ for(const x of [-.9,.9])for(const z of [-.22,.22])box(trough,.1,.7,.1,wood,x,.35,z);
+ const hay=mat('#c7a45e');
+ for(let i=0;i<3;i++){const bale=box(ranch,.85,.58,.72,hay,56.7+i*.92,.32,12.7);bale.rotation.y=i*.18;for(let y=0;y<3;y++)box(ranch,.9,.025,.74,woodLight,56.7+i*.92,.12+y*.19,12.7)}
+ const waterBarrel=new THREE.Mesh(new THREE.CylinderGeometry(.42,.46,.95,10),wood);waterBarrel.position.set(74.2,.48,-3.8);ranch.add(waterBarrel);
+ for(const y of [.18,.72]){const hoop=new THREE.Mesh(new THREE.TorusGeometry(.45,.025,5,12),stone);hoop.rotation.x=Math.PI/2;hoop.position.set(74.2,y,-3.8);ranch.add(hoop)}
+ /* Sale board stays outside the entrance until the property is purchased. */
+ const sale=new THREE.Group();sale.position.set(51.35,0,0);scene.add(sale);
+ box(sale,.14,1.8,.14,wood,0,.9,0);box(sale,1.7,.95,.14,woodLight,0,1.55,0);
+ const saleCanvas=document.createElement('canvas');saleCanvas.width=512;saleCanvas.height=280;
+ const ctx=saleCanvas.getContext('2d');ctx.fillStyle='#65442e';ctx.fillRect(0,0,512,280);ctx.strokeStyle='#e4c58c';ctx.lineWidth=12;ctx.strokeRect(12,12,488,256);
+ ctx.fillStyle='#fff2d3';ctx.textAlign='center';ctx.font='bold 60px sans-serif';ctx.fillText('حضيرة أبقار',256,100);ctx.font='bold 48px sans-serif';ctx.fillText('650 ذهب',256,190);
+ const saleTex=new THREE.CanvasTexture(saleCanvas);saleTex.colorSpace=THREE.SRGBColorSpace;
+ const saleFace=new THREE.Mesh(new THREE.PlaneGeometry(1.55,.82),new THREE.MeshBasicMaterial({map:saleTex}));saleFace.position.set(0,1.55,.085);sale.add(saleFace);
+ sale.userData.farmBuilding={name:'حضيرة الأبقار للبيع',subtitle:'أرض واسعة بنفس مساحة بستان الرمان، حظيرة كبيرة، كوخ معدات، أربع بقرات، معلف ومشربية ماء وسياج كامل. اضغط E قرب اللوحة للشراء مقابل 650 ذهباً.','icon':'🐄'};farmBuildings.push(sale);
+ registerFarmBuilding(ranch,'حضيرة الأبقار','مزرعة أبقار مسوّرة مع حظيرة رئيسية وكوخ معدات ومعلف ومشربية وأربع بقرات','🐄');
+ ranch.visible=true;sale.visible=!game.cattleFarmOwned;
+ return {ranch,sale};
+}
+
 /* A lived-in farmhouse with a porch, pitched roof, chimney and garden details. */
 /* Farmhouse yard: a stone well, stacked firewood, wheelbarrow and kitchen garden. */
 function addFarmhouseYard(){
@@ -1287,6 +1400,7 @@ addGardenPatch(9.65,-7.15,4.6);
 for(const [x,z,s,k] of [[-12,6,1.2,'oak'],[-11,2,.9,'golden'],[11,5,1.1,'pine'],[12,-1,.8,'oak'],[-8,8,.7,'pine'],[8,8,.8,'golden'],[-13,-4,.8,'oak'],[13,-6,.7,'pine'],[-15,11,1.15,'golden'],[15,11,1.05,'oak'],[-15,-9,.9,'pine'],[15,-9,1.1,'oak']])addTree(x,z,s,k);
 addFruitOrchard();
 const pomegranateOrchard=addPomegranateOrchard();
+const cattleFarm=addCattleFarm();
 const pathMesh=new THREE.Mesh(new THREE.BoxGeometry(23,.055,1.65),pathMaterial);pathMesh.position.set(0,.015,10.35);pathMesh.receiveShadow=true;scene.add(pathMesh);
 const pathPavers=new THREE.InstancedMesh(new THREE.BoxGeometry(.62,.075,.42),stone,25);
 const paverDummy=new THREE.Object3D();
@@ -1636,13 +1750,14 @@ let farmerManualControl=false,farmerJumpVelocity=0,farmerJumpHeight=0;
 const farmerVelocity=new THREE.Vector3(),cameraTarget=new THREE.Vector3();
 const farmerBlocked=[
  {minX:37.2,maxX:42.1,minZ:-8.5,maxZ:-4.75},
+ {minX:64.35,maxX:74.25,minZ:-10.55,maxZ:-3.45},
  {minX:-7.85,maxX:7.85,minZ:-6.55,maxZ:8.05},
  {minX:-18.25,maxX:-13.75,minZ:.55,maxZ:5.05},
  {minX:-11.75,maxX:-6.25,minZ:-8.75,maxZ:-3.85},
  {minX:6.35,maxX:9.65,minZ:-7.55,maxZ:-4.65}
 ];
 const farmerCanStand=(x,z)=>{
- if(x< -64||x>64||z< -55||z>55)return false;
+ if(x< -64||x>88||z< -55||z>55)return false;
  return !farmerBlocked.some(r=>x>r.minX&&x<r.maxX&&z>r.minZ&&z<r.maxZ);
 };
 const farmerHint=document.createElement('div');
@@ -1669,6 +1784,12 @@ window.addEventListener('keyup',e=>{
 window.addEventListener('blur',()=>Object.keys(farmerKeys).forEach(k=>farmerKeys[k]=false));
 function farmerInteract(){
  const pos=farmerActor.group.position;
+ if(!game.cattleFarmOwned&&Math.hypot(pos.x-cattleFarmPurchasePoint.x,pos.z-cattleFarmPurchasePoint.z)<3.8){
+  if(game.money<CATTLE_FARM_COST){say('حضيرة الأبقار للبيع مقابل 650 ذهباً. تحتاج إلى '+(CATTLE_FARM_COST-game.money)+' ذهب إضافي.');return}
+  game.money-=CATTLE_FARM_COST;game.cattleFarmOwned=true;
+  cattleFarm.ranch.visible=true;cattleFarm.sale.visible=false;
+  save();updateHud();say('مبروك! أصبحت حضيرة الأبقار ملكك. الحظيرة والمعدات والأبقار أصبحت جاهزة.');return;
+ }
  if(!game.pomegranateOrchardOwned&&Math.hypot(pos.x-pomegranatePurchasePoint.x,pos.z-pomegranatePurchasePoint.z)<3.8){
   if(game.money<POMEGRANATE_ORCHARD_COST){say('بستان الرمان للبيع مقابل 450 ذهباً. تحتاج إلى '+(POMEGRANATE_ORCHARD_COST-game.money)+' ذهب إضافي.');return}
   game.money-=POMEGRANATE_ORCHARD_COST;game.pomegranateOrchardOwned=true;
