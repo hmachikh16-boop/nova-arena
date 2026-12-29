@@ -28065,30 +28065,47 @@ void main() {
     const g = new Group();
     g.position.set(x, 0, z);
     scene.add(g);
-    const bark = mat("#765036");
-    box(g, 0.3 * size, 1.35 * size, 0.3 * size, bark, 0, 0.67 * size, 0);
-    for (let i = 0; i < 3; i++) {
-      const branch = box(g, 0.13 * size, 0.72 * size, 0.13 * size, bark, (i - 1) * 0.23 * size, 1.12 * size, 0.02 * size);
-      branch.rotation.z = (i - 1) * -0.38;
+    const bark = mat("#765036"), barkLight = mat("#98704b");
+    const trunk = new Mesh(new CylinderGeometry(0.13 * size, 0.27 * size, 1.55 * size, 7), bark);
+    trunk.position.y = 0.78 * size;
+    trunk.castShadow = true;
+    trunk.receiveShadow = true;
+    g.add(trunk);
+    for (let i = 0; i < 5; i++) {
+      const a = i * Math.PI * 2 / 5;
+      const root = box(g, 0.12 * size, 0.1 * size, 0.78 * size, bark, Math.cos(a) * 0.18 * size, 0.07 * size, Math.sin(a) * 0.18 * size);
+      root.rotation.y = a;
+      root.rotation.x = -0.12;
+    }
+    for (let i = 0; i < 4; i++) {
+      const a = i * Math.PI * 0.5 + 0.35, branch = new Mesh(new CylinderGeometry(0.045 * size, 0.085 * size, 0.9 * size, 6), barkLight);
+      branch.position.set(Math.cos(a) * 0.27 * size, 1.28 * size, Math.sin(a) * 0.27 * size);
+      branch.rotation.z = Math.cos(a) * -0.62;
+      branch.rotation.x = Math.sin(a) * 0.62;
+      branch.castShadow = true;
+      g.add(branch);
     }
     const crownShapes = [
-      { x: -0.32, y: 1.55, z: 0, s: 0.82 },
-      { x: 0.28, y: 1.72, z: 0.08, s: 0.9 },
-      { x: 0, y: 2.12, z: -0.04, s: 0.78 },
-      { x: -0.08, y: 1.82, z: 0.42, s: 0.63 },
-      { x: 0.05, y: 1.68, z: -0.4, s: 0.67 }
+      { x: -0.42, y: 1.72, z: 0, s: 0.77 },
+      { x: 0.38, y: 1.82, z: 0.08, s: 0.82 },
+      { x: 0, y: 2.24, z: -0.12, s: 0.76 },
+      { x: -0.12, y: 1.94, z: 0.46, s: 0.68 },
+      { x: 0.12, y: 1.72, z: -0.46, s: 0.7 },
+      { x: -0.48, y: 2.12, z: -0.24, s: 0.57 },
+      { x: 0.48, y: 2.08, z: 0.32, s: 0.6 }
     ];
     crownShapes.forEach((c, i) => {
-      const crown = new Mesh(new IcosahedronGeometry(c.s * size, 1), i % 2 ? leaf : leafLight);
+      const crown = new Mesh(new IcosahedronGeometry(c.s * size, 1), i % 3 === 0 ? leafLight : leaf);
       crown.position.set(c.x * size, c.y * size, c.z * size);
-      crown.scale.set(1.05, 0.86 + i % 3 * 0.08, 0.98);
-      crown.rotation.y = i * 1.17;
+      crown.scale.set(1.08, 0.86 + i % 3 * 0.1, 0.98);
+      crown.rotation.set(i % 2 * 0.16, i * 1.17, (i % 3 - 1) * 0.1);
       crown.castShadow = true;
+      crown.receiveShadow = true;
       g.add(crown);
     });
-    for (let i = 0; i < 4; i++) {
-      const undergrowth = sphere(g, 0.31 * size, i % 2 ? leaf : leafLight, Math.cos(i * 1.57) * 0.5 * size, 0.17 * size, Math.sin(i * 1.57) * 0.43 * size, 1.25, 0.48, 1.05);
-      undergrowth.castShadow = true;
+    for (let i = 0; i < 5; i++) {
+      const a = i * 2.4, detail = sphere(g, 0.095 * size, i % 2 ? leafLight : leaf, Math.cos(a) * 0.72 * size, 1.8 * size + i % 3 * 0.2 * size, Math.sin(a) * 0.62 * size, 0.9, 1.1, 0.9);
+      detail.castShadow = false;
     }
   }
   function addGardenPatch(x, z, seed = 1) {
@@ -28144,55 +28161,86 @@ void main() {
     const g = new Group();
     g.position.set(x, 0, z);
     scene.add(g);
-    box(g, 3.7, 2.5, 2.8, wood, 0, 1.25, 0);
-    const roofMat = mat("#914e39"), roof = new Mesh(new ConeGeometry(2.65, 1.65, 4), roofMat);
+    const wall = mat("#9a6843"), darkWood = mat("#70482f"), roofMat = mat("#914e39"), roofEdge = mat("#673d31");
+    box(g, 3.95, 0.28, 3.02, stone, 0, 0.14, 0);
+    box(g, 3.7, 2.5, 2.8, wall, 0, 1.42, 0);
+    const roof = new Mesh(new ConeGeometry(2.65, 1.65, 4), roofMat);
     roof.rotation.y = Math.PI / 4;
     roof.position.set(0, 3.25, 0);
     roof.scale.set(1, 1, 0.8);
     roof.castShadow = true;
     g.add(roof);
-    box(g, 1.05, 1.65, 0.08, soilDark, 0, 0.83, 1.45);
+    for (let y = 0.35; y < 2.45; y += 0.34) box(g, 3.66, 0.055, 0.045, y % 0.68 < 0.34 ? woodLight : darkWood, 0, y, 1.425);
     for (const side of [-1, 1]) {
-      box(g, 0.12, 2.35, 0.12, woodLight, side * 1.78, 1.2, 1.43);
-      box(g, 0.12, 2.35, 0.12, woodLight, side * 1.78, 1.2, -1.43);
+      box(g, 0.15, 2.55, 0.15, woodLight, side * 1.78, 1.28, 1.43);
+      box(g, 0.15, 2.55, 0.15, woodLight, side * 1.78, 1.28, -1.43);
+      box(g, 0.11, 2.35, 0.09, darkWood, side * 1.82, 1.2, 0);
     }
-    box(g, 0.09, 1.85, 0.07, woodLight, -0.5, 0.9, 1.51);
-    box(g, 0.09, 1.85, 0.07, woodLight, 0.5, 0.9, 1.51);
-    box(g, 1.05, 0.09, 0.07, woodLight, 0, 1.72, 1.51);
+    box(g, 1.05, 1.65, 0.09, soilDark, 0, 0.83, 1.48);
     for (const side of [-1, 1]) {
-      const win = box(g, 0.48, 0.48, 0.07, mat("#b7c7a0"), side * 1.18, 1.55, 1.49);
-      box(g, 0.06, 0.5, 0.04, wood, side * 1.18, 1.55, 1.54);
-      box(g, 0.5, 0.06, 0.04, wood, side * 1.18, 1.55, 1.54);
+      box(g, 0.09, 1.58, 0.08, woodLight, side * 0.48, 0.84, 1.55);
+      const brace = box(g, 0.075, 1.35, 0.07, woodLight, side * 0.23, 0.84, 1.59);
+      brace.rotation.z = side * 0.55;
     }
-    box(g, 0.48, 0.12, 0.1, woodLight, 0, 2.18, 1.48);
-    const lampMat = new MeshStandardMaterial({ color: "#f7d98d", emissive: "#d18c39", emissiveIntensity: 0.45 });
+    box(g, 1.08, 0.1, 0.08, woodLight, 0, 1.7, 1.55);
+    box(g, 0.055, 0.32, 0.05, stone, 0.09, 0.85, 1.64);
     for (const side of [-1, 1]) {
-      box(g, 0.16, 0.2, 0.12, wood, side * 1.48, 1.1, 1.58);
-      sphere(g, 0.09, lampMat, side * 1.48, 1.13, 1.67, 0.8, 1.2, 0.8);
+      box(g, 0.62, 0.62, 0.09, darkWood, side * 1.18, 1.62, 1.48);
+      box(g, 0.46, 0.46, 0.055, mat("#b7c7a0"), side * 1.18, 1.62, 1.54);
+      box(g, 0.055, 0.48, 0.04, woodLight, side * 1.18, 1.62, 1.58);
+      box(g, 0.5, 0.055, 0.04, woodLight, side * 1.18, 1.62, 1.58);
+      for (const shutter of [-1, 1]) box(g, 0.13, 0.57, 0.07, wood, side * 1.18 + shutter * 0.39, 1.62, 1.55);
+      box(g, 0.1, 0.7, 0.08, woodLight, side * 1.52, 1.62, 1.58);
     }
+    const loft = new Mesh(new CircleGeometry(0.25, 8), mat("#d5c69b"));
+    loft.position.set(0, 2.85, 1.12);
+    loft.castShadow = true;
+    g.add(loft);
+    box(g, 0.08, 1.25, 0.08, woodLight, 0, 2.7, 1.34);
+    box(g, 3.2, 0.12, 0.1, darkWood, 0, 2.48, 1.48);
+    box(g, 0.48, 1.35, 0.48, mat("#8b6652"), 1.2, 3.45, -0.55);
+    box(g, 0.62, 0.12, 0.62, stone, 1.2, 4.16, -0.55);
+    box(g, 0.68, 0.1, 0.68, darkWood, 1.2, 4.25, -0.55);
+    const lampMat = new MeshStandardMaterial({ color: "#ffe0a0", emissive: "#d18c39", emissiveIntensity: 0.75 });
+    for (const side of [-1, 1]) {
+      box(g, 0.2, 0.22, 0.16, darkWood, side * 1.5, 1.18, 1.62);
+      sphere(g, 0.105, lampMat, side * 1.5, 1.18, 1.72, 0.85, 1.15, 0.85);
+      const hood = box(g, 0.28, 0.07, 0.23, wood, side * 1.5, 1.34, 1.68);
+      hood.rotation.z = 0.08;
+    }
+    box(g, 1.1, 0.12, 0.72, woodLight, 1.93, 1.9, -0.15);
   }
   function addCoop(x, z) {
     const g = new Group();
     g.position.set(x, 0, z);
     scene.add(g);
-    box(g, 2.4, 1.65, 2, woodLight, 0, 0.82, 0);
+    box(g, 2.58, 0.2, 2.18, stone, 0, 0.1, 0);
+    box(g, 2.4, 1.65, 2, woodLight, 0, 0.92, 0);
+    for (let y = 0.35; y < 1.65; y += 0.27) box(g, 2.38, 0.045, 2.02, y % 0.54 < 0.27 ? wood : woodLight, 0, y, 0);
+    for (const xSide of [-1, 1]) for (const zSide of [-1, 1]) box(g, 0.12, 1.7, 0.12, wood, xSide * 1.13, 0.88, zSide * 0.94);
     const roof = new Mesh(new ConeGeometry(1.8, 0.9, 4), mat("#a35b42"));
     roof.rotation.y = Math.PI / 4;
-    roof.position.y = 2.05;
+    roof.position.y = 2.18;
     roof.castShadow = true;
     g.add(roof);
-    box(g, 0.7, 0.9, 0.08, soilDark, 0, 0.45, 1.04);
-    for (const side of [-1, 1]) {
-      box(g, 0.08, 1.35, 0.08, wood, -1.12, 0.68, 1.05);
-      box(g, 0.08, 1.35, 0.08, wood, 1.12, 0.68, 1.05);
-      box(g, 2.3, 0.08, 0.08, wood, 0, 1.28, 1.05);
-    }
+    box(g, 2.05, 0.13, 0.16, woodLight, 0, 2.42, 0);
+    box(g, 2.35, 0.1, 0.1, wood, 0, 1.72, 1.02);
+    box(g, 0.72, 0.92, 0.09, soilDark, 0, 0.48, 1.04);
+    box(g, 0.09, 0.92, 0.07, woodLight, -0.39, 0.48, 1.1);
+    box(g, 0.09, 0.92, 0.07, woodLight, 0.39, 0.48, 1.1);
     for (let i = 0; i < 3; i++) {
-      box(g, 0.38, 0.3, 0.18, soilDark, -0.65 + i * 0.65, 0.58, 1.08);
-      box(g, 0.42, 0.055, 0.2, woodLight, -0.65 + i * 0.65, 0.76, 1.08);
+      const nx = -0.66 + i * 0.66;
+      box(g, 0.54, 0.43, 0.42, wood, nx, 0.55, 1.18);
+      box(g, 0.48, 0.055, 0.34, woodLight, nx, 0.79, 1.2);
+      box(g, 0.38, 0.08, 0.22, mat("#c9aa69"), nx, 0.79, 1.2);
+      box(g, 0.06, 0.2, 0.05, woodLight, nx - 0.2, 0.55, 1.4);
+      box(g, 0.06, 0.2, 0.05, woodLight, nx + 0.2, 0.55, 1.4);
     }
-    const vent = box(g, 0.62, 0.32, 0.07, wood, 0, 1.55, 1.03);
-    box(g, 0.08, 0.34, 0.04, woodLight, 0, 1.55, 1.08);
+    for (let i = 0; i < 4; i++) box(g, 0.48, 0.045, 0.06, woodLight, -1.24, 0.95 + i * 0.15, -0.15);
+    const ramp = box(g, 0.78, 0.09, 0.72, woodLight, 0, 0.12, 1.52);
+    ramp.rotation.x = -0.18;
+    const vent = box(g, 0.62, 0.32, 0.07, wood, 0, 1.57, 1.03);
+    box(g, 0.08, 0.34, 0.04, woodLight, 0, 1.57, 1.08);
   }
   function addFenceLine(x1, z1, x2, z2) {
     const dx = x2 - x1, dz = z2 - z1, length = Math.hypot(dx, dz), segments = Math.max(1, Math.ceil(length / 1.15)), step = length / segments;
