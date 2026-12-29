@@ -240,6 +240,25 @@ function addBarn(x,z){
  }
  /* Reinforced threshold stones and corner timber caps. */
  for(let i=0;i<5;i++)box(g,.72,.07,.12,stone,-1.44+i*.72,.18,1.54);
+ /* Sliding-door overhead track, roller housings and visible guide stops. */
+ box(g,1.38,.095,.09,ironDark,0,1.78,1.69);
+ for(const side of [-1,1]){
+  const roller=new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,.075,10),mat('#8d8068'));
+  roller.rotation.z=Math.PI/2;roller.position.set(side*.31,1.79,1.72);g.add(roller);
+  box(g,.08,.18,.09,woodLight,side*.72,1.78,1.67);
+ }
+ /* Repeated vertical board seams and lower kick plates enrich the barn side walls. */
+ for(const side of [-1,1]){
+  for(let board=0;board<7;board++){
+   box(g,.025,1.72,.035,woodLight,side*1.865,.98,-1.12+board*.37);
+  }
+  box(g,.055,.18,2.72,darkWood,side*1.875,.25,0);
+ }
+ /* Roof eaves receive a timber fascia and small rafter-tail blocks. */
+ for(const side of [-1,1]){
+  box(g,3.72,.13,.12,doorEdge,0,2.58,side*1.49);
+  for(let rafter=0;rafter<5;rafter++)box(g,.14,.12,.18,woodLight,-1.55+rafter*.78,2.5,side*1.47);
+ }
  /* Small hay loft awning on the barn side. */
  box(g,1.1,.12,.72,woodLight,1.93,1.9,-.15);
  /* Deep framed double sliding doors with individual boards and iron strapwork. */
@@ -354,6 +373,22 @@ function addCoop(x,z){
   const support=box(g,.065,.36,.065,woodLight,side*.43,1.39,1.43);
   support.rotation.x=-.35;
  }
+ /* Neat eaves fascia and exposed rafter ends define the small roof profile. */
+ for(const side of [-1,1]){
+  box(g,2.42,.1,.1,wood,0,1.76,side*1.04);
+  for(let rafter=0;rafter<4;rafter++){
+   box(g,.1,.12,.16,woodLight,-.92+rafter*.61,1.72,side*1.02);
+  }
+ }
+ /* Individual siding battens and corner caps add scale to the coop timberwork. */
+ for(const side of [-1,1]){
+  for(let batten=0;batten<5;batten++){
+   box(g,.045,1.28,.045,wood,side*1.225,.96,-.72+batten*.34);
+  }
+ }
+ /* A tiny nameplate frame with a warm inset panel above the entrance. */
+ box(g,.54,.22,.045,wood,0,2.02,1.12);
+ box(g,.43,.13,.025,coopGlass,0,2.02,1.15);
  /* Small ridge finials and carved end caps soften the roof outline. */
  for(const side of [-1,1]){
   sphere(g,.095,coopRidge,side*1.08,2.38,0,1.3,.8,1.3);
@@ -750,6 +785,28 @@ function addFarmhouse(x,z){
  /* Porch ceiling beams, end grain and layered step nosings. */
  for(let beam=0;beam<4;beam++)box(g,.07,.08,1.08,woodLight,-.82+beam*.55,2.38,2.12);
  for(let step=0;step<2;step++)box(g,1.34,.045,.08,woodLight,0,.13+step*.1,2.12+step*.2);
+ /* Porch column craftsmanship: stone plinths, carved capitals and subtle timber grain. */
+ const porchStone=mat('#918875'),porchIron=mat('#554b3f');
+ for(const side of [-1,1]){
+  box(g,.25,.2,.25,porchStone,side*1.08,.12,2.52);
+  box(g,.2,.12,.2,woodLight,side*1.08,2.34,2.52);
+  box(g,.18,.07,.18,trim,side*1.08,2.43,2.52);
+  for(let groove=0;groove<3;groove++)box(g,.012,1.55,.014,wood,side*1.08-.055+groove*.055,1.25,2.591);
+ }
+ /* Window sills gain paired carved brackets and a recessed lower apron. */
+ for(const side of [-1,1]){
+  box(g,.72,.1,.12,trim,side*1.22,1.02,1.91);
+  for(const bracket of [-1,1]){
+   const support=box(g,.075,.2,.11,woodLight,side*1.22+bracket*.25,.91,1.91);
+   support.rotation.z=bracket*.22;
+  }
+ }
+ /* A continuous timber fascia and corner end-grain caps tie the front elevation together. */
+ box(g,3.78,.12,.09,trim,0,2.55,1.68);
+ for(const side of [-1,1]){
+  box(g,.16,.16,.12,woodLight,side*1.83,2.55,1.7);
+  box(g,.1,.08,.12,porchIron,side*1.08,2.51,2.52);
+ }
  /* Garden path and a small picket fence to frame the home. */
  const walk=new THREE.InstancedMesh(new THREE.BoxGeometry(.62,.07,.42),stone,8),dummy=new THREE.Object3D();
  for(let i=0;i<8;i++){dummy.position.set(-.15-i*.13,.045,2.85+i*.62);dummy.rotation.y=(i%2?-.08:.06);dummy.scale.set(1,1,1);dummy.updateMatrix();walk.setMatrixAt(i,dummy.matrix)}
