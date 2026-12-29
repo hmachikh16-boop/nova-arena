@@ -104,11 +104,12 @@ function addTree(x,z,size=1,kind='oak'){
   const tip=new THREE.Mesh(new THREE.ConeGeometry(.13*size,.42*size,7),pineLight);tip.position.y=3.12*size;g.add(tip);
  }else{
   const palette=kind==='golden'?['#a58b43','#c0a653','#8f9b4c']:kind==='dark'?['#3f6d3e','#527e43','#658d4c']:['#527f43','#6b9149','#83a957'];
+  const crownMats=palette.map(color=>mat(color));
   const crownShapes=[
    {x:-.42,y:1.72,z:0,s:.77},{x:.38,y:1.82,z:.08,s:.82},{x:0,y:2.24,z:-.12,s:.76},
    {x:-.12,y:1.94,z:.46,s:.68},{x:.12,y:1.72,z:-.46,s:.7},{x:-.48,y:2.12,z:-.24,s:.57},{x:.48,y:2.08,z:.32,s:.6}
   ];
-  crownShapes.forEach((c,i)=>{const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(c.s*size,1),mat(palette[i%palette.length]));crown.position.set(c.x*size,c.y*size,c.z*size);crown.scale.set(1.08,.86+(i%3)*.1,.98);crown.rotation.set((i%2)*.16,i*1.17,(i%3-1)*.1);crown.castShadow=true;crown.receiveShadow=true;g.add(crown)});
+  crownShapes.forEach((c,i)=>{const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(c.s*size,1),crownMats[i%palette.length]);crown.position.set(c.x*size,c.y*size,c.z*size);crown.scale.set(1.08,.86+(i%3)*.1,.98);crown.rotation.set((i%2)*.16,i*1.17,(i%3-1)*.1);crown.castShadow=true;crown.receiveShadow=true;g.add(crown)});
   for(let i=0;i<5;i++){const a=i*2.4,detail=sphere(g,.095*size,i%2?leafLight:leaf,Math.cos(a)*.72*size,1.8*size+(i%3)*.2*size,Math.sin(a)*.62*size,.9,1.1,.9);detail.castShadow=false}
  }
 }
