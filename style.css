@@ -11,3 +11,23 @@
 .crop-option.active{border-color:#d2dc9b;background:linear-gradient(135deg,#627b48,#3e5b39);box-shadow:0 0 0 2px #c2d89a20}
 .buy-seeds{padding:10px 13px;background:#d2dfaa;color:#26351f;font-size:11px;white-space:nowrap}
 @media(max-width:850px){.crop-picker{align-items:stretch}.crop-picker-title{width:100%}.crop-options{width:100%;flex-wrap:wrap}.crop-option{flex:1;min-width:85px}.buy-seeds{width:100%}}
+
+
+/* Farm-life expansion */
+.life-panel{margin-top:16px;padding:17px;border:1px solid #ffffff18;border-radius:15px;background:linear-gradient(135deg,#263c2d,#1c3024)}
+.life-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:13px}
+.life-heading h3{font-size:17px;margin:3px 0}.life-heading p{font-size:11px;color:#a8b9a5;margin:0}
+.day-pill{white-space:nowrap;padding:8px 12px;border-radius:20px;background:#d6e2b51b;border:1px solid #c6d9a044;color:#d9e7c7;font-size:11px}
+.animal-shop{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.animal-buy{display:flex;align-items:center;gap:9px;padding:10px;border-radius:11px;border:1px solid #ffffff1a;background:#304936;color:#edf0dc;font-family:inherit;cursor:pointer}
+.animal-buy>span{font-size:27px}.animal-buy b{font-size:12px}.animal-buy small{margin-right:auto;color:#d5c78e;font-size:10px}
+.animal-list{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.animal-card{display:flex;align-items:center;gap:9px;min-width:155px;padding:8px 11px;border-radius:10px;background:#17291f;border:1px solid #ffffff13}
+.animal-icon{font-size:25px}.animal-info b,.animal-info small{display:block}.animal-info b{font-size:11px}.animal-info small{font-size:9px;color:#a8bf91}
+.empty-animals{color:#a8b9a5;font-size:11px;margin:5px}
+.life-controls,.goods-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 0;border-top:1px solid #ffffff14}
+.feed-summary{font-size:11px;color:#c5d5b6}.life-buttons{display:flex;gap:8px;flex-wrap:wrap}
+.feed-buy{background:#526c43;color:#edf2df}.feed-action{background:#d4c17e;color:#342d1d}
+.goods-row{color:#e6d8a5;font-size:12px}.goods-sell{background:#795f3c;color:#fff0d3;padding:9px 12px}
+.next-day{display:block;width:100%;margin-top:8px;background:linear-gradient(110deg,#c5d99c,#e2d39a);color:#26341f;font-weight:800}
+@media(max-width:650px){.life-heading{align-items:flex-start;flex-direction:column}.animal-shop{grid-template-columns:1fr}.animal-buy{min-height:48px}.life-controls,.goods-row{align-items:flex-start;flex-direction:column}.life-buttons{width:100%}.life-buttons .action{flex:1}}
