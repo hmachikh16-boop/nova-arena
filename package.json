@@ -1,0 +1,21 @@
+{
+  "name": "terra-verde",
+  "version": "0.1.0",
+  "private": true,
+  "main": "main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win"
+  },
+  "devDependencies": {
+    "electron": "^35.0.0",
+    "electron-builder": "^26.0.0"
+  },
+  "build": {
+    "appId": "com.terraverde.game",
+    "productName": "Terra Verde",
+    "win": {
+      "target": "nsis"
+    }
+  }
+}
