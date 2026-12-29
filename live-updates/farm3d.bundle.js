@@ -30243,64 +30243,146 @@ void main() {
     const g = new Group();
     g.position.set(x, 0, z);
     scene.add(g);
-    const bark = mat(kind === "golden" ? "#806044" : "#765036"), barkLight = mat("#98704b");
-    const trunk = new Mesh(new CylinderGeometry(0.13 * size, 0.27 * size, 1.55 * size, 7), bark);
-    trunk.position.y = 0.78 * size;
+    const bark = mat(kind === "golden" ? "#806044" : "#765036"), barkLight = mat("#a27a50"), barkDark = mat("#553a2b");
+    const addLimb = (a, b, r1, r2, material = bark, radial = 7) => {
+      const from = new Vector3(...a), to = new Vector3(...b), direction = to.clone().sub(from);
+      const mesh = new Mesh(new CylinderGeometry(r1 * size, r2 * size, direction.length(), radial), material);
+      mesh.position.copy(from).add(to).multiplyScalar(0.5);
+      mesh.quaternion.setFromUnitVectors(new Vector3(0, 1, 0), direction.normalize());
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      g.add(mesh);
+      return mesh;
+    };
+    const trunk = new Mesh(new CylinderGeometry(0.105 * size, 0.31 * size, 1.78 * size, 9, 3), bark);
+    trunk.position.y = 0.89 * size;
     trunk.castShadow = true;
     trunk.receiveShadow = true;
     g.add(trunk);
-    for (let i = 0; i < 5; i++) {
-      const a = i * Math.PI * 2 / 5, root = box(g, 0.12 * size, 0.1 * size, 0.78 * size, bark, Math.cos(a) * 0.18 * size, 0.07 * size, Math.sin(a) * 0.18 * size);
-      root.rotation.y = a;
-      root.rotation.x = -0.12;
+    for (let i = 0; i < 7; i++) {
+      const a = i * Math.PI * 2 / 7 + 0.18, r = 0.17 + i % 3 * 0.045;
+      addLimb(
+        [Math.cos(a) * r * size, 0.08 * size, Math.sin(a) * r * size],
+        [Math.cos(a) * 0.58 * size, 0.035 * size, Math.sin(a) * 0.58 * size],
+        0.035,
+        0.095,
+        barkDark,
+        6
+      );
     }
-    for (let i = 0; i < 4; i++) {
-      const a = i * Math.PI * 0.5 + 0.35, branch = new Mesh(new CylinderGeometry(0.045 * size, 0.085 * size, 0.9 * size, 6), barkLight);
-      branch.position.set(Math.cos(a) * 0.27 * size, 1.28 * size, Math.sin(a) * 0.27 * size);
-      branch.rotation.z = Math.cos(a) * -0.62;
-      branch.rotation.x = Math.sin(a) * 0.62;
-      branch.castShadow = true;
-      g.add(branch);
+    for (let i = 0; i < 6; i++) {
+      const a = i * Math.PI * 2 / 6 + 0.28, lean = (i % 2 ? -0.055 : 0.055) * size;
+      addLimb(
+        [Math.cos(a) * 0.19 * size, 0.16 * size, Math.sin(a) * 0.19 * size],
+        [Math.cos(a) * 0.105 * size + lean, 1.55 * size, Math.sin(a) * 0.105 * size],
+        0.012,
+        0.022,
+        i % 2 ? barkLight : barkDark,
+        5
+      );
+    }
+    for (let i = 0; i < 3; i++) {
+      const y = (0.48 + i * 0.39) * size, a = i * 2.13 + 0.7;
+      const knot = sphere(g, 0.055 * size, barkDark, Math.cos(a) * (0.19 - i * 0.025) * size, y, Math.sin(a) * (0.19 - i * 0.025) * size, 0.72, 1.12, 0.42);
+      knot.rotation.y = -a;
+      const scar = sphere(g, 0.022 * size, barkLight, Math.cos(a) * (0.205 - i * 0.025) * size, y + 0.012 * size, Math.sin(a) * (0.205 - i * 0.025) * size, 0.65, 1, 0.38);
+      scar.rotation.y = -a;
     }
     if (kind === "pine") {
-      const pineMat = mat("#416b43"), pineLight = mat("#64894d");
-      for (let i = 0; i < 4; i++) {
-        const h = (1.05 - i * 0.13) * size, r = (0.88 - i * 0.16) * size;
-        const layer = new Mesh(new ConeGeometry(r, h, 7, 1), i % 2 ? pineLight : pineMat);
-        layer.position.y = (1.15 + i * 0.48) * size;
-        layer.castShadow = true;
-        layer.receiveShadow = true;
-        g.add(layer);
+      const pineDark = mat("#315b3b"), pineMid = mat("#416f45"), pineLight = mat("#638b50");
+      addLimb([0, 1.28 * size, 0], [0, 3.5 * size, 0], 0.025, 0.075, pineDark, 6);
+      for (let tier = 0; tier < 6; tier++) {
+        const y = (1.35 + tier * 0.34) * size, spread = (0.91 - tier * 0.115) * size;
+        for (let j = 0; j < 6; j++) {
+          const a = j * Math.PI / 3 + tier * 0.39;
+          const tip2 = [Math.cos(a) * spread, y - 0.13 * size, Math.sin(a) * spread];
+          addLimb(
+            [Math.cos(a) * 0.035 * size, y + 0.12 * size, Math.sin(a) * 0.035 * size],
+            tip2,
+            0.018,
+            0.052,
+            tier % 2 ? pineMid : pineDark,
+            5
+          );
+          const bough = new Mesh(new ConeGeometry(0.19 * size, 0.55 * size, 6), tier % 2 ? pineLight : pineMid);
+          bough.position.set(tip2[0] * 0.79, y - 0.02 * size, tip2[2] * 0.79);
+          bough.rotation.set(Math.cos(a) * -0.48, a, Math.sin(a) * 0.48);
+          bough.castShadow = true;
+          bough.receiveShadow = true;
+          g.add(bough);
+        }
+        const skirt = new Mesh(new ConeGeometry(spread * 0.96, 0.82 * size, 9, 1), tier % 2 ? pineMid : pineDark);
+        skirt.position.y = (1.42 + tier * 0.34) * size;
+        skirt.castShadow = true;
+        skirt.receiveShadow = true;
+        g.add(skirt);
       }
-      const tip = new Mesh(new ConeGeometry(0.13 * size, 0.42 * size, 7), pineLight);
-      tip.position.y = 3.12 * size;
+      const tip = new Mesh(new ConeGeometry(0.12 * size, 0.5 * size, 7), pineLight);
+      tip.position.y = 3.62 * size;
       g.add(tip);
     } else {
-      const palette = kind === "golden" ? ["#a58b43", "#c0a653", "#8f9b4c"] : kind === "dark" ? ["#3f6d3e", "#527e43", "#658d4c"] : ["#527f43", "#6b9149", "#83a957"];
-      const crownMats = palette.map((color) => mat(color));
-      const crownShapes = [
-        { x: -0.42, y: 1.72, z: 0, s: 0.77 },
-        { x: 0.38, y: 1.82, z: 0.08, s: 0.82 },
-        { x: 0, y: 2.24, z: -0.12, s: 0.76 },
-        { x: -0.12, y: 1.94, z: 0.46, s: 0.68 },
-        { x: 0.12, y: 1.72, z: -0.46, s: 0.7 },
-        { x: -0.48, y: 2.12, z: -0.24, s: 0.57 },
-        { x: 0.48, y: 2.08, z: 0.32, s: 0.6 }
-      ];
-      crownShapes.forEach((c, i) => {
-        const crown = new Mesh(new IcosahedronGeometry(c.s * size, 1), crownMats[i % palette.length]);
-        crown.position.set(c.x * size, c.y * size, c.z * size);
-        crown.scale.set(1.08, 0.86 + i % 3 * 0.1, 0.98);
-        crown.rotation.set(i % 2 * 0.16, i * 1.17, (i % 3 - 1) * 0.1);
-        crown.castShadow = true;
-        crown.receiveShadow = true;
-        g.add(crown);
-      });
+      const palette = kind === "golden" ? ["#9a793c", "#b18c42", "#c2a653", "#7f8c43"] : kind === "dark" ? ["#315f38", "#416f3e", "#557e45", "#668b4b"] : ["#416f3d", "#527f43", "#6b9149", "#83a957"];
+      const leafMaterials = palette.map((c) => mat(c));
+      const limbTips = [];
       for (let i = 0; i < 5; i++) {
-        const a = i * 2.4, detail = sphere(g, 0.095 * size, i % 2 ? leafLight : leaf, Math.cos(a) * 0.72 * size, 1.8 * size + i % 3 * 0.2 * size, Math.sin(a) * 0.62 * size, 0.9, 1.1, 0.9);
-        detail.castShadow = false;
+        const a = i * Math.PI * 2 / 5 + 0.38, y = (1.35 + i % 2 * 0.18) * size;
+        const end = [Math.cos(a) * (0.66 + i % 3 * 0.08) * size, (2.05 + i % 3 * 0.16) * size, Math.sin(a) * (0.66 + i % 3 * 0.08) * size];
+        addLimb([0, y, 0], end, 0.035, 0.105, barkLight, 6);
+        limbTips.push(end);
+        for (let k = 0; k < 2; k++) {
+          const side = a + (k ? -0.72 : 0.72), branchEnd = [end[0] + Math.cos(side) * 0.38 * size, end[1] + (0.17 + k * 0.08) * size, end[2] + Math.sin(side) * 0.38 * size];
+          addLimb(end, branchEnd, 0.018, 0.045, barkLight, 5);
+          limbTips.push(branchEnd);
+        }
       }
+      const crownGeometry = new IcosahedronGeometry(0.36 * size, 1);
+      const crown = new InstancedMesh(crownGeometry, leafMaterials[0], 25);
+      const dummy = new Object3D();
+      for (let i = 0; i < 25; i++) {
+        const a = i * 2.399, ring = 0.28 + i % 5 * 0.105;
+        const y = (1.86 + i % 4 * 0.19 + i % 3 * 0.055) * size;
+        dummy.position.set(Math.cos(a) * ring * size, y, Math.sin(a) * ring * 0.82 * size);
+        dummy.rotation.set(i % 3 * 0.16, a, (i % 4 - 1.5) * 0.11);
+        const scale = 0.78 + i % 5 * 0.105;
+        dummy.scale.set(scale, 0.82 + i % 3 * 0.12, scale * (0.9 + i % 2 * 0.1));
+        dummy.updateMatrix();
+        crown.setMatrixAt(i, dummy.matrix);
+        crown.setColorAt(i, new Color(palette[(i * 7 + i % 3) % palette.length]));
+      }
+      crown.instanceMatrix.needsUpdate = true;
+      if (crown.instanceColor) crown.instanceColor.needsUpdate = true;
+      crown.castShadow = true;
+      crown.receiveShadow = true;
+      g.add(crown);
+      const tuft = new InstancedMesh(new IcosahedronGeometry(0.16 * size, 1), leafMaterials[0], 18);
+      for (let i = 0; i < 18; i++) {
+        const a = i * 2.4 + 0.2, ring = 0.67 + i % 3 * 0.08;
+        dummy.position.set(Math.cos(a) * ring * size, (1.88 + i % 4 * 0.18) * size, Math.sin(a) * ring * 0.78 * size);
+        dummy.rotation.set(i * 0.12, a, i * 0.08);
+        dummy.scale.set(1, 0.82 + i % 3 * 0.13, 0.9);
+        dummy.updateMatrix();
+        tuft.setMatrixAt(i, dummy.matrix);
+        tuft.setColorAt(i, new Color(palette[(i + 1) % palette.length]));
+      }
+      tuft.instanceMatrix.needsUpdate = true;
+      if (tuft.instanceColor) tuft.instanceColor.needsUpdate = true;
+      tuft.castShadow = true;
+      g.add(tuft);
+      const buds = new InstancedMesh(new SphereGeometry(0.045 * size, 6, 5), leafMaterials[2], 10);
+      for (let i = 0; i < 10; i++) {
+        const a = i * 2.4;
+        dummy.position.set(Math.cos(a) * 0.78 * size, (2.12 + i % 3 * 0.16) * size, Math.sin(a) * 0.66 * size);
+        dummy.scale.set(1, 1.15, 1);
+        dummy.rotation.set(0, a, 0);
+        dummy.updateMatrix();
+        buds.setMatrixAt(i, dummy.matrix);
+      }
+      buds.instanceMatrix.needsUpdate = true;
+      g.add(buds);
     }
+    g.userData.treeKind = kind;
+    g.userData.treeScale = size;
+    return g;
   }
   function addGardenPatch(x, z, seed = 1) {
     const group = new Group();
