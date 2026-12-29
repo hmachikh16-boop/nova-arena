@@ -30344,12 +30344,78 @@ void main() {
     addFenceLine(6.15, -8.15, 9.85, -8.15);
     addFenceLine(6.15, -8.15, 6.15, -7.15);
     addFenceLine(9.85, -8.15, 9.85, -7.15);
+    const pen = new Group();
+    pen.position.set(8, 0, -7.65);
+    scene.add(pen);
+    const canopyWood = mat("#765238"), canopyCloth = new MeshStandardMaterial({ color: "#c5b58d", roughness: 1, side: DoubleSide });
+    const strawMat = mat("#c5a35f"), strawLight = mat("#dfc47e"), dustMat = mat("#9a8060");
+    for (const x of [-1.82, 1.82]) for (const z of [-0.48, 0.48]) {
+      box(pen, 0.105, 2.05, 0.105, canopyWood, x, 1.02, z);
+      box(pen, 0.18, 0.1, 0.18, woodLight, x, 2.06, z);
+    }
+    for (const z of [-0.48, 0.48]) box(pen, 3.82, 0.12, 0.12, canopyWood, 0, 2.04, z);
+    for (const x of [-1.82, 1.82]) box(pen, 0.12, 0.12, 1.08, canopyWood, x, 2.04, 0);
+    const shade = new Mesh(new PlaneGeometry(3.72, 1.02), canopyCloth);
+    shade.rotation.x = -Math.PI / 2;
+    shade.position.set(0, 2.12, 0);
+    pen.add(shade);
+    const battens = new InstancedMesh(new BoxGeometry(3.72, 0.025, 0.025), wood, 5);
+    const dummy = new Object3D();
+    for (let i = 0; i < 5; i++) {
+      dummy.position.set(0, 2.145, -0.42 + i * 0.21);
+      dummy.rotation.set(0, 0, 0);
+      dummy.scale.set(1, 1, 1);
+      dummy.updateMatrix();
+      battens.setMatrixAt(i, dummy.matrix);
+    }
+    battens.instanceMatrix.needsUpdate = true;
+    pen.add(battens);
+    const bedding = new Mesh(new BoxGeometry(3.35, 0.035, 0.72), strawMat);
+    bedding.position.set(0, 0.035, 0);
+    pen.add(bedding);
+    const strawTufts = new InstancedMesh(new ConeGeometry(0.045, 0.16, 4), strawLight, 28);
+    for (let i = 0; i < 28; i++) {
+      const x = -1.55 + i % 7 * 0.5, z = -0.28 + Math.floor(i / 7) * 0.18;
+      dummy.position.set(x, 0.12, z);
+      dummy.rotation.set(0, i % 5 * 0.6, 0);
+      dummy.scale.set(1, 0.7 + i % 3 * 0.2, 1);
+      dummy.updateMatrix();
+      strawTufts.setMatrixAt(i, dummy.matrix);
+    }
+    strawTufts.instanceMatrix.needsUpdate = true;
+    pen.add(strawTufts);
+    const dustBath = new Mesh(new CylinderGeometry(0.34, 0.38, 0.09, 12), dustMat);
+    dustBath.position.set(-1.15, 0.09, 0.12);
+    pen.add(dustBath);
+    const dustCenter = new Mesh(new CircleGeometry(0.27, 12), mat("#b8a080"));
+    dustCenter.rotation.x = -Math.PI / 2;
+    dustCenter.position.set(-1.15, 0.14, 0.12);
+    pen.add(dustCenter);
+    box(pen, 1.65, 0.09, 0.09, woodLight, 0.55, 0.88, -0.28);
+    for (const x of [-0.2, 0, 0.2]) box(pen, 0.06, 0.24, 0.06, wood, x, 0.76, -0.28);
     const trough = new Group();
-    trough.position.set(8, -0.01, -7.65);
-    scene.add(trough);
-    box(trough, 0.95, 0.16, 0.34, wood, 0, 0.18, 0);
-    box(trough, 0.82, 0.08, 0.22, mat("#b7a27b"), 0, 0.3, 0);
-    for (const x of [-0.39, 0.39]) box(trough, 0.08, 0.28, 0.08, woodLight, x, 0.12, 0);
+    trough.position.set(0.55, 0, 0.24);
+    pen.add(trough);
+    box(trough, 1.05, 0.15, 0.32, wood, 0, 0.2, 0);
+    box(trough, 0.9, 0.055, 0.22, mat("#b7a27b"), 0, 0.3, 0);
+    for (const x of [-0.43, 0.43]) box(trough, 0.075, 0.28, 0.075, woodLight, x, 0.12, 0);
+    for (let i = 0; i < 9; i++) sphere(trough, 0.035, strawLight, -0.36 + i * 0.09, 0.34, 0, 1, 0.45, 1);
+    const drinker = new Group();
+    drinker.position.set(-1.25, 0, -0.22);
+    pen.add(drinker);
+    const bowl = new Mesh(new CylinderGeometry(0.22, 0.25, 0.12, 12), woodLight);
+    bowl.position.y = 0.12;
+    drinker.add(bowl);
+    const waterTop = new Mesh(new CircleGeometry(0.19, 12), water);
+    waterTop.rotation.x = -Math.PI / 2;
+    waterTop.position.y = 0.19;
+    drinker.add(waterTop);
+    const reservoir = new Mesh(new CylinderGeometry(0.12, 0.15, 0.34, 10), mat("#d8d6c4"));
+    reservoir.position.set(0, 0.4, 0);
+    drinker.add(reservoir);
+    const cap = new Mesh(new CylinderGeometry(0.17, 0.17, 0.045, 10), wood);
+    cap.position.y = 0.59;
+    drinker.add(cap);
   }
   function addFarmSupplies() {
     const hayMat = mat("#c9a65d"), hayLight = mat("#dfc17b"), ropeMat = mat("#8d7148");
