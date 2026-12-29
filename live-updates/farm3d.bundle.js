@@ -31515,7 +31515,7 @@ void main() {
       shaft.rotation.z = (i - 1) * 0.1;
       box(toolShed, 0.34, 0.09, 0.08, stone, -0.75 + i * 0.52, 1.42, 0.18);
     }
-    const cowSpots = mat("#51463c"), cowWhite = mat("#eee8d8"), cowCream = mat("#d7c7a5"), muzzle = mat("#c98979"), horn = mat("#d8c59c"), hoof = mat("#51443a");
+    const cowSpots = mat("#51463c"), cowWhite = mat("#eee8d8"), cowCream = mat("#d7c7a5"), muzzle = mat("#c98979"), horn = mat("#d8c59c"), hoof = mat("#51443a"), pink = mat("#b97870");
     const makeCow = (x, z, scale, turn, index) => {
       const cow = new Group();
       cow.position.set(x, 0, z);
@@ -31584,7 +31584,8 @@ void main() {
       tailTuft.scale.set(0.72, 1.45, 0.72);
       return { group: cow, head: headPivot, tail: tailPivot, legs, phase: index * 2.17, homeX: x, homeZ: z, roamX: 1.15 + index % 2 * 0.35, roamZ: 1.35, speed: 0.22 + index % 3 * 0.035, turn };
     };
-    const cows2 = [makeCow(58.8, 5.5, 0.9, 0.3, 0), makeCow(64.2, 7.4, 1.02, -0.35, 1), makeCow(70.1, 5.6, 0.88, 0.65, 2), makeCow(60.5, 12.2, 0.92, -0.2, 3)];
+    const cows = [makeCow(58.8, 5.5, 0.9, 0.3, 0), makeCow(64.2, 7.4, 1.02, -0.35, 1), makeCow(70.1, 5.6, 0.88, 0.65, 2), makeCow(60.5, 12.2, 0.92, -0.2, 3)];
+    cattleActors = cows;
     const trough = new Group();
     trough.position.set(72, 0, 7.6);
     ranch.add(trough);
@@ -32575,8 +32576,9 @@ void main() {
     });
   }
   var actors = [];
+  var cattleActors = [];
   function makeLivestock(type, index) {
-    const g = new Group(), white = mat("#f0eadb"), black = mat("#33383a"), cream = mat("#e9dfc7"), brown = mat("#95643d"), pink2 = mat("#d58d83"), orange = mat("#e8a23f");
+    const g = new Group(), white = mat("#f0eadb"), black = mat("#33383a"), cream = mat("#e9dfc7"), brown = mat("#95643d"), pink = mat("#d58d83"), orange = mat("#e8a23f");
     const legs = [];
     const addLeg = (x, z, color) => {
       const leg = box(g, 0.085, 0.34, 0.085, color, x, 0.17, z);
@@ -32626,9 +32628,9 @@ void main() {
           horn.rotation.z = -0.22;
           head.add(horn);
         }
-        sphere(head, 0.13, pink2, 0.2, -0.14, 0, 1, 0.55, 0.8);
+        sphere(head, 0.13, pink, 0.2, -0.14, 0, 1, 0.55, 0.8);
       } else {
-        for (const z of [-0.2, 0.2]) sphere(head, 0.1, pink2, -0.05, 0.16, z, 0.6, 0.5, 1.4);
+        for (const z of [-0.2, 0.2]) sphere(head, 0.1, pink, -0.05, 0.16, z, 0.6, 0.5, 1.4);
       }
       for (const x of [-0.3, 0.28]) for (const z of [-0.22, 0.22]) addLeg(x, z, bodyMat);
       tail = new Group();
@@ -33219,7 +33221,7 @@ void main() {
     weatherGeometry.attributes.position.needsUpdate = true;
     scene.background.set(isRain ? "#9eafb0" : seasonalSky[game.seasonIndex]);
     scene.fog.color.copy(scene.background);
-    cows.forEach((cow, i) => {
+    cattleActors.forEach((cow, i) => {
       const phase = t * cow.speed + cow.phase;
       const grazing = Math.sin(t * 0.19 + cow.phase * 1.7) > 0.62;
       const stride = grazing ? 0 : Math.sin(phase * 1.35);
