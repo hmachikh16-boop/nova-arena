@@ -15,17 +15,18 @@ const animalTypes={
 };
 const seasons=[{name:'الربيع',icon:'🌷'},{name:'الصيف',icon:'☀️'},{name:'الخريف',icon:'🍂'},{name:'الشتاء',icon:'❄️'}];
 const weatherTypes=[{key:'sunny',name:'مشمس',icon:'☀️',temp:24},{key:'cloudy',name:'غائم',icon:'⛅',temp:19},{key:'rainy',name:'ممطر',icon:'🌧️',temp:16},{key:'windy',name:'عاصف',icon:'🌬️',temp:21}];
-const fresh=()=>({money:100,seeds:10,stock:0,stockValue:0,activeCrop:'wheat',day:1,seasonIndex:0,weather:'sunny',animals:[],feed:0,compost:2,animalGoods:{eggs:0,milk:0,wool:0},plots:Array.from({length:80},()=>({tilled:false,crop:false,water:0,age:0,kind:'wheat',fertility:100,weed:false}))});
+const fresh=()=>({money:100,seeds:10,stock:0,stockValue:0,activeCrop:'wheat',day:1,seasonIndex:0,weather:'sunny',animals:[],feed:0,compost:2,animalGoods:{eggs:0,milk:0,wool:0},plots:Array.from({length:120},()=>({tilled:false,crop:false,water:0,age:0,kind:'wheat',fertility:100,weed:false}))});
 let game=fresh();
 try{
  const saved=JSON.parse(localStorage.getItem('terra-verde-save')||'null');
- if(saved&&Array.isArray(saved.plots)&&saved.plots.length===80){
+ if(saved&&Array.isArray(saved.plots)&&(saved.plots.length===80||saved.plots.length===120)){
   game={...fresh(),...saved,animalGoods:{eggs:0,milk:0,wool:0,...(saved.animalGoods||{})},
    plots:saved.plots.map(p=>({...{tilled:false,crop:false,water:0,age:0,kind:'wheat',fertility:100,weed:false},...p,
     crop:!!p.crop,water:p.water?1:0,age:Number.isFinite(p.age)?p.age:0,kind:crops[p.kind]?p.kind:'wheat',
     fertility:Number.isFinite(p.fertility)?Math.max(0,Math.min(100,p.fertility)):100,weed:!!p.weed}))};
  }
 }catch(error){console.warn('Could not migrate farm save:',error)}
+while(game.plots.length<120)game.plots.push({tilled:false,crop:false,water:0,age:0,kind:'wheat',fertility:100,weed:false});
 game.animals=Array.isArray(game.animals)?game.animals.filter(a=>animalTypes[a.type]).map(a=>({...a,fedToday:!!a.fedToday})):[];
 game.day=Number.isInteger(game.day)&&game.day>0?game.day:1;
 game.seasonIndex=Number.isInteger(game.seasonIndex)?((game.seasonIndex%4)+4)%4:0;
@@ -37,7 +38,7 @@ const say=message=>{const el=$('#toast');if(!el)return;el.textContent=message;el
 const currentWeather=()=>weatherTypes[(game.day*7+game.seasonIndex*3)%weatherTypes.length];
 const isRipe=p=>!!p.crop&&p.age>=(crops[p.kind]||crops.wheat).days;
 const mat=(color,roughness=.92)=>new THREE.MeshStandardMaterial({color,roughness});
-const scene=new THREE.Scene();scene.background=new THREE.Color('#b9c9b0');scene.fog=new THREE.Fog('#b9c9b0',30,65);
+const scene=new THREE.Scene();scene.background=new THREE.Color('#b9c9b0');scene.fog=new THREE.Fog('#b9c9b0',40,80);
 const camera=new THREE.OrthographicCamera(-16,16,12,-12,.1,140);camera.position.set(18,22,20);camera.lookAt(0,0,0);
 let renderer;
 try{
@@ -49,7 +50,7 @@ try{
 }catch(error){host.innerHTML='<div class="webgl-error"><b>تعذر تشغيل الرسوم ثلاثية الأبعاد</b><p>تأكد من تفعيل تسريع الرسوميات في Windows وتحديث تعريف بطاقة العرض.</p><small>'+String(error.message||error)+'</small></div>';throw error}
 const controls=new OrbitControls(camera,renderer.domElement);controls.target.set(0,0,0);controls.enableDamping=true;controls.dampingFactor=.075;controls.minPolarAngle=.78;controls.maxPolarAngle=1.23;controls.minZoom=.72;controls.maxZoom=1.75;controls.update();
 scene.add(new THREE.HemisphereLight(0xeaf4d9,0x65734e,1.85));
-const sun=new THREE.DirectionalLight(0xffe5bd,2.25);sun.position.set(-12,22,10);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-23;sun.shadow.camera.right=23;sun.shadow.camera.top=23;sun.shadow.camera.bottom=-23;sun.shadow.bias=-.00025;scene.add(sun);
+const sun=new THREE.DirectionalLight(0xffe5bd,2.25);sun.position.set(-12,22,10);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-28;sun.shadow.camera.right=28;sun.shadow.camera.top=25;sun.shadow.camera.bottom=-25;sun.shadow.bias=-.00025;scene.add(sun);
 function makeFarmTexture(base,tones,seed,style='speckle'){
  const canvas=document.createElement('canvas');canvas.width=256;canvas.height=256;
  const ctx=canvas.getContext('2d');ctx.fillStyle=base;ctx.fillRect(0,0,256,256);
@@ -74,7 +75,7 @@ const grassLight=mat('#91aa69'),soil=mat('#ffffff');soil.map=soilTexture;
 soil.map.repeat.set(1.2,1.2);
 const soilDark=mat('#533a2d'),wood=mat('#93633e'),woodLight=mat('#bd8b54'),leaf=mat('#4f7e43'),leafLight=mat('#7fa85a'),stone=mat('#8b9180'),water=mat('#6da9b4',.28),weedMat=mat('#8d9e4d');
 const pathMaterial=mat('#ffffff');pathMaterial.map=pathTexture;pathMaterial.map.repeat.set(3,1);
-const ground=new THREE.Mesh(new THREE.BoxGeometry(30,.65,25),grass);ground.position.y=-.36;ground.receiveShadow=true;scene.add(ground);
+const ground=new THREE.Mesh(new THREE.BoxGeometry(42,.65,36),grass);ground.position.y=-.36;ground.receiveShadow=true;scene.add(ground);
 const grid=new THREE.Group();scene.add(grid);
 const plotViews=[],cropViews=[],waterViews=[];
 // Separate shared textures preserve the field's existing ground texture.
@@ -397,9 +398,9 @@ const motes=new THREE.Points(moteGeometry,new THREE.PointsMaterial({color:'#fff0
 
 function buildBeds(){
  const fieldSoil=mat('#ffffff');fieldSoil.map=soilTexture;fieldSoil.map.repeat.set(4,3);
- const fieldBase=new THREE.Mesh(new THREE.BoxGeometry(15.05,.04,13.05),fieldSoil);
- fieldBase.position.set(0,-.015,0);fieldBase.receiveShadow=true;grid.add(fieldBase);
- for(let i=0;i<80;i++){
+ const fieldBase=new THREE.Mesh(new THREE.BoxGeometry(15.05,.04,15.45),fieldSoil);
+ fieldBase.position.set(0,-.015,1.28);fieldBase.receiveShadow=true;grid.add(fieldBase);
+ for(let i=0;i<120;i++){
   const col=i%10,row=Math.floor(i/10),x=(col-4.5)*1.45,z=(row-4.5)*1.28;
   const group=new THREE.Group();group.position.set(x,0,z);grid.add(group);
   const border=box(group,1.31,.15,1.12,wood,0,.09,0);
@@ -527,5 +528,5 @@ function animate(){requestAnimationFrame(animate);const t=clock.getElapsedTime()
  actors.forEach((a,i)=>{const phase=t*a.walkSpeed+a.phase,px=Math.sin(phase)*a.roamX,pz=Math.cos(phase*.72)*a.roamZ,dx=Math.cos(phase)*a.roamX*a.walkSpeed,dz=-Math.sin(phase*.72)*.72*a.roamZ*a.walkSpeed;a.group.position.x=a.baseX+px;a.group.position.z=a.baseZ+pz;a.group.position.y=.12+Math.abs(Math.sin(phase*2.1))*.025;a.group.rotation.y=Math.atan2(dx,dz);if(a.head){const peck=a.type==='chicken'?Math.max(0,Math.sin(t*1.35+a.phase))*.18:0;a.head.rotation.z=Math.sin(t*1.15+a.phase)*.055+peck}if(a.tail)a.tail.rotation.z=Math.sin(t*1.8+a.phase)*.16;a.legs?.forEach((leg,j)=>{leg.rotation.x=Math.sin(phase*2.3+a.phase+(j%2)*Math.PI)*.22})});
  controls.update();renderer.render(scene,camera)}
 animate();
-const resize=new ResizeObserver(()=>{const w=Math.max(1,host.clientWidth),h=Math.max(1,host.clientHeight),aspect=w/h,frustum=13.5;renderer.setSize(w,h);camera.left=-frustum*aspect/1.35;camera.right=frustum*aspect/1.35;camera.top=frustum/1.35;camera.bottom=-frustum/1.35;camera.updateProjectionMatrix()});resize.observe(host);
+const resize=new ResizeObserver(()=>{const w=Math.max(1,host.clientWidth),h=Math.max(1,host.clientHeight),aspect=w/h,frustum=17;renderer.setSize(w,h);camera.left=-frustum*aspect/1.35;camera.right=frustum*aspect/1.35;camera.top=frustum/1.35;camera.bottom=-frustum/1.35;camera.updateProjectionMatrix()});resize.observe(host);
 window.addEventListener('beforeunload',save);setInterval(save,15000);
