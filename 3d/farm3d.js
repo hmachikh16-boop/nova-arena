@@ -288,6 +288,32 @@ function addBarn(x,z){
   rake.rotation.z=side*.64;
   for(let i=0;i<4;i++)box(g,.14,.11,.16,doorEdge,side*(1.72-i*.18),2.62+i*.27,1.35-i*.2);
  }
+ /* Lightweight roof craftsmanship: instanced tile courses and visible timber framing. */
+ const barnTiles=new THREE.InstancedMesh(new THREE.BoxGeometry(.31,.045,.25),mat('#a65d47'),72);
+ const tileDummy=new THREE.Object3D();let tileIndex=0;
+ for(const side of [-1,1])for(let row=0;row<4;row++)for(let col=0;col<9;col++){
+  tileDummy.position.set(-1.48+col*.37,3.86-row*.34,side*(.2+row*.39));
+  tileDummy.rotation.set(side*.48,0,(col%2?-.025:.025));tileDummy.updateMatrix();
+  barnTiles.setMatrixAt(tileIndex++,tileDummy.matrix);
+  barnTiles.setColorAt(tileIndex-1,new THREE.Color((row+col)%4===0?'#85483a':(row+col)%3===0?'#b16a50':'#a65d47'));
+ }
+ barnTiles.instanceMatrix.needsUpdate=true;if(barnTiles.instanceColor)barnTiles.instanceColor.needsUpdate=true;
+ barnTiles.castShadow=true;barnTiles.receiveShadow=true;g.add(barnTiles);
+ const stoneJoint=mat('#c0b49a'),woodGrain=mat('#d0a06a'),barnIron=mat('#49443d');
+ for(const side of [-1,1]){
+  for(let i=0;i<8;i++)box(g,.018,.19,.014,stoneJoint,-1.72+i*.49,.16,side*1.515);
+  for(let i=0;i<6;i++)box(g,.045,1.78,.055,woodGrain,side*1.89,.98,-1.18+i*.46);
+  const brace=box(g,.095,2.05,.075,woodLight,side*1.91,1.35,-.05);brace.rotation.z=.34;
+ }
+ /* Loft pulley and hanging hook complete the barn's working character. */
+ const pulley=new THREE.Mesh(new THREE.TorusGeometry(.17,.035,6,12),mat('#625b4d'));
+ pulley.position.set(0,3.03,1.68);g.add(pulley);
+ const pulleyAxle=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,.18,8),barnIron);
+ pulleyAxle.rotation.z=Math.PI/2;pulleyAxle.position.set(0,3.03,1.69);g.add(pulleyAxle);
+ box(g,.035,.42,.035,barnIron,0,2.78,1.7);
+ const hook=new THREE.Mesh(new THREE.TorusGeometry(.07,.018,5,9,Math.PI*1.45),mat('#b69b68'));
+ hook.position.set(0,2.56,1.7);hook.rotation.x=Math.PI/2;g.add(hook);
+
 }
 function addCoop(x,z){
  const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
@@ -394,6 +420,32 @@ function addCoop(x,z){
   sphere(g,.095,coopRidge,side*1.08,2.38,0,1.3,.8,1.3);
   box(g,.12,.1,.18,woodLight,side*1.12,1.74,1.02);
  }
+ /* Fine roof shingle courses and a crafted, readable front gable. */
+ const coopRoofTiles=new THREE.InstancedMesh(new THREE.BoxGeometry(.29,.04,.22),coopTile,42);
+ const coopDummy=new THREE.Object3D();let coopTileIndex=0;
+ for(const side of [-1,1])for(let row=0;row<3;row++)for(let col=0;col<7;col++){
+  coopDummy.position.set(-.9+col*.3,2.48-row*.19,side*(.12+row*.27));
+  coopDummy.rotation.set(side*.48,0,(col%2?-.025:.025));coopDummy.updateMatrix();
+  coopRoofTiles.setMatrixAt(coopTileIndex++,coopDummy.matrix);
+  coopRoofTiles.setColorAt(coopTileIndex-1,new THREE.Color((row+col)%4===0?'#874638':'#b96c4e'));
+ }
+ coopRoofTiles.instanceMatrix.needsUpdate=true;if(coopRoofTiles.instanceColor)coopRoofTiles.instanceColor.needsUpdate=true;
+ coopRoofTiles.castShadow=true;g.add(coopRoofTiles);
+ const coopStoneLight=mat('#b2a991'),coopWoodEdge=mat('#d0a06a');
+ for(const side of [-1,1]){
+  for(let i=0;i<5;i++){
+   box(g,.035,.16,.035,coopStoneLight,side*1.22,.18,-.78+i*.38);
+   box(g,.045,.055,.045,coopWoodEdge,side*1.24,1.68,-.78+i*.38);
+  }
+  for(let row=0;row<3;row++)box(g,.035,.035,1.9,coopWoodEdge,side*1.235,.48+row*.48,0);
+  const gableBrace=box(g,.07,.55,.07,coopWoodEdge,side*.83,2.05,1.08);gableBrace.rotation.z=side*.62;
+ }
+ box(g,.78,.055,.045,coopWoodEdge,0,2.13,1.18);
+ const signFrame=mat('#65442f'),signFace=mat('#d6bd83');
+ box(g,.68,.24,.055,signFrame,0,2.23,1.19);box(g,.54,.13,.025,signFace,0,2.23,1.225);
+ for(let i=0;i<3;i++)box(g,.035,.075,.018,coopIron,(-1+i)*.12,2.23,1.245);
+ for(let i=0;i<3;i++){const paver=box(g,.28,.07,.22,stone,-.34+i*.34,.045,2.0);paver.rotation.y=(i-1)*.08;}
+
 }
 /* Lightweight timber chicken run:/* Lightweight timber chicken run: an open-front enclosure behind the coop. */
 function addFenceLine(x1,z1,x2,z2){
@@ -831,6 +883,29 @@ function addFarmhouse(x,z){
    cap.rotation.x=side*.48;
   }
  }
+ /* Premium farmhouse facade pass: subtle plaster relief and crafted roof details. */
+ const plasterLight=mat('#e3d5b3'),plasterShade=mat('#bca982'),houseIron=mat('#4b4941');
+ for(const side of [-1,1]){
+  box(g,.075,1.88,.055,trim,side*1.88,1.48,1.69);
+  for(let panel=0;panel<3;panel++)box(g,.018,.92,.012,plasterLight,side*(.48+panel*.34),1.45,1.656);
+  box(g,.88,.09,.13,plasterShade,side*1.22,2.08,1.78);
+  box(g,.9,.1,.15,plasterLight,side*1.22,1.12,1.78);
+  for(const end of [-1,1])box(g,.07,.12,.11,cornerStone,side*1.22+end*.43,1.1,1.79);
+  const corbel=box(g,.22,.32,.18,woodLight,side*.92,2.22,2.48);corbel.rotation.z=side*.38;
+  box(g,.16,.08,.16,houseIron,side*1.08,.075,2.52);
+ }
+ /* Instanced ceramic ridge caps avoid a heavy increase in draw calls. */
+ const ridgeCaps=new THREE.InstancedMesh(new THREE.CylinderGeometry(.11,.11,.34,8),mat('#bd7657'),13);
+ const ridgeDummy=new THREE.Object3D();
+ for(let i=0;i<13;i++){ridgeDummy.position.set(-2.02+i*.337,3.98,0);ridgeDummy.rotation.z=Math.PI/2;ridgeDummy.updateMatrix();ridgeCaps.setMatrixAt(i,ridgeDummy.matrix);}
+ ridgeCaps.instanceMatrix.needsUpdate=true;ridgeCaps.castShadow=true;g.add(ridgeCaps);
+ const chimneyCap=mat('#5b5145');
+ box(g,.62,.09,.62,chimneyCap,1.3,4.37,-.72);box(g,.44,.055,.44,brickMat,1.3,4.43,-.72);
+ for(let row=0;row<4;row++)for(let col=0;col<2;col++)box(g,.16,.045,.018,brickMat,1.18+col*.2,3.12+row*.23,-.442);
+ const bell=new THREE.Mesh(new THREE.SphereGeometry(.055,8,6),mat('#c6a15c'));
+ bell.position.set(.43,1.82,2.13);g.add(bell);box(g,.025,.12,.025,houseIron,.43,1.9,2.13);
+ for(const y of [.72,1.2])box(g,.42,.035,.025,plasterLight,0,y,1.84);
+
 }
 addBarn(-9,-6.3);addChickenRun();addFarmSupplies();addCoop(8,-6.2);
 addFarmhouse(-16,2.8);
