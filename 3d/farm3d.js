@@ -1087,6 +1087,59 @@ function addCattleFarm(){
  for(let i=0;i<3;i++){const bale=box(ranch,.85,.58,.72,hay,56.7+i*.92,.32,12.7);bale.rotation.y=i*.18;for(let y=0;y<3;y++)box(ranch,.9,.025,.74,woodLight,56.7+i*.92,.12+y*.19,12.7)}
  const waterBarrel=new THREE.Mesh(new THREE.CylinderGeometry(.42,.46,.95,10),wood);waterBarrel.position.set(74.2,.48,-3.8);ranch.add(waterBarrel);
  for(const y of [.18,.72]){const hoop=new THREE.Mesh(new THREE.TorusGeometry(.45,.025,5,12),stone);hoop.rotation.x=Math.PI/2;hoop.position.set(74.2,y,-3.8);ranch.add(hoop)}
+ /* Outdoor pasture: grazing lawns, shade shelter, wallow and natural enrichment. */
+ const pastureGrass=mat('#789653'),pastureGrassLight=mat('#9caf67'),mudMat=mat('#70513a'),mudEdge=mat('#9a8059'),shadeCloth=mat('#b7a477'),shadeDark=mat('#76543a');
+ const grazingPatch=(x,z,sx,sz,rotation=0)=>{
+  const patch=new THREE.Mesh(new THREE.CircleGeometry(1,18),pastureGrass);
+  patch.rotation.x=-Math.PI/2;patch.rotation.z=rotation;patch.position.set(x,.045,z);patch.scale.set(sx,sz,1);ranch.add(patch);
+ };
+ grazingPatch(59.1,-7.4,3.5,2.1,.18);grazingPatch(62.1,14.1,4.1,1.55,-.12);grazingPatch(73.5,11.4,2.1,3.1,.24);
+ /* One instanced batch of meadow tufts adds visible pasture texture at low cost. */
+ const tuftGeo=new THREE.ConeGeometry(.055,.32,5),tufts=new THREE.InstancedMesh(tuftGeo,pastureGrassLight,180),pastureDummy=new THREE.Object3D();
+ for(let i=0;i<180;i++){
+  const zone=i%3,x=zone===0?55.5+(i*17%43)/10:zone===1?58+(i*13%39)/10:70.5+(i*7%45)/10;
+  const z=zone===0?-10.5+(i*11%24)/10:zone===1?11.1+(i*5%45)/10:-1+(i*19%105)/10;
+  pastureDummy.position.set(x,.16,z);pastureDummy.rotation.set(0,(i*2.399)%6.28,(i%5-2)*.12);
+  const scale=.65+(i%6)*.09;pastureDummy.scale.set(scale,scale,scale);pastureDummy.updateMatrix();tufts.setMatrixAt(i,pastureDummy.matrix);
+  if(tufts.setColorAt)tufts.setColorAt(i,new THREE.Color(i%4===0?'#b0b96b':i%3===0?'#879f57':'#9caf67'));
+ }
+ tufts.instanceMatrix.needsUpdate=true;if(tufts.instanceColor)tufts.instanceColor.needsUpdate=true;ranch.add(tufts);
+ /* Shaded resting shelter along the back-right fence, clear of the barn and animal route. */
+ const shade=new THREE.Group();shade.position.set(74.1,0,-8.8);ranch.add(shade);
+ for(const x of [-1.55,1.55])for(const z of [-1.35,1.35]){
+  box(shade,.16,2.45,.16,shadeDark,x,1.22,z);
+  box(shade,.25,.12,.25,stone,x,.12,z);
+ }
+ const canopy=box(shade,3.55,.16,3.25,shadeCloth,0,2.52,0);canopy.rotation.z=.025;
+ for(const x of [-1.35,0,1.35])box(shade,.055,.08,3.1,woodLight,x,2.43,0);
+ box(shade,3.35,.08,.1,woodLight,0,2.42,1.45);
+ /* Cool muddy wallow with a raised earthen rim and flat water sheen. */
+ const wallow=new THREE.Group();wallow.position.set(57.2,0,-8.1);ranch.add(wallow);
+ const rim=new THREE.Mesh(new THREE.CylinderGeometry(2.0,2.05,.13,20),mudEdge);rim.position.y=.08;wallow.add(rim);
+ const mud=new THREE.Mesh(new THREE.CircleGeometry(1.78,20),mudMat);mud.rotation.x=-Math.PI/2;mud.position.y=.155;wallow.add(mud);
+ const puddle=new THREE.Mesh(new THREE.CircleGeometry(.72,18),water);puddle.rotation.x=-Math.PI/2;puddle.position.set(.35,.17,-.18);puddle.scale.set(1.2,.72,1);wallow.add(puddle);
+ for(let i=0;i<9;i++){
+  const pebble=new THREE.Mesh(new THREE.DodecahedronGeometry(.12+(i%3)*.035,0),stone);
+  const a=i*2.399;pebble.position.set(Math.cos(a)*1.93,.12,Math.sin(a)*1.93);pebble.scale.set(1,.55,.8);wallow.add(pebble);
+ }
+ /* Mineral lick and a small salt block on a timber stand. */
+ const mineral=new THREE.Group();mineral.position.set(75.1,0,5.2);ranch.add(mineral);
+ box(mineral,.82,.22,.72,wood,0,.48,0);box(mineral,.52,.42,.48,mat('#d9d2b5'),0,.79,0);
+ box(mineral,.9,.08,.78,woodLight,0,.35,0);
+ /* Low shrubs and field stones soften the perimeter without obstructing movement. */
+ const shrubGeo=new THREE.IcosahedronGeometry(.34,1),shrubMat=mat('#547c43');
+ const shrubs=new THREE.InstancedMesh(shrubGeo,shrubMat,12);
+ for(let i=0;i<12;i++){
+  const side=i%4,x=side===0?54.1:side===1?75.4:57.1+(i%3)*6.2,z=side===2?-11.4:side===3?15.1:-10.8+(i%3)*10.4;
+  pastureDummy.position.set(x,.29,z);pastureDummy.rotation.set(0,i*1.7,0);pastureDummy.scale.set(.8+(i%3)*.16,.7+(i%2)*.18,.8);pastureDummy.updateMatrix();shrubs.setMatrixAt(i,pastureDummy.matrix);
+  shrubs.setColorAt(i,new THREE.Color(i%2?'#668b4b':'#547c43'));
+ }
+ shrubs.instanceMatrix.needsUpdate=true;if(shrubs.instanceColor)shrubs.instanceColor.needsUpdate=true;shrubs.castShadow=true;ranch.add(shrubs);
+ const pastureRocks=new THREE.InstancedMesh(new THREE.DodecahedronGeometry(.22,0),stone,18);
+ for(let i=0;i<18;i++){
+  const a=i*2.399;pastureDummy.position.set(55.2+Math.cos(a)*10.2,.13,-.5+Math.sin(a)*13.2);pastureDummy.rotation.set(i*.12,a,.08);pastureDummy.scale.set(1.2,.55,.85);pastureDummy.updateMatrix();pastureRocks.setMatrixAt(i,pastureDummy.matrix);
+ }
+ pastureRocks.instanceMatrix.needsUpdate=true;ranch.add(pastureRocks);
  /* Sale board stays outside the entrance until the property is purchased. */
  const sale=new THREE.Group();sale.position.set(51.35,0,0);scene.add(sale);
  box(sale,.14,1.8,.14,wood,0,.9,0);box(sale,1.7,.95,.14,woodLight,0,1.55,0);
