@@ -34,7 +34,7 @@ async function readRuntimeFiles() {
 async function readFarm3dRuntime() {
   try {
     const pointer = JSON.parse(await fs.readFile(path.join(RUNTIME_DIR(), 'current-runtime.json'), 'utf8'));
-    if (!/^\\d+\\.\\d+\\.\\d+$/.test(String(pointer.version || ''))) return null;
+    if (!/^\d+\.\d+\.\d+$/.test(String(pointer.version || ''))) return null;
     const folder = path.join(RUNTIME_DIR(), pointer.version);
     const [js, css] = await Promise.all([
       fs.readFile(path.join(folder, 'farm3d.bundle.js'), 'utf8'),
