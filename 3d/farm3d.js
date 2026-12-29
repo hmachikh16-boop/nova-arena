@@ -83,13 +83,63 @@ function addTree(x,z,size=1){
  const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
  const bark=mat('#765036');box(g,.3*size,1.35*size,.3*size,bark,0,.67*size,0);
  for(let i=0;i<3;i++){
-  const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(.86*size-i*.09,1),i%2?leaf:leafLight);
-  crown.position.set((i-1)*.23*size,1.45*size+i*.43*size,0);crown.castShadow=true;g.add(crown);
+  const branch=box(g,.13*size,.72*size,.13*size,bark,(i-1)*.23*size,1.12*size,.02*size);
+  branch.rotation.z=(i-1)*-.38;
  }
- for(let i=0;i<3;i++){
-  const undergrowth=sphere(g,.34*size,i%2?leaf:leafLight,Math.cos(i*2.1)*.48*size,.18*size,Math.sin(i*2.1)*.42*size,1.25,.48,1.05);
+ const crownShapes=[
+  {x:-.32,y:1.55,z:0,s:.82},
+  {x:.28,y:1.72,z:.08,s:.9},
+  {x:0,y:2.12,z:-.04,s:.78},
+  {x:-.08,y:1.82,z:.42,s:.63},
+  {x:.05,y:1.68,z:-.4,s:.67}
+ ];
+ crownShapes.forEach((c,i)=>{
+  const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(c.s*size,1),i%2?leaf:leafLight);
+  crown.position.set(c.x*size,c.y*size,c.z*size);
+  crown.scale.set(1.05,.86+(i%3)*.08,.98);
+  crown.rotation.y=i*1.17;crown.castShadow=true;g.add(crown);
+ });
+ for(let i=0;i<4;i++){
+  const undergrowth=sphere(g,.31*size,i%2?leaf:leafLight,Math.cos(i*1.57)*.5*size,.17*size,Math.sin(i*1.57)*.43*size,1.25,.48,1.05);
   undergrowth.castShadow=true;
  }
+}
+/* Flowering garden borders: compact instanced shrubs and blossoms around farm buildings. */
+function addGardenPatch(x,z,seed=1){
+ const group=new THREE.Group();group.position.set(x,0,z);scene.add(group);
+ const bushMaterials=[mat('#527b43'),mat('#638b4b'),mat('#789b55')];
+ const bushGeometry=new THREE.IcosahedronGeometry(.34,1);
+ const bushes=new THREE.InstancedMesh(bushGeometry,bushMaterials[0],7);
+ const bushDummy=new THREE.Object3D();
+ for(let i=0;i<7;i++){
+  const angle=i*2.399+seed,rad=.38+(i%3)*.16;
+  bushDummy.position.set(Math.cos(angle)*rad,.25+(i%2)*.035,Math.sin(angle)*rad*.72);
+  bushDummy.rotation.set(i*.17,angle,i*.11);
+  const scale=.72+(i%4)*.12;bushDummy.scale.set(scale,.72+scale*.16,scale);
+  bushDummy.updateMatrix();bushes.setMatrixAt(i,bushDummy.matrix);
+  bushes.setColorAt(i,new THREE.Color(i%3===0?'#789b55':i%3===1?'#527b43':'#638b4b'));
+ }
+ bushes.instanceMatrix.needsUpdate=true;if(bushes.instanceColor)bushes.instanceColor.needsUpdate=true;
+ bushes.castShadow=true;group.add(bushes);
+ const flowerColors=['#f1d89b','#e7a9a1','#e8d9ed'];
+ const flowerMat=flowerColors.map(c=>new THREE.MeshStandardMaterial({color:c,roughness:.78}));
+ const flowers=new THREE.InstancedMesh(new THREE.SphereGeometry(.075,7,5),flowerMat[0],12);
+ for(let i=0;i<12;i++){
+  const angle=i*2.399+seed*.7,rad=.5+(i%4)*.2;
+  bushDummy.position.set(Math.cos(angle)*rad,.34+(i%3)*.025,Math.sin(angle)*rad*.72);
+  bushDummy.rotation.set(0,angle,0);
+  bushDummy.scale.set(.75,1.05,.75);bushDummy.updateMatrix();flowers.setMatrixAt(i,bushDummy.matrix);
+  flowers.setColorAt(i,new THREE.Color(flowerColors[i%flowerColors.length]));
+ }
+ flowers.instanceMatrix.needsUpdate=true;if(flowers.instanceColor)flowers.instanceColor.needsUpdate=true;
+ group.add(flowers);
+ const stoneBorder=new THREE.InstancedMesh(new THREE.DodecahedronGeometry(.13,0),stone,5);
+ for(let i=0;i<5;i++){
+  const side=i-2;bushDummy.position.set(side*.48,.07,(i%2?-.72:.72));
+  bushDummy.rotation.set(i*.2,i*.6,.15);bushDummy.scale.set(1.1,.55,.8);
+  bushDummy.updateMatrix();stoneBorder.setMatrixAt(i,bushDummy.matrix);
+ }
+ stoneBorder.instanceMatrix.needsUpdate=true;group.add(stoneBorder);
 }
 function addBarn(x,z){
  const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
@@ -113,6 +163,10 @@ function addCoop(x,z){
  const vent=box(g,.62,.32,.07,wood,0,1.55,1.03);box(g,.08,.34,.04,woodLight,0,1.55,1.08);
 }
 addBarn(-9,-6.3);addCoop(8,-6.2);
+addGardenPatch(-11.15,-5.15,1.2);
+addGardenPatch(-6.55,-6.65,2.4);
+addGardenPatch(6.35,-5.55,3.1);
+addGardenPatch(9.65,-7.15,4.6);
 for(const [x,z,s] of [[-12,6,1.2],[-11,2,.9],[11,5,1.1],[12,-1,.8],[-8,8,.7],[8,8,.8],[-13,-4,.8],[13,-6,.7]])addTree(x,z,s);
 const pathMesh=new THREE.Mesh(new THREE.BoxGeometry(23,.055,2.2),pathMaterial);pathMesh.position.set(0,.015,-3.9);pathMesh.receiveShadow=true;scene.add(pathMesh);
 const pathPavers=new THREE.InstancedMesh(new THREE.BoxGeometry(.62,.075,.42),stone,25);
