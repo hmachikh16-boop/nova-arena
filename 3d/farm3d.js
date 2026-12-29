@@ -798,13 +798,13 @@ const POMEGRANATE_ORCHARD_COST=450;
 const pomegranatePurchasePoint=new THREE.Vector3(25.9,0,0);
 function addPomegranateOrchard(){
  const estate=new THREE.Group();scene.add(estate);
- const land= new THREE.Mesh(new THREE.BoxGeometry(16.2,.07,18.8),makeFarmTexture('#8c9c68',['#a8b87e','#718654','#b7b985'],207));
- land.position.set(35.5,-.005,.4);land.receiveShadow=true;estate.add(land);
- const path=new THREE.Mesh(new THREE.BoxGeometry(2.1,.045,17.4),pathMaterial);
- path.position.set(28.8,.045,.2);path.receiveShadow=true;estate.add(path);
- const pathStones=new THREE.InstancedMesh(new THREE.BoxGeometry(.62,.06,.42),stone,22);
+ const land= new THREE.Mesh(new THREE.BoxGeometry(24.5,.07,30.5),makeFarmTexture('#8c9c68',['#a8b87e','#718654','#b7b985'],207));
+ land.position.set(38,-.005,2.25);land.receiveShadow=true;estate.add(land);
+ const path=new THREE.Mesh(new THREE.BoxGeometry(2.1,.045,25.2),pathMaterial);
+ path.position.set(28.8,.045,2.25);path.receiveShadow=true;estate.add(path);
+ const pathStones=new THREE.InstancedMesh(new THREE.BoxGeometry(.62,.06,.42),stone,30);
  const d=new THREE.Object3D();
- for(let i=0;i<22;i++){d.position.set(28.8,.085,-7.8+i*.76);d.rotation.set(0,(i%3-1)*.08,0);d.scale.set(.9+(i%4)*.07,1,.85+(i%3)*.08);d.updateMatrix();pathStones.setMatrixAt(i,d.matrix)}
+ for(let i=0;i<30;i++){d.position.set(28.8,.085,-9.8+i*.82);d.rotation.set(0,(i%3-1)*.08,0);d.scale.set(.9+(i%4)*.07,1,.85+(i%3)*.08);d.updateMatrix();pathStones.setMatrixAt(i,d.matrix)}
  pathStones.instanceMatrix.needsUpdate=true;estate.add(pathStones);
  /* A proper timber perimeter with a wide double-leaf entrance. */
  const fenceMat=wood,fenceRail=woodLight;
@@ -816,9 +816,9 @@ function addPomegranateOrchard(){
   let k=0;for(let i=0;i<n;i++)for(const y of [.34,.72]){d.position.set(x1+dx*(i+.5)/n,y,z1+dz*(i+.5)/n);d.rotation.set(0,angle,0);d.scale.set(step,1,1);d.updateMatrix();rails.setMatrixAt(k++,d.matrix)}
   posts.instanceMatrix.needsUpdate=true;rails.instanceMatrix.needsUpdate=true;posts.castShadow=true;rails.castShadow=true;estate.add(posts,rails);
  };
- fence(27.2,-9,43.8,-9);fence(27.2,9.8,43.8,9.8);fence(43.8,-9,43.8,9.8);
- fence(27.2,-9,27.2,-1.25);fence(27.2,1.25,27.2,9.8);
- const gate=new THREE.Group();gate.position.set(27.2,0,0);estate.add(gate);
+ fence(26,-12,50,-12);fence(26,16.5,50,16.5);fence(50,-12,50,16.5);
+ fence(26,-12,26,-1.5);fence(26,1.5,26,16.5);
+ const gate=new THREE.Group();gate.position.set(26,0,0);estate.add(gate);
  for(const side of [-1,1]){
   box(gate,.12,1.18,.12,wood,0,.58,side*.72);
   box(gate,.1,.12,1.48,woodLight,0,1.02,side*.72);
@@ -833,15 +833,16 @@ function addPomegranateOrchard(){
  const signTexture=new THREE.CanvasTexture(signText);signTexture.colorSpace=THREE.SRGBColorSpace;
  const signFace=new THREE.Mesh(new THREE.PlaneGeometry(1.08,.36),new THREE.MeshBasicMaterial({map:signTexture,transparent:false}));
  signFace.position.set(0,1.42,.052);gate.add(signFace);
- /* Nine mature pomegranate trees in tidy rows, with visible fruit clusters. */
+ /* Thirty mature pomegranate trees in six straight rows of five, with dense visible fruit clusters. */
  const trunkMat=mat('#765039'),trunkLight=mat('#a27a50'),crownMat=mat('#477d45'),crownLight=mat('#66994f');
  const fruitMats=['#b92f3b','#d44743','#e46a50'].map(c=>mat(c,.72));
- const trunkMesh=new THREE.InstancedMesh(new THREE.CylinderGeometry(.14,.22,1.75,8),trunkMat,9);
- const canopy=new THREE.InstancedMesh(new THREE.SphereGeometry(.9,10,8),crownMat,36);
- const fruit=new THREE.InstancedMesh(new THREE.SphereGeometry(.13,8,6),fruitMats[0],90);
- const rootRings=new THREE.InstancedMesh(new THREE.CylinderGeometry(.72,.84,.055,12),soil,9);
+ const TREE_COUNT=30;
+ const trunkMesh=new THREE.InstancedMesh(new THREE.CylinderGeometry(.14,.22,1.75,8),trunkMat,TREE_COUNT);
+ const canopy=new THREE.InstancedMesh(new THREE.SphereGeometry(.9,10,8),crownMat,TREE_COUNT*4);
+ const fruit=new THREE.InstancedMesh(new THREE.SphereGeometry(.13,8,6),fruitMats[0],TREE_COUNT*10);
+ const rootRings=new THREE.InstancedMesh(new THREE.CylinderGeometry(.72,.84,.055,12),soil,TREE_COUNT);
  let ti=0,ci=0,fi=0;
- const rows=[-1,4,8],cols=[31.5,36.5,41.2];
+ const rows=[-2,1.2,4.4,7.6,10.8,14],cols=[31,34.2,37.4,40.6,43.8];
  rows.forEach((z,ri)=>cols.forEach((x,ciRow)=>{
   d.position.set(x,.88,z);d.rotation.set(0,(ri+ciRow)*.37,0);d.scale.set(1,1,1);d.updateMatrix();trunkMesh.setMatrixAt(ti,d.matrix);
   d.position.set(x,.045,z);d.rotation.set(0,0,0);d.updateMatrix();rootRings.setMatrixAt(ti,d.matrix);
@@ -900,9 +901,9 @@ function addPomegranateOrchard(){
  ctx.fillStyle='#fff2d3';ctx.textAlign='center';ctx.font='bold 64px sans-serif';ctx.fillText('بستان للبيع',256,105);ctx.font='bold 46px sans-serif';ctx.fillText('450 ذهب',256,190);
  const saleTexture=new THREE.CanvasTexture(saleCanvas);saleTexture.colorSpace=THREE.SRGBColorSpace;
  const saleFace=new THREE.Mesh(new THREE.PlaneGeometry(1.42,.78),new THREE.MeshBasicMaterial({map:saleTexture}));saleFace.position.set(0,1.5,.075);sale.add(saleFace);
- sale.userData.farmBuilding={name:'بستان الرمان للبيع',subtitle:'9 أشجار مثمرة، سياج كامل، كوخ أدوات ومعدات وتجهيزات ري. اضغط E قرب اللوحة للشراء مقابل 450 ذهباً.','icon':'🍎'};farmBuildings.push(sale);
+ sale.userData.farmBuilding={name:'بستان الرمان للبيع',subtitle:'30 شجرة رمان مثمرة ومنظمة، أرض واسعة، سياج كامل، كوخ أدوات وتجهيزات ري. اضغط E قرب اللوحة للشراء مقابل 450 ذهباً.','icon':'🍎'};farmBuildings.push(sale);
  registerFarmBuilding(estate,'بستان الرمان','بستان خاص مسوّر مع كوخ تعبئة ومعدات ري وأدوات حصاد','🍎');
- estate.visible=!!game.pomegranateOrchardOwned;
+ estate.visible=true;
  sale.visible=!game.pomegranateOrchardOwned;
  return {estate,sale};
 }
@@ -1672,7 +1673,7 @@ function farmerInteract(){
   if(game.money<POMEGRANATE_ORCHARD_COST){say('بستان الرمان للبيع مقابل 450 ذهباً. تحتاج إلى '+(POMEGRANATE_ORCHARD_COST-game.money)+' ذهب إضافي.');return}
   game.money-=POMEGRANATE_ORCHARD_COST;game.pomegranateOrchardOwned=true;
   pomegranateOrchard.estate.visible=true;pomegranateOrchard.sale.visible=false;
-  updateHud();say('مبروك! أصبح بستان الرمان ملكك. فُتح السياج والكوخ والمعدات جاهزة للعمل.');return;
+  save();updateHud();say('مبروك! أصبح بستان الرمان ملكك. فُتح السياج والكوخ والمعدات جاهزة للعمل.');return;
  }
  let nearestPlot=-1,plotDistance=2.05;
  const worldPos=new THREE.Vector3();
