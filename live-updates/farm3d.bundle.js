@@ -30453,7 +30453,7 @@ void main() {
       box(g, 0.055, 0.18, 2.72, darkWood, side * 1.875, 0.25, 0);
     }
     for (const side of [-1, 1]) {
-      box(g, 3.72, 0.13, 0.12, doorEdge, 0, 2.58, side * 1.49);
+      box(g, 3.72, 0.13, 0.12, woodLight, 0, 2.58, side * 1.49);
       for (let rafter = 0; rafter < 5; rafter++) box(g, 0.14, 0.12, 0.18, woodLight, -1.55 + rafter * 0.78, 2.5, side * 1.47);
     }
     box(g, 1.1, 0.12, 0.72, woodLight, 1.93, 1.9, -0.15);
