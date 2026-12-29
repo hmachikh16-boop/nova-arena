@@ -22,3 +22,7 @@
 .farm-building-copy em{color:#c1cbb8;font-size:10px;font-style:normal;white-space:nowrap}
 .farm-building-card button{position:absolute;top:7px;left:8px;width:24px;height:24px;border:1px solid #ffffff22;border-radius:8px;background:#ffffff0b;color:#e9e2cd;font-size:18px;line-height:1;cursor:pointer}
 @media(max-width:480px){.farm-building-card{top:54px;min-width:210px;padding:10px 38px 10px 11px}.farm-building-icon{width:36px;height:36px;flex-basis:36px;font-size:20px}.farm-building-copy strong{font-size:13px}}
+
+/* Smooth mouse camera navigation. */
+#stage canvas{cursor:grab;touch-action:none;}
+#stage canvas:active{cursor:grabbing;}
