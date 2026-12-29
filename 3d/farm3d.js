@@ -408,6 +408,60 @@ function addFarmhouseYard(){
   sphere(yard,.13,glow,lx,1.34,2.55,1,1.15,1);box(yard,.42,.07,.42,yardTrim,lx,1.62,2.55);
  }
 }
+/* A friendly, stylized farmer character standing by the farmhouse path. */
+function addFarmer(){
+ const farmer=new THREE.Group();farmer.position.set(-12.75,0,6.25);farmer.rotation.y=-.18;scene.add(farmer);
+ const shirt=mat('#789b9a'),overalls=mat('#426779'),denimLight=mat('#7596a0'),skin=mat('#d9a477'),skinShade=mat('#b97955'),boots=mat('#594333'),hair=mat('#59402e'),hat=mat('#c49a52'),hatBand=mat('#805638'),dark=mat('#342d28'),eye=mat('#29231f'),scarf=mat('#a94f3f');
+ const makePart=(parent,geometry,material,x,y,z)=>{const mesh=new THREE.Mesh(geometry,material);mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh};
+ const root=new THREE.Group();farmer.add(root);
+ /* Sturdy boots and trousers. */
+ for(const side of [-1,1]){
+  makePart(root,new THREE.BoxGeometry(.28,.2,.42),boots,side*.19,.12,.055);
+  const leg=makePart(root,new THREE.CylinderGeometry(.105,.13,.48,8),overalls,side*.19,.43,0);
+  leg.rotation.z=side*-.035;
+  makePart(root,new THREE.BoxGeometry(.12,.055,.13),denimLight,side*.19,.63,.09);
+ }
+ /* Shirt, bib overalls, straps and brass fasteners. */
+ makePart(root,new THREE.CylinderGeometry(.27,.34,.58,10),shirt,0,.91,0);
+ makePart(root,new THREE.BoxGeometry(.48,.36,.12),overalls,0,.91,.205);
+ makePart(root,new THREE.BoxGeometry(.34,.31,.1),overalls,0,1.13,.205);
+ for(const side of [-1,1]){
+  const strap=makePart(root,new THREE.BoxGeometry(.085,.42,.075),denimLight,side*.145,1.16,.255);
+  strap.rotation.z=side*-.12;
+  makePart(root,new THREE.SphereGeometry(.035,8,6),hatBand,side*.145,1.31,.3);
+ }
+ /* Neck, friendly face, ears, hair and a broad straw hat. */
+ makePart(root,new THREE.CylinderGeometry(.09,.1,.16,8),skin,0,1.27,0);
+ const head=new THREE.Group();head.position.set(0,1.55,.015);root.add(head);
+ makePart(head,new THREE.SphereGeometry(.245,12,10),skin,0,0,0);
+ makePart(head,new THREE.SphereGeometry(.19,10,8),hair,0,.105,-.055);
+ makePart(head,new THREE.SphereGeometry(.085,8,6),hair,-.19,-.015,-.015);
+ makePart(head,new THREE.SphereGeometry(.085,8,6),hair,.19,-.015,-.015);
+ for(const side of [-1,1]){
+  makePart(head,new THREE.SphereGeometry(.027,7,6),eye,side*.085,.015,.22);
+  makePart(head,new THREE.SphereGeometry(.045,8,6),skinShade,side*.25,-.025,0);
+ }
+ makePart(head,new THREE.SphereGeometry(.045,8,6),skin,0,-.065,.235);
+ const smile=makePart(head,new THREE.TorusGeometry(.065,.012,5,12,Math.PI),skinShade,0,-.105,.211);smile.rotation.z=Math.PI;
+ makePart(head,new THREE.CylinderGeometry(.34,.34,.065,12),hat,0,.205,0);
+ makePart(head,new THREE.CylinderGeometry(.205,.24,.27,10),hat,0,.36,-.015);
+ makePart(head,new THREE.CylinderGeometry(.21,.21,.045,10),hatBand,0,.275,-.015);
+ /* Neckerchief and relaxed articulated arms. */
+ makePart(root,new THREE.ConeGeometry(.16,.2,4),scarf,0,1.25,.17);
+ const arms=[];
+ for(const side of [-1,1]){
+  const pivot=new THREE.Group();pivot.position.set(side*.31,1.13,0);root.add(pivot);
+  const sleeve=makePart(pivot,new THREE.CylinderGeometry(.105,.12,.37,8),shirt,side*.035,-.2,0);sleeve.rotation.z=side*-.16;
+  makePart(pivot,new THREE.SphereGeometry(.105,8,7),skin,side*.065,-.42,.015);
+  arms.push({pivot,side});
+ }
+ /* A small belt pouch gives the silhouette a clear farmer identity. */
+ makePart(root,new THREE.BoxGeometry(.19,.2,.1),boots,-.24,.78,.2);
+ makePart(root,new THREE.BoxGeometry(.21,.045,.12),hatBand,-.24,.89,.22);
+ const shadow=new THREE.Mesh(new THREE.CircleGeometry(.43,16),new THREE.MeshBasicMaterial({color:'#33402c',transparent:true,opacity:.2,depthWrite:false}));
+ shadow.rotation.x=-Math.PI/2;shadow.position.y=.018;farmer.add(shadow);
+ return {group:farmer,root,head,arms};
+}
 function addFarmhouse(x,z){
  const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
  const plaster=mat('#d4c39a'),trim=mat('#75523b'),roofMat=mat('#70443a'),roofTile=mat('#9b5944');
@@ -452,6 +506,7 @@ function addFarmhouse(x,z){
 addBarn(-9,-6.3);addChickenRun();addFarmSupplies();addCoop(8,-6.2);
 addFarmhouse(-16,2.8);
 addFarmhouseYard();
+const farmerActor=addFarmer();
 addGardenPatch(-11.15,-5.15,1.2);
 addGardenPatch(-6.55,-6.65,2.4);
 addGardenPatch(6.35,-5.55,3.1);
@@ -730,7 +785,7 @@ const seasonalSky=['#b9c9b0','#c8d0b0','#c4b99f','#aebdca'];
 
 syncAnimals();refreshPlots();renderAnimalList();updateHud();
 const clock=new THREE.Clock();
-function animate(){requestAnimationFrame(animate);const t=clock.getElapsedTime();bladeMesh.rotation.z=Math.sin(t*.55)*.018;flowerMesh.rotation.y=Math.sin(t*.22)*.025;butterflies.forEach((b,i)=>{const p=t*.42+b.phase;b.group.position.set(b.centerX+Math.sin(p)*1.15,.72+Math.sin(t*2.4+b.phase)*.18,b.centerZ+Math.cos(p*.83)*.78);b.group.rotation.y=-p*.65;b.group.rotation.z=Math.sin(p*1.6)*.12;const flap=Math.sin(t*13+b.phase)*.72;b.wings.forEach(w=>{w.mesh.rotation.z=w.side*flap})});cropViews.forEach((crop,i)=>{if(crop)crop.rotation.z=Math.sin(t*1.45+i*.63)*.025});pondPlants.forEach(p=>{p.group.rotation.z=Math.sin(t*1.15+p.phase)*.055});pondRipples.forEach((ring,i)=>{const pulse=(t*.22+i/3)%1;ring.scale.setScalar(.65+pulse*1.5);ring.material.opacity=.32*(1-pulse)});moteBase.forEach((m,i)=>{motePositions[i*3]=m.x+Math.sin(t*.32+m.phase)*.16;motePositions[i*3+1]=.8+((m.y-.8+t*.12+i*.037)%3.1);motePositions[i*3+2]=m.z+Math.cos(t*.27+m.phase)*.13});moteGeometry.attributes.position.needsUpdate=true;sun.position.x=-12+Math.sin(t*.035)*2.5;sun.intensity=(game.seasonIndex===3?1.72:2.05)+Math.sin(t*.09)*.16;
+function animate(){requestAnimationFrame(animate);const t=clock.getElapsedTime();farmerActor.root.position.y=.018+Math.sin(t*1.8)*.012;farmerActor.head.rotation.z=Math.sin(t*.8)*.025;farmerActor.arms.forEach(a=>{a.pivot.rotation.x=Math.sin(t*1.15+a.side)*.035;a.pivot.rotation.z=a.side*(.045+Math.sin(t*.9+a.side)*.018)});bladeMesh.rotation.z=Math.sin(t*.55)*.018;flowerMesh.rotation.y=Math.sin(t*.22)*.025;butterflies.forEach((b,i)=>{const p=t*.42+b.phase;b.group.position.set(b.centerX+Math.sin(p)*1.15,.72+Math.sin(t*2.4+b.phase)*.18,b.centerZ+Math.cos(p*.83)*.78);b.group.rotation.y=-p*.65;b.group.rotation.z=Math.sin(p*1.6)*.12;const flap=Math.sin(t*13+b.phase)*.72;b.wings.forEach(w=>{w.mesh.rotation.z=w.side*flap})});cropViews.forEach((crop,i)=>{if(crop)crop.rotation.z=Math.sin(t*1.45+i*.63)*.025});pondPlants.forEach(p=>{p.group.rotation.z=Math.sin(t*1.15+p.phase)*.055});pondRipples.forEach((ring,i)=>{const pulse=(t*.22+i/3)%1;ring.scale.setScalar(.65+pulse*1.5);ring.material.opacity=.32*(1-pulse)});moteBase.forEach((m,i)=>{motePositions[i*3]=m.x+Math.sin(t*.32+m.phase)*.16;motePositions[i*3+1]=.8+((m.y-.8+t*.12+i*.037)%3.1);motePositions[i*3+2]=m.z+Math.cos(t*.27+m.phase)*.13});moteGeometry.attributes.position.needsUpdate=true;sun.position.x=-12+Math.sin(t*.035)*2.5;sun.intensity=(game.seasonIndex===3?1.72:2.05)+Math.sin(t*.09)*.16;
  const weather=currentWeather(),isRain=weather.key==='rainy',isWind=weather.key==='windy',isSnow=game.seasonIndex===3;
  weatherPoints.visible=isRain||isSnow;
  weatherPoints.material.color.set(isSnow?'#f4f7ff':'#c7e4ef');
