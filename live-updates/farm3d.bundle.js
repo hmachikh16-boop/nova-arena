@@ -28073,14 +28073,31 @@ void main() {
     g.position.set(x, 0, z);
     scene.add(g);
     box(g, 3.7, 2.5, 2.8, wood, 0, 1.25, 0);
-    const roof = new Mesh(new ConeGeometry(2.65, 1.65, 4), mat("#914e39"));
+    const roofMat = mat("#914e39"), roof = new Mesh(new ConeGeometry(2.65, 1.65, 4), roofMat);
     roof.rotation.y = Math.PI / 4;
     roof.position.set(0, 3.25, 0);
     roof.scale.set(1, 1, 0.8);
     roof.castShadow = true;
     g.add(roof);
     box(g, 1.05, 1.65, 0.08, soilDark, 0, 0.83, 1.45);
-    box(g, 0.12, 2.15, 0.12, woodLight, -1.9, 1.1, 0);
+    for (const side of [-1, 1]) {
+      box(g, 0.12, 2.35, 0.12, woodLight, side * 1.78, 1.2, 1.43);
+      box(g, 0.12, 2.35, 0.12, woodLight, side * 1.78, 1.2, -1.43);
+    }
+    box(g, 0.09, 1.85, 0.07, woodLight, -0.5, 0.9, 1.51);
+    box(g, 0.09, 1.85, 0.07, woodLight, 0.5, 0.9, 1.51);
+    box(g, 1.05, 0.09, 0.07, woodLight, 0, 1.72, 1.51);
+    for (const side of [-1, 1]) {
+      const win = box(g, 0.48, 0.48, 0.07, mat("#b7c7a0"), side * 1.18, 1.55, 1.49);
+      box(g, 0.06, 0.5, 0.04, wood, side * 1.18, 1.55, 1.54);
+      box(g, 0.5, 0.06, 0.04, wood, side * 1.18, 1.55, 1.54);
+    }
+    box(g, 0.48, 0.12, 0.1, woodLight, 0, 2.18, 1.48);
+    const lampMat = new MeshStandardMaterial({ color: "#f7d98d", emissive: "#d18c39", emissiveIntensity: 0.45 });
+    for (const side of [-1, 1]) {
+      box(g, 0.16, 0.2, 0.12, wood, side * 1.48, 1.1, 1.58);
+      sphere(g, 0.09, lampMat, side * 1.48, 1.13, 1.67, 0.8, 1.2, 0.8);
+    }
   }
   function addCoop(x, z) {
     const g = new Group();
@@ -28093,6 +28110,17 @@ void main() {
     roof.castShadow = true;
     g.add(roof);
     box(g, 0.7, 0.9, 0.08, soilDark, 0, 0.45, 1.04);
+    for (const side of [-1, 1]) {
+      box(g, 0.08, 1.35, 0.08, wood, -1.12, 0.68, 1.05);
+      box(g, 0.08, 1.35, 0.08, wood, 1.12, 0.68, 1.05);
+      box(g, 2.3, 0.08, 0.08, wood, 0, 1.28, 1.05);
+    }
+    for (let i = 0; i < 3; i++) {
+      box(g, 0.38, 0.3, 0.18, soilDark, -0.65 + i * 0.65, 0.58, 1.08);
+      box(g, 0.42, 0.055, 0.2, woodLight, -0.65 + i * 0.65, 0.76, 1.08);
+    }
+    const vent = box(g, 0.62, 0.32, 0.07, wood, 0, 1.55, 1.03);
+    box(g, 0.08, 0.34, 0.04, woodLight, 0, 1.55, 1.08);
   }
   addBarn(-9, -6.3);
   addCoop(8, -6.2);
@@ -28245,38 +28273,61 @@ void main() {
   }
   buildBeds();
   function makeCrop(kind, age) {
-    const g = new Group(), def = crops[kind] || crops.wheat, p = (age + 1) / (def.days + 1), stem = mat("#477d3d"), foliage = mat("#70a64e");
+    const g = new Group(), def = crops[kind] || crops.wheat;
+    const progress = Math.min(1, (age + 1) / (def.days + 1));
+    const stem = mat("#477d3d"), leafMat = mat("#70a64e"), leafDark = mat("#527d3d");
+    const leafBlade = (x, y, z, angle, scale = 1) => {
+      const l = sphere(g, 0.105, leafMat, x, y, z, 0.48 * scale, 1.9 * scale, 0.62 * scale);
+      l.rotation.z = angle;
+      return l;
+    };
     if (kind === "wheat") {
-      for (let n = 0; n < 4; n++) {
-        const s = box(g, 0.055, 0.45 * p, 0.055, stem, (n - 1.5) * 0.16, 0.28 * p, 0);
-        s.rotation.z = (n - 1.5) * -0.13;
-        for (let j = 0; j < 2; j++) {
-          const l = sphere(g, 0.09, foliage, (n - 1.5) * 0.16 + (j ? -0.11 : 0.11), 0.2 * p + j * 0.07, 0, 1, 0.38, 0.8);
-          l.rotation.z = j ? -0.5 : 0.5;
+      for (let n = 0; n < 5; n++) {
+        const x = (n - 2) * 0.145, lean = (n - 2) * -0.105;
+        const stalk = box(g, 0.052, 0.68 * progress, 0.052, stem, x, 0.28 * progress, 0);
+        stalk.rotation.z = lean;
+        leafBlade(x - 0.11, 0.23 * progress, 0, -0.72, 0.82);
+        leafBlade(x + 0.1, 0.36 * progress, 0, 0.72, 0.78);
+        if (progress > 0.58) {
+          const head = sphere(g, 0.073, mat("#d9b85d"), x + lean, 0.62 * progress, 0.015, 0.62, 1.9, 0.62);
+          head.rotation.z = lean;
         }
       }
-      if (p > 0.65) sphere(g, 0.075, mat("#e3c46d"), 0, 0.5 * p, 0, 0.7, 1.6, 0.7);
     } else if (kind === "carrot") {
-      for (let n = 0; n < 5; n++) {
-        const l = sphere(g, 0.12, foliage, Math.cos(n * 1.25) * 0.16, 0.23 * p + Math.sin(n) * 0.07, Math.sin(n * 1.25) * 0.16, 0.55, 1.8, 0.55);
-        l.rotation.z = Math.cos(n) * 0.35;
+      for (let n = 0; n < 7; n++) {
+        const a = n * Math.PI * 2 / 7;
+        const l = leafBlade(Math.cos(a) * 0.13, 0.28 * progress, Math.sin(a) * 0.13, Math.cos(a) * 0.48, 0.9 + progress * 0.2);
+        l.rotation.x = Math.sin(a) * 0.28;
       }
-      if (p > 0.72) {
-        const root = new Mesh(new ConeGeometry(0.13, 0.45, 7), mat("#e98239"));
-        root.position.y = -0.06;
+      if (progress > 0.45) {
+        const root = new Mesh(new ConeGeometry(0.15, 0.5 * progress, 8), mat("#e98239"));
+        root.position.set(0, 0.015, 0);
         root.rotation.x = Math.PI;
         root.castShadow = true;
         g.add(root);
+        const crown = sphere(g, 0.09, mat("#f3a14e"), 0, 0.22 * progress, 0, 1, 0.45, 1);
+        crown.castShadow = true;
       }
     } else {
-      sphere(g, 0.25, foliage, 0, 0.15, 0, 1.4, 0.38, 1.1);
-      for (let n = 0; n < 4; n++) sphere(g, 0.11, leafLight, Math.cos(n * 1.57) * 0.38, 0.18, Math.sin(n * 1.57) * 0.32, 1.3, 0.35, 1);
-      if (p > 0.75) {
-        sphere(g, 0.27, mat("#df8135"), 0.08, 0.18, 0);
-        sphere(g, 0.07, stem, 0.08, 0.47, 0, 0.5, 1.5, 0.5);
+      const vine = sphere(g, 0.28, leafDark, 0, 0.08, 0, 1.55, 0.35, 1.35);
+      for (let n = 0; n < 6; n++) {
+        const a = n * Math.PI / 3;
+        const l = sphere(g, 0.15, leafMat, Math.cos(a) * 0.3, 0.17, Math.sin(a) * 0.28, 0.8, 0.35, 1.45);
+        l.rotation.y = a;
+        l.rotation.z = Math.cos(a) * 0.22;
+      }
+      if (progress > 0.68) {
+        const pumpkin = sphere(g, 0.27, mat("#df8135"), 0.08, 0.2, 0, 1.05, 0.9, 1.05);
+        for (let n = 0; n < 5; n++) {
+          const rib = sphere(g, 0.035, mat("#f3a24c"), 0.08 + Math.cos(n * Math.PI * 2 / 5) * 0.2, 0.2, Math.sin(n * Math.PI * 2 / 5) * 0.2, 0.8, 1.1, 0.8);
+          rib.rotation.y = n * Math.PI * 2 / 5;
+        }
+        const stalk = box(g, 0.055, 0.16, 0.055, stem, 0.08, 0.48, 0);
+        stalk.rotation.z = -0.2;
       }
     }
     g.position.y = 0.28;
+    g.userData.growth = progress;
     return g;
   }
   function clearGroup(group) {
@@ -28375,42 +28426,67 @@ void main() {
   var actors = [];
   function makeLivestock(type, index) {
     const g = new Group(), white = mat("#f0eadb"), black = mat("#33383a"), cream = mat("#e9dfc7"), brown = mat("#95643d"), pink = mat("#d58d83"), orange = mat("#e8a23f");
+    const legs = [];
+    const addLeg = (x, z, color) => {
+      const leg = box(g, 0.085, 0.34, 0.085, color, x, 0.17, z);
+      legs.push(leg);
+      return leg;
+    };
+    let head = null, tail = null;
     if (type === "chicken") {
-      sphere(g, 0.3, white, 0, 0.3, 0, 1.2, 0.85, 0.9);
-      sphere(g, 0.18, white, 0.24, 0.57, 0);
-      sphere(g, 0.07, mat("#d84d3f"), 0.27, 0.77, 0, 1, 0.7, 0.7);
-      const beak = new Mesh(new ConeGeometry(0.07, 0.18, 5), orange);
+      sphere(g, 0.3, white, 0, 0.34, 0, 1.2, 0.82, 0.92);
+      head = new Group();
+      head.position.set(0.25, 0.57, 0);
+      g.add(head);
+      sphere(head, 0.17, white, 0, 0, 0);
+      sphere(head, 0.065, mat("#d84d3f"), 0.02, 0.19, 0, 1, 0.75, 0.7);
+      const beak = new Mesh(new ConeGeometry(0.065, 0.16, 5), orange);
       beak.rotation.z = -Math.PI / 2;
-      beak.position.set(0.45, 0.55, 0);
-      g.add(beak);
-      sphere(g, 0.045, black, 0.34, 0.59, 0.13);
-      for (const z of [-0.14, 0.14]) box(g, 0.045, 0.23, 0.045, orange, -0.04, 0.09, z);
-    } else {
-      const isCow = type === "cow", bodyMat = isCow ? white : cream, body = sphere(g, isCow ? 0.42 : 0.34, bodyMat, 0, 0.42, 0, isCow ? 1.45 : 1.25, 0.9, 1);
-      if (isCow) {
-        for (const [x, z] of [[-0.2, 0.27], [0.22, -0.25], [-0.3, -0.23]]) sphere(g, 0.12, black, x, 0.55, z, 1.2, 0.8, 0.35);
-      } else {
-        for (let n = 0; n < 5; n++) sphere(g, 0.12, white, -0.35 + n * 0.17, 0.67, Math.sin(n * 1.2) * 0.18, 1, 1, 1);
+      beak.position.set(0.19, -0.015, 0);
+      head.add(beak);
+      sphere(head, 0.035, black, 0.09, 0.025, 0.12);
+      sphere(head, 0.035, black, 0.09, 0.025, -0.12);
+      for (const z of [-0.14, 0.14]) addLeg(-0.04, z, orange);
+      tail = new Group();
+      tail.position.set(-0.31, 0.47, 0);
+      g.add(tail);
+      for (let n = 0; n < 3; n++) {
+        const feather = sphere(tail, 0.11, white, -0.05 - n * 0.04, 0.08 + n * 0.04, (n - 1) * 0.1, 0.55, 1.3, 0.55);
+        feather.rotation.z = -0.5;
       }
-      sphere(g, 0.23, bodyMat, 0.4, 0.62, 0, 1, 0.95, 0.9);
-      sphere(g, 0.045, black, 0.56, 0.68, 0.15);
-      sphere(g, 0.045, black, 0.56, 0.68, -0.15);
+    } else {
+      const isCow = type === "cow", bodyMat = isCow ? white : cream;
+      sphere(g, isCow ? 0.42 : 0.34, bodyMat, 0, 0.42, 0, isCow ? 1.45 : 1.25, 0.9, 1);
+      if (isCow) {
+        for (const [x, z] of [[-0.2, 0.27], [0.22, -0.25], [-0.3, -0.23], [0.18, 0.2]]) sphere(g, 0.12, black, x, 0.55, z, 1.2, 0.8, 0.35);
+      } else {
+        for (let n = 0; n < 7; n++) sphere(g, 0.12, white, -0.38 + n * 0.13, 0.68, Math.sin(n * 1.2) * 0.18, 1, 1, 1);
+      }
+      head = new Group();
+      head.position.set(0.4, 0.62, 0);
+      g.add(head);
+      sphere(head, 0.23, bodyMat, 0, 0, 0, 1, 0.95, 0.9);
+      sphere(head, 0.045, black, 0.16, 0.06, 0.15);
+      sphere(head, 0.045, black, 0.16, 0.06, -0.15);
       if (isCow) {
         for (const z of [-0.13, 0.13]) {
           const horn = new Mesh(new ConeGeometry(0.055, 0.22, 5), cream);
-          horn.position.set(0.35, 0.91, z);
+          horn.position.set(-0.06, 0.28, z);
           horn.rotation.z = -0.22;
-          g.add(horn);
+          head.add(horn);
         }
-        sphere(g, 0.13, pink, 0.6, 0.48, 0, 1, 0.55, 0.8);
+        sphere(head, 0.13, pink, 0.2, -0.14, 0, 1, 0.55, 0.8);
       } else {
-        for (const z of [-0.2, 0.2]) {
-          const ear = sphere(g, 0.1, pink, 0.34, 0.8, z, 0.6, 0.5, 1.4);
-        }
+        for (const z of [-0.2, 0.2]) sphere(head, 0.1, pink, -0.05, 0.16, z, 0.6, 0.5, 1.4);
       }
-      for (const x of [-0.3, 0.28]) for (const z of [-0.22, 0.22]) box(g, 0.09, 0.35, 0.09, bodyMat, x, 0.18, z);
+      for (const x of [-0.3, 0.28]) for (const z of [-0.22, 0.22]) addLeg(x, z, bodyMat);
+      tail = new Group();
+      tail.position.set(-0.48, 0.55, 0);
+      g.add(tail);
+      box(tail, 0.06, 0.32, 0.06, brown, 0, -0.12, 0);
+      sphere(tail, 0.1, brown, 0, -0.29, 0, 1, 0.65, 1);
     }
-    return { group: g, phase: index * 1.83, baseX: 7 + index % 3 * 0.78, baseZ: -3.8 + Math.floor(index / 3) * 0.7 };
+    return { group: g, phase: index * 1.83, baseX: 7 + index % 3 * 0.78, baseZ: -3.8 + Math.floor(index / 3) * 0.7, legs, head, tail };
   }
   function syncAnimals() {
     while (actors.length < game.animals.length) {
@@ -28716,6 +28792,22 @@ void main() {
   } else {
     $("#checkUpdates").addEventListener("click", () => say("\u0627\u0644\u062A\u062D\u062F\u064A\u062B \u0627\u0644\u062A\u0644\u0642\u0627\u0626\u064A \u0645\u062A\u0627\u062D \u0641\u064A \u0646\u0633\u062E\u0629 \u0633\u0637\u062D \u0627\u0644\u0645\u0643\u062A\u0628."));
   }
+  var weatherCount = 150;
+  var weatherPositions = new Float32Array(weatherCount * 3);
+  var weatherSeeds = [];
+  for (let i = 0; i < weatherCount; i++) {
+    const x = Math.sin(i * 17.13) * 13, z = Math.cos(i * 9.71) * 11, y = i % 15 * 0.62;
+    weatherPositions[i * 3] = x;
+    weatherPositions[i * 3 + 1] = y;
+    weatherPositions[i * 3 + 2] = z;
+    weatherSeeds.push({ x, y, z, phase: i * 0.71 });
+  }
+  var weatherGeometry = new BufferGeometry();
+  weatherGeometry.setAttribute("position", new BufferAttribute(weatherPositions, 3));
+  var weatherPoints = new Points(weatherGeometry, new PointsMaterial({ color: "#dcecf0", size: 0.085, transparent: true, opacity: 0.62, depthWrite: false, sizeAttenuation: true }));
+  weatherPoints.visible = false;
+  scene.add(weatherPoints);
+  var seasonalSky = ["#b9c9b0", "#c8d0b0", "#c4b99f", "#aebdca"];
   syncAnimals();
   refreshPlots();
   renderAnimalList();
@@ -28741,12 +28833,32 @@ void main() {
     });
     moteGeometry.attributes.position.needsUpdate = true;
     sun.position.x = -12 + Math.sin(t * 0.035) * 2.5;
-    sun.intensity = 2.05 + Math.sin(t * 0.09) * 0.16;
+    sun.intensity = (game.seasonIndex === 3 ? 1.72 : 2.05) + Math.sin(t * 0.09) * 0.16;
+    const weather = currentWeather(), isRain = weather.key === "rainy", isWind = weather.key === "windy", isSnow = game.seasonIndex === 3;
+    weatherPoints.visible = isRain || isSnow;
+    weatherPoints.material.color.set(isSnow ? "#f4f7ff" : "#c7e4ef");
+    weatherPoints.material.size = isSnow ? 0.105 : 0.065;
+    weatherPoints.material.opacity = isSnow ? 0.78 : 0.52;
+    weatherSeeds.forEach((p, i) => {
+      const fall = isSnow ? 0.28 : 0.95;
+      weatherPositions[i * 3] = p.x + Math.sin(t * 0.55 + p.phase) * (isWind ? 0.65 : 0.16);
+      weatherPositions[i * 3 + 1] = 0.15 + ((p.y - t * fall - i * 0.037 + 120) % 12 + 12) % 12;
+      weatherPositions[i * 3 + 2] = p.z + Math.cos(t * 0.4 + p.phase) * (isWind ? 0.55 : 0.12);
+    });
+    weatherGeometry.attributes.position.needsUpdate = true;
+    scene.background.set(isRain ? "#9eafb0" : seasonalSky[game.seasonIndex]);
+    scene.fog.color.copy(scene.background);
     actors.forEach((a, i) => {
-      a.group.position.x = a.baseX + Math.sin(t * 0.34 + a.phase) * 0.3;
+      const sway = Math.sin(t * 0.34 + a.phase);
+      a.group.position.x = a.baseX + sway * 0.3;
       a.group.position.z = a.baseZ + Math.cos(t * 0.29 + a.phase) * 0.22;
       a.group.position.y = 0.12 + Math.abs(Math.sin(t * 2.8 + a.phase)) * 0.035;
-      a.group.rotation.y = Math.sin(t * 0.34 + a.phase) * 0.16;
+      a.group.rotation.y = sway * 0.16;
+      if (a.head) a.head.rotation.z = Math.sin(t * 1.7 + a.phase) * 0.045;
+      if (a.tail) a.tail.rotation.z = Math.sin(t * 2.2 + a.phase) * 0.12;
+      a.legs?.forEach((leg, j) => {
+        leg.rotation.x = Math.sin(t * 2.8 + a.phase + j % 2 * Math.PI) * 0.13;
+      });
     });
     controls.update();
     renderer.render(scene, camera);
