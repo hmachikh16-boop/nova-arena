@@ -306,16 +306,17 @@ if(window.terraDesktop){
   ctx.fillStyle='#e5cfae';ctx.beginPath();ctx.ellipse(-2,2,7,4.5,-.2,0,Math.PI*2);ctx.fill();
   // wing
   ctx.save();ctx.translate(-2,-2);ctx.rotate(Math.sin(visualTime*24+index)*.12+flap*.55);ctx.fillStyle='#f7e6c8';ctx.beginPath();ctx.ellipse(0,0,7,4.6,-.3,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#d7c4a3';ctx.lineWidth=.8;ctx.beginPath();ctx.moveTo(-4,1);ctx.quadraticCurveTo(0,-2,4,-2);ctx.stroke();ctx.restore();
-  // neck and head
+  // head dips smoothly while pecking
+  ctx.save();ctx.translate(7,-9);ctx.rotate(peck*.48);ctx.translate(-7,9);
   ctx.fillStyle='#fff0d2';ctx.beginPath();ctx.ellipse(7,-9,6.2,6.7,-.2,0,Math.PI*2);ctx.fill();
   // comb
-  ctx.fillStyle='#c94f45';ctx.beginPath();ctx.arc(5,-15,2.7,0,Math.PI*2);ctx.arc(9,-16,2.5,0,Math.PI*2);ctx.arc(12,-14,2,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle=(game.animals[index]?.mood||70)<40?'#a94b48':'#c94f45';ctx.beginPath();ctx.arc(5,-15,2.7,0,Math.PI*2);ctx.arc(9,-16,2.5,0,Math.PI*2);ctx.arc(12,-14,2,0,Math.PI*2);ctx.fill();
   // beak and wattle
   ctx.fillStyle='#e9a13f';ctx.beginPath();ctx.moveTo(12,-9);ctx.lineTo(19,-7);ctx.lineTo(12,-5);ctx.closePath();ctx.fill();
   ctx.fillStyle='#c9574d';ctx.beginPath();ctx.ellipse(9,-2,2,3,0,0,Math.PI*2);ctx.fill();
   // eye
   ctx.fillStyle='#382c24';ctx.beginPath();ctx.arc(9,-11,1.35,0,Math.PI*2);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(9.4,-11.5,.45,0,Math.PI*2);ctx.fill();
-  if(peck){ctx.save();ctx.translate(0,0);ctx.rotate(peck*.3);ctx.restore()}
+  ctx.restore();
   ctx.restore();
  }
  const originalPen=drawAnimalPen;
@@ -394,7 +395,7 @@ if(window.terraDesktop){
   document.querySelector('.crop-picker')?.insertAdjacentElement('afterend',dashboard);
   // Keep all visible resource values fresh after every action.
   const originalDraw=draw;
-  draw=function(){originalDraw();refreshFarmDashboard()};
+  draw=function(){originalDraw();if(visualTime-(window.__tvLastInsight||-1)>.35){window.__tvLastInsight=visualTime;refreshFarmDashboard()}};
   document.querySelectorAll('[data-mode],[data-crop],#buySeeds,#sell,#buyFeed,#feedAnimals,#sellAnimalGoods').forEach(el=>el.addEventListener('click',()=>setTimeout(()=>{refreshFarmDashboard();renderFarmLife()},0)));
   const style=document.createElement('style');style.id='terra-farm-polish';style.textContent='.farm-insights{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0 16px}.insight-card{display:flex;align-items:center;gap:11px;padding:11px 14px;border:1px solid #ffffff18;border-radius:13px;background:linear-gradient(135deg,#314a35,#223629);box-shadow:0 7px 18px #0002}.insight-card>span{display:grid;place-items:center;width:39px;height:39px;border-radius:12px;background:#ffffff10;font-size:23px}.insight-card small,.insight-card b,.insight-card em{display:block}.insight-card small{font-size:10px;color:#b6c7ad}.insight-card b{font:800 21px Manrope,Tahoma;color:#fff0cc}.insight-card em{font-size:9px;color:#d5dcae;font-style:normal}.farm-tip{grid-column:1/-1;margin:0;padding:10px 13px;border-radius:10px;background:#182a20;color:#d8e5c9;font-size:11px;border:1px solid #ffffff12}.chicken-card{position:relative;min-width:190px;padding-left:8px}.chicken-bond{color:#e9d39b!important}.pet-chicken{margin-right:auto;border:1px solid #e5d6aa44;border-radius:8px;background:#4b6040;color:#fff1d5;padding:6px 8px;font:600 10px Tahoma;cursor:pointer;white-space:nowrap}.pet-chicken:hover{background:#627b4d;transform:translateY(-1px)}.animal-card{transition:transform .2s,border-color .2s}.animal-card:hover{transform:translateY(-2px);border-color:#c3d69b66}.animal-buy,.crop-option,.tool,.action{transition:transform .16s,filter .16s,box-shadow .16s}.animal-buy:hover,.crop-option:hover,.tool:hover,.action:hover{filter:brightness(1.09);transform:translateY(-1px)}.farm-panel{background:radial-gradient(ellipse at 5% 0%,#3c573b 0,#2b4031 42%,#203127 100%)}.world-frame{border-color:#8a704d;box-shadow:0 12px 30px #0005,0 0 0 1px #f5dfaa22}.world-label{letter-spacing:.2px}.stat-card{transition:transform .2s,border-color .2s}.stat-card:hover{transform:translateY(-2px);border-color:#c2d89a44}.message{min-height:43px;display:flex;align-items:center}@media(max-width:650px){.farm-insights{grid-template-columns:1fr 1fr}.insight-card{padding:9px}.insight-card:nth-child(3){grid-column:1/-1}.farm-tip{font-size:10px}.pet-chicken{padding:5px}.chicken-card{min-width:100%}}';
   document.head.appendChild(style);
