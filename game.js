@@ -52,6 +52,7 @@ function drawCrop(x,y,age,water,kind='wheat'){
 function draw(){
  ctx.clearRect(0,0,W,H);drawBackground();
  for(let i=0;i<80;i++)drawPlot(game.plots[i],i);
+ drawAnimalPen();
  // small shed
  rounded(25,245,91,78,8,'#674b35');rounded(18,234,105,29,5,'#8d593b');ctx.fillStyle='#d6b77a';ctx.beginPath();ctx.moveTo(12,245);ctx.lineTo(70,205);ctx.lineTo(128,245);ctx.closePath();ctx.fill();rounded(55,278,27,45,4,'#392f25');ctx.fillStyle='#e9d4a0';ctx.fillRect(87,273,13,13);
  // scarecrow
@@ -78,6 +79,22 @@ document.querySelector('#save').onclick=()=>{try{localStorage.setItem('terra-ver
 draw();
 
 
+function drawAnimalPen(){
+ const animals=Array.isArray(game.animals)?game.animals:[];
+ rounded(844,337,143,116,10,'#6e573b');rounded(850,343,131,104,7,'#b18a58');
+ ctx.strokeStyle='#765331';ctx.lineWidth=6;ctx.strokeRect(844,337,143,116);
+ ctx.strokeStyle='#d2b17a';ctx.lineWidth=3;
+ for(let x=856;x<985;x+=24){ctx.beginPath();ctx.moveTo(x,337);ctx.lineTo(x,453);ctx.stroke()}
+ ctx.beginPath();ctx.moveTo(844,372);ctx.lineTo(987,372);ctx.moveTo(844,419);ctx.lineTo(987,419);ctx.stroke();
+ ctx.fillStyle='#fff0c7';ctx.font='bold 12px Tahoma';ctx.textAlign='center';ctx.fillText('الحظيرة',915,330);
+ animals.slice(0,8).forEach((animal,index)=>{
+  const type=ANIMAL_TYPES&&ANIMAL_TYPES[animal.type];
+  if(!type)return;
+  const x=866+(index%3)*47,y=393+Math.floor(index/3)*39;
+  ctx.font='27px "Segoe UI Emoji",sans-serif';ctx.fillText(type.icon,x,y);
+ });
+ if(!animals.length){ctx.font='22px "Segoe UI Emoji",sans-serif';ctx.fillText('🐔',914,405)}
+}
 // Livestock, calendar and weather systems (backward-compatible with older saves).
 const SEASONS=[{name:'الربيع',icon:'🌷'},{name:'الصيف',icon:'☀️'},{name:'الخريف',icon:'🍂'},{name:'الشتاء',icon:'❄️'}];
 const WEATHER=[{key:'sunny',name:'مشمس',icon:'☀️',temp:24},{key:'cloudy',name:'غائم',icon:'⛅',temp:19},{key:'rainy',name:'ممطر',icon:'🌧️',temp:16},{key:'windy',name:'عاصف',icon:'🌬️',temp:21}];
