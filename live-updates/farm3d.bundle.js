@@ -30359,12 +30359,34 @@ void main() {
     const wall = mat("#9a6843"), darkWood = mat("#70482f"), roofMat = mat("#914e39"), roofEdge = mat("#673d31");
     box(g, 3.95, 0.28, 3.02, stone, 0, 0.14, 0);
     box(g, 3.7, 2.5, 2.8, wall, 0, 1.42, 0);
-    const roof = new Mesh(new ConeGeometry(2.65, 1.65, 4), roofMat);
-    roof.rotation.y = Math.PI / 4;
-    roof.position.set(0, 3.25, 0);
-    roof.scale.set(1, 1, 0.8);
-    roof.castShadow = true;
-    g.add(roof);
+    for (const side of [-1, 1]) {
+      const roofPlane = box(g, 4.05, 0.16, 2.28, roofMat, 0, 3.29, side * 0.76);
+      roofPlane.rotation.x = side * 0.77;
+      roofPlane.castShadow = true;
+      roofPlane.receiveShadow = true;
+      const underEave = box(g, 4.12, 0.12, 0.16, roofEdge, 0, 2.57, side * 1.49);
+      underEave.rotation.x = side * 0.77;
+    }
+    const gableShape = new Shape();
+    gableShape.moveTo(-1.9, 2.62);
+    gableShape.lineTo(1.9, 2.62);
+    gableShape.lineTo(0, 4.03);
+    gableShape.closePath();
+    const gableGeo = new ShapeGeometry(gableShape);
+    for (const zSide of [-1, 1]) {
+      const gable = new Mesh(gableGeo, wall);
+      gable.position.set(0, 0, zSide * 1.405);
+      gable.material = wall;
+      gable.castShadow = true;
+      gable.receiveShadow = true;
+      if (zSide < 0) gable.rotation.y = Math.PI;
+      g.add(gable);
+      for (const side of [-1, 1]) {
+        const rake = box(g, 0.14, 1.62, 0.16, woodLight, side * 1.05, 3.31, zSide * 1.47);
+        rake.rotation.z = side * 0.93;
+      }
+      box(g, 3.92, 0.13, 0.14, darkWood, 0, 2.59, zSide * 1.48);
+    }
     for (let y = 0.35; y < 2.45; y += 0.34) box(g, 3.66, 0.055, 0.045, y % 0.68 < 0.34 ? woodLight : darkWood, 0, y, 1.425);
     for (const side of [-1, 1]) {
       box(g, 0.15, 2.55, 0.15, woodLight, side * 1.78, 1.28, 1.43);
@@ -30402,17 +30424,6 @@ void main() {
       sphere(g, 0.105, lampMat, side * 1.5, 1.18, 1.72, 0.85, 1.15, 0.85);
       const hood = box(g, 0.28, 0.07, 0.23, wood, side * 1.5, 1.34, 1.68);
       hood.rotation.z = 0.08;
-    }
-    const ridgeCap = mat("#613b32"), tileHighlight = mat("#b56c50");
-    box(g, 0.18, 0.18, 3.05, ridgeCap, 0, 4.02, 0);
-    for (let side of [-1, 1]) {
-      for (let row = 0; row < 4; row++) {
-        for (let col = 0; col < 7; col++) {
-          const tile = box(g, 0.48, 0.045, 0.36, tileHighlight, col * 0.52 - 1.56, 3.72 - row * 0.31, side * (0.18 + row * 0.42));
-          tile.rotation.x = side * 0.48;
-        }
-      }
-      for (let r = 0; r < 5; r++) box(g, 0.11, 0.18, 0.14, woodLight, -1.62 + r * 0.81, 0.22, side * 1.48);
     }
     box(g, 0.86, 0.62, 0.08, darkWood, 0, 2.76, 1.48);
     box(g, 0.7, 0.46, 0.045, woodLight, 0, 2.76, 1.54);
@@ -30489,12 +30500,12 @@ void main() {
       rake.rotation.z = side * 0.64;
       for (let i = 0; i < 4; i++) box(g, 0.14, 0.11, 0.16, doorEdge, side * (1.72 - i * 0.18), 2.62 + i * 0.27, 1.35 - i * 0.2);
     }
-    const barnTiles = new InstancedMesh(new BoxGeometry(0.31, 0.045, 0.25), mat("#a65d47"), 72);
+    const barnTiles = new InstancedMesh(new BoxGeometry(0.35, 0.055, 0.37), mat("#a65d47"), 90);
     const tileDummy = new Object3D();
     let tileIndex = 0;
-    for (const side of [-1, 1]) for (let row = 0; row < 4; row++) for (let col = 0; col < 9; col++) {
-      tileDummy.position.set(-1.48 + col * 0.37, 3.86 - row * 0.34, side * (0.2 + row * 0.39));
-      tileDummy.rotation.set(side * 0.48, 0, col % 2 ? -0.025 : 0.025);
+    for (const side of [-1, 1]) for (let row = 0; row < 5; row++) for (let col = 0; col < 9; col++) {
+      tileDummy.position.set(-1.48 + col * 0.37, 3.9 - row * 0.31, side * (0.2 + row * 0.39));
+      tileDummy.rotation.set(side * 0.77, 0, col % 2 ? -0.018 : 0.018);
       tileDummy.updateMatrix();
       barnTiles.setMatrixAt(tileIndex++, tileDummy.matrix);
       barnTiles.setColorAt(tileIndex - 1, new Color((row + col) % 4 === 0 ? "#85483a" : (row + col) % 3 === 0 ? "#b16a50" : "#a65d47"));
@@ -30507,10 +30518,10 @@ void main() {
     const barnRoofTrim = mat("#6d4034"), barnRoofHighlight = mat("#c17a5b");
     for (const side of [-1, 1]) {
       const eave = box(g, 3.92, 0.13, 0.16, barnRoofTrim, 0, 2.55, side * 1.48);
-      eave.rotation.x = side * 0.48;
+      eave.rotation.x = side * 0.77;
       for (let i = 0; i < 7; i++) {
         const cap = box(g, 0.22, 0.075, 0.18, i % 3 === 0 ? barnRoofHighlight : roofEdge, -1.68 + i * 0.56, 2.59, side * 1.52);
-        cap.rotation.x = side * 0.48;
+        cap.rotation.x = side * 0.77;
       }
     }
     const barnRidgeCaps = new InstancedMesh(new CylinderGeometry(0.095, 0.095, 0.3, 8), barnRoofHighlight, 11), barnRidgeDummy = new Object3D();
