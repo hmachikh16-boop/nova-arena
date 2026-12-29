@@ -976,7 +976,7 @@ function addCattleFarm(){
  for(let y=.6;y<2;y+=.48)box(toolShed,1.75,.07,.48,woodLight,-.12,y,-.15);
  for(let i=0;i<3;i++){const shaft=box(toolShed,.06,1.18,.06,woodLight,-.75+i*.52,.82,.18);shaft.rotation.z=(i-1)*.1;box(toolShed,.34,.09,.08,stone,-.75+i*.52,1.42,.18)}
  /* Four detailed stylized cows in the fenced pasture. */
- const cowSpots=mat('#51463c'),cowWhite=mat('#eee8d8'),cowCream=mat('#d7c7a5'),muzzle=mat('#c98979'),horn=mat('#d8c59c'),hoof=mat('#51443a');
+ const cowSpots=mat('#51463c'),cowWhite=mat('#eee8d8'),cowCream=mat('#d7c7a5'),muzzle=mat('#c98979'),horn=mat('#d8c59c'),hoof=mat('#51443a'),pink=mat('#b97870');
  const makeCow=(x,z,scale,turn,index)=>{
   const cow=new THREE.Group();cow.position.set(x,0,z);cow.rotation.y=turn;cow.scale.setScalar(scale);ranch.add(cow);
   const part=(geo,material,px,py,pz,parent=cow)=>{const m=new THREE.Mesh(geo,material);m.position.set(px,py,pz);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m};
@@ -1017,6 +1017,7 @@ function addCattleFarm(){
   return {group:cow,head:headPivot,tail:tailPivot,legs,phase:index*2.17,homeX:x,homeZ:z,roamX:1.15+(index%2)*.35,roamZ:1.35,speed:.22+(index%3)*.035,turn};
  };
  const cows=[makeCow(58.8,5.5,.9,.3,0),makeCow(64.2,7.4,1.02,-.35,1),makeCow(70.1,5.6,.88,.65,2),makeCow(60.5,12.2,.92,-.2,3)];
+ cattleActors=cows;
  /* Feeding and watering stations in the front half of the paddock. */
  const trough=new THREE.Group();trough.position.set(72,0,7.6);ranch.add(trough);
  box(trough,2.35,.3,.72,woodLight,0,.72,0);
@@ -1671,6 +1672,7 @@ function averageFertility(){const beds=game.plots.filter(p=>p.tilled);return bed
 function updateHud(){const weather=currentWeather(),season=seasons[game.seasonIndex];const dayElement=$('#day');if(dayElement)dayElement.textContent=game.day;$('#gold').textContent=game.money;$('#seeds').textContent=game.seeds;$('#stock').textContent=game.stock;$('#planted').textContent=game.plots.filter(p=>p.crop).length;$('#ready').textContent=game.plots.filter(isRipe).length;$('#fertility').textContent=averageFertility()+'%';$('#fertilityBar').style.width=averageFertility()+'%';$('#compost').textContent=game.compost;$('#weeds').textContent=game.plots.filter(p=>p.weed).length;$('#season').textContent=season.icon+' '+season.name;$('#weather').textContent=weather.icon+' '+weather.name+' '+weather.temp+'°';$('#animalCount').textContent=game.animals.length;$('#feedCount').textContent=game.feed;$('#eggs').textContent=game.animalGoods.eggs;$('#milk').textContent=game.animalGoods.milk;$('#wool').textContent=game.animalGoods.wool;$('#dayLabel').textContent='اليوم '+game.day+' · '+season.name;$('#sellCrops').disabled=!game.stock;$('#sellGoods').disabled=!(game.animalGoods.eggs+game.animalGoods.milk+game.animalGoods.wool);$('#saveStatus').textContent='حفظ تلقائي';renderAnimalList();save()}
 function renderAnimalList(){const root=$('#animalList');root.replaceChildren();if(!game.animals.length){const p=document.createElement('p');p.className='empty';p.textContent='لا توجد حيوانات بعد. ابدأ بشراء دجاجة.';root.append(p);return}game.animals.forEach((a,i)=>{const row=document.createElement('div');row.className='animal-row';const icon=document.createElement('span');icon.textContent=animalTypes[a.type].icon;const info=document.createElement('div');const name=document.createElement('b');name.textContent=animalTypes[a.type].name+' #'+(i+1);const status=document.createElement('small');status.textContent=a.fedToday?'تم إطعامها اليوم ✓':'تحتاج إلى الطعام';info.append(name,status);row.append(icon,info);root.append(row)})}
 const actors=[];
+let cattleActors=[];
 function makeLivestock(type,index){
  const g=new THREE.Group(),white=mat('#f0eadb'),black=mat('#33383a'),cream=mat('#e9dfc7'),brown=mat('#95643d'),pink=mat('#d58d83'),orange=mat('#e8a23f');
  const legs=[];
@@ -1892,7 +1894,7 @@ function animate(){requestAnimationFrame(animate);const delta=Math.min(clock.get
  weatherSeeds.forEach((p,i)=>{const fall=isSnow?.28:.95;weatherPositions[i*3]=p.x+Math.sin(t*.55+p.phase)*(isWind?.65:.16);weatherPositions[i*3+1]=.15+(((p.y-t*fall-i*.037+120)%12+12)%12);weatherPositions[i*3+2]=p.z+Math.cos(t*.4+p.phase)*(isWind?.55:.12)});
  weatherGeometry.attributes.position.needsUpdate=true;
  scene.background.set(isRain?'#9eafb0':seasonalSky[game.seasonIndex]);scene.fog.color.copy(scene.background);
- cows.forEach((cow,i)=>{
+ cattleActors.forEach((cow,i)=>{
   const phase=t*cow.speed+cow.phase;
   const grazing=Math.sin(t*.19+cow.phase*1.7)>.62;
   const stride=grazing?0:Math.sin(phase*1.35);
