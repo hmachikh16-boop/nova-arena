@@ -30483,6 +30483,40 @@ void main() {
       rake.rotation.z = side * 0.64;
       for (let i = 0; i < 4; i++) box(g, 0.14, 0.11, 0.16, doorEdge, side * (1.72 - i * 0.18), 2.62 + i * 0.27, 1.35 - i * 0.2);
     }
+    const barnTiles = new InstancedMesh(new BoxGeometry(0.31, 0.045, 0.25), mat("#a65d47"), 72);
+    const tileDummy = new Object3D();
+    let tileIndex = 0;
+    for (const side of [-1, 1]) for (let row = 0; row < 4; row++) for (let col = 0; col < 9; col++) {
+      tileDummy.position.set(-1.48 + col * 0.37, 3.86 - row * 0.34, side * (0.2 + row * 0.39));
+      tileDummy.rotation.set(side * 0.48, 0, col % 2 ? -0.025 : 0.025);
+      tileDummy.updateMatrix();
+      barnTiles.setMatrixAt(tileIndex++, tileDummy.matrix);
+      barnTiles.setColorAt(tileIndex - 1, new Color((row + col) % 4 === 0 ? "#85483a" : (row + col) % 3 === 0 ? "#b16a50" : "#a65d47"));
+    }
+    barnTiles.instanceMatrix.needsUpdate = true;
+    if (barnTiles.instanceColor) barnTiles.instanceColor.needsUpdate = true;
+    barnTiles.castShadow = true;
+    barnTiles.receiveShadow = true;
+    g.add(barnTiles);
+    const stoneJoint = mat("#c0b49a"), woodGrain = mat("#d0a06a"), barnIron = mat("#49443d");
+    for (const side of [-1, 1]) {
+      for (let i = 0; i < 8; i++) box(g, 0.018, 0.19, 0.014, stoneJoint, -1.72 + i * 0.49, 0.16, side * 1.515);
+      for (let i = 0; i < 6; i++) box(g, 0.045, 1.78, 0.055, woodGrain, side * 1.89, 0.98, -1.18 + i * 0.46);
+      const brace = box(g, 0.095, 2.05, 0.075, woodLight, side * 1.91, 1.35, -0.05);
+      brace.rotation.z = 0.34;
+    }
+    const pulley = new Mesh(new TorusGeometry(0.17, 0.035, 6, 12), mat("#625b4d"));
+    pulley.position.set(0, 3.03, 1.68);
+    g.add(pulley);
+    const pulleyAxle = new Mesh(new CylinderGeometry(0.045, 0.045, 0.18, 8), barnIron);
+    pulleyAxle.rotation.z = Math.PI / 2;
+    pulleyAxle.position.set(0, 3.03, 1.69);
+    g.add(pulleyAxle);
+    box(g, 0.035, 0.42, 0.035, barnIron, 0, 2.78, 1.7);
+    const hook = new Mesh(new TorusGeometry(0.07, 0.018, 5, 9, Math.PI * 1.45), mat("#b69b68"));
+    hook.position.set(0, 2.56, 1.7);
+    hook.rotation.x = Math.PI / 2;
+    g.add(hook);
   }
   function addCoop(x, z) {
     const g = new Group();
@@ -30589,6 +30623,39 @@ void main() {
     for (const side of [-1, 1]) {
       sphere(g, 0.095, coopRidge, side * 1.08, 2.38, 0, 1.3, 0.8, 1.3);
       box(g, 0.12, 0.1, 0.18, woodLight, side * 1.12, 1.74, 1.02);
+    }
+    const coopRoofTiles = new InstancedMesh(new BoxGeometry(0.29, 0.04, 0.22), coopTile, 42);
+    const coopDummy = new Object3D();
+    let coopTileIndex = 0;
+    for (const side of [-1, 1]) for (let row = 0; row < 3; row++) for (let col = 0; col < 7; col++) {
+      coopDummy.position.set(-0.9 + col * 0.3, 2.48 - row * 0.19, side * (0.12 + row * 0.27));
+      coopDummy.rotation.set(side * 0.48, 0, col % 2 ? -0.025 : 0.025);
+      coopDummy.updateMatrix();
+      coopRoofTiles.setMatrixAt(coopTileIndex++, coopDummy.matrix);
+      coopRoofTiles.setColorAt(coopTileIndex - 1, new Color((row + col) % 4 === 0 ? "#874638" : "#b96c4e"));
+    }
+    coopRoofTiles.instanceMatrix.needsUpdate = true;
+    if (coopRoofTiles.instanceColor) coopRoofTiles.instanceColor.needsUpdate = true;
+    coopRoofTiles.castShadow = true;
+    g.add(coopRoofTiles);
+    const coopStoneLight = mat("#b2a991"), coopWoodEdge = mat("#d0a06a");
+    for (const side of [-1, 1]) {
+      for (let i = 0; i < 5; i++) {
+        box(g, 0.035, 0.16, 0.035, coopStoneLight, side * 1.22, 0.18, -0.78 + i * 0.38);
+        box(g, 0.045, 0.055, 0.045, coopWoodEdge, side * 1.24, 1.68, -0.78 + i * 0.38);
+      }
+      for (let row = 0; row < 3; row++) box(g, 0.035, 0.035, 1.9, coopWoodEdge, side * 1.235, 0.48 + row * 0.48, 0);
+      const gableBrace = box(g, 0.07, 0.55, 0.07, coopWoodEdge, side * 0.83, 2.05, 1.08);
+      gableBrace.rotation.z = side * 0.62;
+    }
+    box(g, 0.78, 0.055, 0.045, coopWoodEdge, 0, 2.13, 1.18);
+    const signFrame = mat("#65442f"), signFace = mat("#d6bd83");
+    box(g, 0.68, 0.24, 0.055, signFrame, 0, 2.23, 1.19);
+    box(g, 0.54, 0.13, 0.025, signFace, 0, 2.23, 1.225);
+    for (let i = 0; i < 3; i++) box(g, 0.035, 0.075, 0.018, coopIron, (-1 + i) * 0.12, 2.23, 1.245);
+    for (let i = 0; i < 3; i++) {
+      const paver = box(g, 0.28, 0.07, 0.22, stone, -0.34 + i * 0.34, 0.045, 2);
+      paver.rotation.y = (i - 1) * 0.08;
     }
   }
   function addFenceLine(x1, z1, x2, z2) {
@@ -31201,6 +31268,37 @@ void main() {
         cap.rotation.x = side * 0.48;
       }
     }
+    const plasterLight = mat("#e3d5b3"), plasterShade = mat("#bca982"), houseIron = mat("#4b4941");
+    for (const side of [-1, 1]) {
+      box(g, 0.075, 1.88, 0.055, trim, side * 1.88, 1.48, 1.69);
+      for (let panel = 0; panel < 3; panel++) box(g, 0.018, 0.92, 0.012, plasterLight, side * (0.48 + panel * 0.34), 1.45, 1.656);
+      box(g, 0.88, 0.09, 0.13, plasterShade, side * 1.22, 2.08, 1.78);
+      box(g, 0.9, 0.1, 0.15, plasterLight, side * 1.22, 1.12, 1.78);
+      for (const end of [-1, 1]) box(g, 0.07, 0.12, 0.11, cornerStone, side * 1.22 + end * 0.43, 1.1, 1.79);
+      const corbel = box(g, 0.22, 0.32, 0.18, woodLight, side * 0.92, 2.22, 2.48);
+      corbel.rotation.z = side * 0.38;
+      box(g, 0.16, 0.08, 0.16, houseIron, side * 1.08, 0.075, 2.52);
+    }
+    const ridgeCaps = new InstancedMesh(new CylinderGeometry(0.11, 0.11, 0.34, 8), mat("#bd7657"), 13);
+    const ridgeDummy = new Object3D();
+    for (let i = 0; i < 13; i++) {
+      ridgeDummy.position.set(-2.02 + i * 0.337, 3.98, 0);
+      ridgeDummy.rotation.z = Math.PI / 2;
+      ridgeDummy.updateMatrix();
+      ridgeCaps.setMatrixAt(i, ridgeDummy.matrix);
+    }
+    ridgeCaps.instanceMatrix.needsUpdate = true;
+    ridgeCaps.castShadow = true;
+    g.add(ridgeCaps);
+    const chimneyCap = mat("#5b5145");
+    box(g, 0.62, 0.09, 0.62, chimneyCap, 1.3, 4.37, -0.72);
+    box(g, 0.44, 0.055, 0.44, brickMat, 1.3, 4.43, -0.72);
+    for (let row = 0; row < 4; row++) for (let col = 0; col < 2; col++) box(g, 0.16, 0.045, 0.018, brickMat, 1.18 + col * 0.2, 3.12 + row * 0.23, -0.442);
+    const bell = new Mesh(new SphereGeometry(0.055, 8, 6), mat("#c6a15c"));
+    bell.position.set(0.43, 1.82, 2.13);
+    g.add(bell);
+    box(g, 0.025, 0.12, 0.025, houseIron, 0.43, 1.9, 2.13);
+    for (const y of [0.72, 1.2]) box(g, 0.42, 0.035, 0.025, plasterLight, 0, y, 1.84);
   }
   addBarn(-9, -6.3);
   addChickenRun();
