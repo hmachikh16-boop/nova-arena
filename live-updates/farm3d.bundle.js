@@ -28486,7 +28486,7 @@ void main() {
       box(tail, 0.06, 0.32, 0.06, brown, 0, -0.12, 0);
       sphere(tail, 0.1, brown, 0, -0.29, 0, 1, 0.65, 1);
     }
-    return { group: g, phase: index * 1.83, baseX: 7 + index % 3 * 0.78, baseZ: -3.8 + Math.floor(index / 3) * 0.7, legs, head, tail };
+    return { group: g, type, phase: index * 1.83, baseX: 7 + index % 3 * 0.78, baseZ: -3.8 + Math.floor(index / 3) * 0.7, legs, head, tail, walkSpeed: type === "chicken" ? 1.05 : type === "cow" ? 0.42 : 0.62, roamX: type === "chicken" ? 0.92 : 0.68, roamZ: type === "chicken" ? 0.48 : 0.34 };
   }
   function syncAnimals() {
     while (actors.length < game.animals.length) {
@@ -28849,15 +28849,18 @@ void main() {
     scene.background.set(isRain ? "#9eafb0" : seasonalSky[game.seasonIndex]);
     scene.fog.color.copy(scene.background);
     actors.forEach((a, i) => {
-      const sway = Math.sin(t * 0.34 + a.phase);
-      a.group.position.x = a.baseX + sway * 0.3;
-      a.group.position.z = a.baseZ + Math.cos(t * 0.29 + a.phase) * 0.22;
-      a.group.position.y = 0.12 + Math.abs(Math.sin(t * 2.8 + a.phase)) * 0.035;
-      a.group.rotation.y = sway * 0.16;
-      if (a.head) a.head.rotation.z = Math.sin(t * 1.7 + a.phase) * 0.045;
-      if (a.tail) a.tail.rotation.z = Math.sin(t * 2.2 + a.phase) * 0.12;
+      const phase = t * a.walkSpeed + a.phase, px = Math.sin(phase) * a.roamX, pz = Math.cos(phase * 0.72) * a.roamZ, dx = Math.cos(phase) * a.roamX * a.walkSpeed, dz = -Math.sin(phase * 0.72) * 0.72 * a.roamZ * a.walkSpeed;
+      a.group.position.x = a.baseX + px;
+      a.group.position.z = a.baseZ + pz;
+      a.group.position.y = 0.12 + Math.abs(Math.sin(phase * 2.1)) * 0.025;
+      a.group.rotation.y = Math.atan2(dx, dz);
+      if (a.head) {
+        const peck = a.type === "chicken" ? Math.max(0, Math.sin(t * 1.35 + a.phase)) * 0.18 : 0;
+        a.head.rotation.z = Math.sin(t * 1.15 + a.phase) * 0.055 + peck;
+      }
+      if (a.tail) a.tail.rotation.z = Math.sin(t * 1.8 + a.phase) * 0.16;
       a.legs?.forEach((leg, j) => {
-        leg.rotation.x = Math.sin(t * 2.8 + a.phase + j % 2 * Math.PI) * 0.13;
+        leg.rotation.x = Math.sin(phase * 2.3 + a.phase + j % 2 * Math.PI) * 0.22;
       });
     });
     controls.update();
