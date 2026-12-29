@@ -91,29 +91,106 @@ function box(parent,w,h,d,material,x,y,z){const m=new THREE.Mesh(new THREE.BoxGe
 function sphere(parent,r,material,x,y,z,sx=1,sy=1,sz=1){const m=new THREE.Mesh(new THREE.SphereGeometry(r,10,8),material);m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
 function addTree(x,z,size=1,kind='oak'){
  const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
- const bark=mat(kind==='golden'?'#806044':'#765036'),barkLight=mat('#98704b');
- const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.13*size,.27*size,1.55*size,7),bark);
- trunk.position.y=.78*size;trunk.castShadow=true;trunk.receiveShadow=true;g.add(trunk);
- for(let i=0;i<5;i++){const a=i*Math.PI*2/5,root=box(g,.12*size,.1*size,.78*size,bark,Math.cos(a)*.18*size,.07*size,Math.sin(a)*.18*size);root.rotation.y=a;root.rotation.x=-.12}
- for(let i=0;i<4;i++){const a=i*Math.PI*.5+.35,branch=new THREE.Mesh(new THREE.CylinderGeometry(.045*size,.085*size,.9*size,6),barkLight);branch.position.set(Math.cos(a)*.27*size,1.28*size,Math.sin(a)*.27*size);branch.rotation.z=Math.cos(a)*-.62;branch.rotation.x=Math.sin(a)*.62;branch.castShadow=true;g.add(branch)}
- if(kind==='pine'){
-  const pineMat=mat('#416b43'),pineLight=mat('#64894d');
-  for(let i=0;i<4;i++){
-   const h=(1.05-i*.13)*size,r=(.88-i*.16)*size;
-   const layer=new THREE.Mesh(new THREE.ConeGeometry(r,h,7,1),i%2?pineLight:pineMat);
-   layer.position.y=(1.15+i*.48)*size;layer.castShadow=true;layer.receiveShadow=true;g.add(layer);
-  }
-  const tip=new THREE.Mesh(new THREE.ConeGeometry(.13*size,.42*size,7),pineLight);tip.position.y=3.12*size;g.add(tip);
- }else{
-  const palette=kind==='golden'?['#a58b43','#c0a653','#8f9b4c']:kind==='dark'?['#3f6d3e','#527e43','#658d4c']:['#527f43','#6b9149','#83a957'];
-  const crownMats=palette.map(color=>mat(color));
-  const crownShapes=[
-   {x:-.42,y:1.72,z:0,s:.77},{x:.38,y:1.82,z:.08,s:.82},{x:0,y:2.24,z:-.12,s:.76},
-   {x:-.12,y:1.94,z:.46,s:.68},{x:.12,y:1.72,z:-.46,s:.7},{x:-.48,y:2.12,z:-.24,s:.57},{x:.48,y:2.08,z:.32,s:.6}
-  ];
-  crownShapes.forEach((c,i)=>{const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(c.s*size,1),crownMats[i%palette.length]);crown.position.set(c.x*size,c.y*size,c.z*size);crown.scale.set(1.08,.86+(i%3)*.1,.98);crown.rotation.set((i%2)*.16,i*1.17,(i%3-1)*.1);crown.castShadow=true;crown.receiveShadow=true;g.add(crown)});
-  for(let i=0;i<5;i++){const a=i*2.4,detail=sphere(g,.095*size,i%2?leafLight:leaf,Math.cos(a)*.72*size,1.8*size+(i%3)*.2*size,Math.sin(a)*.62*size,.9,1.1,.9);detail.castShadow=false}
+ const bark=mat(kind==='golden'?'#806044':'#765036'),barkLight=mat('#a27a50'),barkDark=mat('#553a2b');
+ const addLimb=(a,b,r1,r2,material=bark,radial=7)=>{
+  const from=new THREE.Vector3(...a),to=new THREE.Vector3(...b),direction=to.clone().sub(from);
+  const mesh=new THREE.Mesh(new THREE.CylinderGeometry(r1*size,r2*size,direction.length(),radial),material);
+  mesh.position.copy(from).add(to).multiplyScalar(.5);
+  mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),direction.normalize());
+  mesh.castShadow=true;mesh.receiveShadow=true;g.add(mesh);return mesh;
+ };
+ // Trunk with a broad root flare and a gently irregular upper silhouette.
+ const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.105*size,.31*size,1.78*size,9,3),bark);
+ trunk.position.y=.89*size;trunk.castShadow=true;trunk.receiveShadow=true;g.add(trunk);
+ for(let i=0;i<7;i++){
+  const a=i*Math.PI*2/7+.18,r=.17+(i%3)*.045;
+  addLimb([Math.cos(a)*r*size,.08*size,Math.sin(a)*r*size],
+          [Math.cos(a)*.58*size,.035*size,Math.sin(a)*.58*size],.035,.095,barkDark,6);
  }
+ // Raised bark ridges follow the trunk rather than looking like a smooth plastic tube.
+ for(let i=0;i<6;i++){
+  const a=i*Math.PI*2/6+.28,lean=(i%2?-.055:.055)*size;
+  addLimb([Math.cos(a)*.19*size,.16*size,Math.sin(a)*.19*size],
+          [Math.cos(a)*.105*size+lean,1.55*size,Math.sin(a)*.105*size],.012,.022,i%2?barkLight:barkDark,5);
+ }
+ for(let i=0;i<3;i++){
+  const y=(.48+i*.39)*size,a=i*2.13+.7;
+  const knot=sphere(g,.055*size,barkDark,Math.cos(a)*(.19-i*.025)*size,y,Math.sin(a)*(.19-i*.025)*size,.72,1.12,.42);
+  knot.rotation.y=-a;
+  const scar=sphere(g,.022*size,barkLight,Math.cos(a)*(.205-i*.025)*size,y+.012*size,Math.sin(a)*(.205-i*.025)*size,.65,1,.38);
+  scar.rotation.y=-a;
+ }
+ if(kind==='pine'){
+  const pineDark=mat('#315b3b'),pineMid=mat('#416f45'),pineLight=mat('#638b50');
+  // A visible central leader and staggered, individually shaped branch whorls.
+  addLimb([0,1.28*size,0],[0,3.5*size,0],.025,.075,pineDark,6);
+  for(let tier=0;tier<6;tier++){
+   const y=(1.35+tier*.34)*size,spread=(.91-tier*.115)*size;
+   for(let j=0;j<6;j++){
+    const a=j*Math.PI/3+tier*.39;
+    const tip=[Math.cos(a)*spread,y-.13*size,Math.sin(a)*spread];
+    addLimb([Math.cos(a)*.035*size,y+.12*size,Math.sin(a)*.035*size],
+            tip,.018,.052,tier%2?pineMid:pineDark,5);
+    const bough=new THREE.Mesh(new THREE.ConeGeometry(.19*size,.55*size,6),tier%2?pineLight:pineMid);
+    bough.position.set(tip[0]*.79,y-.02*size,tip[2]*.79);
+    bough.rotation.set(Math.cos(a)*-.48,a,Math.sin(a)*.48);
+    bough.castShadow=true;bough.receiveShadow=true;g.add(bough);
+   }
+   const skirt=new THREE.Mesh(new THREE.ConeGeometry(spread*.96,.82*size,9,1),tier%2?pineMid:pineDark);
+   skirt.position.y=(1.42+tier*.34)*size;skirt.castShadow=true;skirt.receiveShadow=true;g.add(skirt);
+  }
+  const tip=new THREE.Mesh(new THREE.ConeGeometry(.12*size,.5*size,7),pineLight);tip.position.y=3.62*size;g.add(tip);
+ }else{
+  const palette=kind==='golden'?['#9a793c','#b18c42','#c2a653','#7f8c43']:kind==='dark'?['#315f38','#416f3e','#557e45','#668b4b']:['#416f3d','#527f43','#6b9149','#83a957'];
+  const leafMaterials=palette.map(c=>mat(c));
+  // Four primary limbs with finer offshoots create a believable branching structure.
+  const limbTips=[];
+  for(let i=0;i<5;i++){
+   const a=i*Math.PI*2/5+.38,y=(1.35+(i%2)*.18)*size;
+   const end=[Math.cos(a)*(.66+(i%3)*.08)*size,(2.05+(i%3)*.16)*size,Math.sin(a)*(.66+(i%3)*.08)*size];
+   addLimb([0,y,0],end,.035,.105,barkLight,6);limbTips.push(end);
+   for(let k=0;k<2;k++){
+    const side=a+(k?-.72:.72),branchEnd=[end[0]+Math.cos(side)*.38*size,end[1]+(.17+(k*.08))*size,end[2]+Math.sin(side)*.38*size];
+    addLimb(end,branchEnd,.018,.045,barkLight,5);limbTips.push(branchEnd);
+   }
+  }
+  // Dense but inexpensive leaf clusters: one instanced batch per tree, with natural color variation.
+  const crownGeometry=new THREE.IcosahedronGeometry(.36*size,1);
+  const crown=new THREE.InstancedMesh(crownGeometry,leafMaterials[0],25);
+  const dummy=new THREE.Object3D();
+  for(let i=0;i<25;i++){
+   const a=i*2.399,ring=.28+(i%5)*.105;
+   const y=(1.86+(i%4)*.19+(i%3)*.055)*size;
+   dummy.position.set(Math.cos(a)*ring*size,y,Math.sin(a)*ring*.82*size);
+   dummy.rotation.set((i%3)*.16,a,(i%4-1.5)*.11);
+   const scale=.78+(i%5)*.105;
+   dummy.scale.set(scale, .82+(i%3)*.12, scale*(.9+(i%2)*.1));
+   dummy.updateMatrix();crown.setMatrixAt(i,dummy.matrix);
+   crown.setColorAt(i,new THREE.Color(palette[(i*7+i%3)%palette.length]));
+  }
+  crown.instanceMatrix.needsUpdate=true;if(crown.instanceColor)crown.instanceColor.needsUpdate=true;
+  crown.castShadow=true;crown.receiveShadow=true;g.add(crown);
+  // Smaller outer leaf tufts break the silhouette and hide the geometric crown seams.
+  const tuft=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(.16*size,1),leafMaterials[0],18);
+  for(let i=0;i<18;i++){
+   const a=i*2.4+.2,ring=.67+(i%3)*.08;
+   dummy.position.set(Math.cos(a)*ring*size,(1.88+(i%4)*.18)*size,Math.sin(a)*ring*.78*size);
+   dummy.rotation.set(i*.12,a,i*.08);dummy.scale.set(1,.82+(i%3)*.13,.9);
+   dummy.updateMatrix();tuft.setMatrixAt(i,dummy.matrix);
+   tuft.setColorAt(i,new THREE.Color(palette[(i+1)%palette.length]));
+  }
+  tuft.instanceMatrix.needsUpdate=true;if(tuft.instanceColor)tuft.instanceColor.needsUpdate=true;
+  tuft.castShadow=true;g.add(tuft);
+  // A few tiny branch-end highlights give depth without dozens of separate draw calls.
+  const buds=new THREE.InstancedMesh(new THREE.SphereGeometry(.045*size,6,5),leafMaterials[2],10);
+  for(let i=0;i<10;i++){
+   const a=i*2.4;dummy.position.set(Math.cos(a)*.78*size,(2.12+(i%3)*.16)*size,Math.sin(a)*.66*size);
+   dummy.scale.set(1,1.15,1);dummy.rotation.set(0,a,0);dummy.updateMatrix();buds.setMatrixAt(i,dummy.matrix);
+  }
+  buds.instanceMatrix.needsUpdate=true;g.add(buds);
+ }
+ g.userData.treeKind=kind;g.userData.treeScale=size;
+ return g;
 }
 /* Flowering garden borders:/* Flowering garden borders: compact instanced shrubs and blossoms around farm buildings. */
 function addGardenPatch(x,z,seed=1){
