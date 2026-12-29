@@ -1,1 +1,85 @@
-const c=document.querySelector('canvas'),x=c.getContext('2d'),s=document.querySelector('#stats'),m=document.querySelector('#msg');let mode='hoe';const fresh=()=>({money:30,seeds:5,stock:0,plots:Array.from({length:80},()=>({tilled:false,crop:false,water:false,age:0}))});let g=fresh();try{const a=JSON.parse(localStorage.getItem('terra-v1'));if(a&&Array.isArray(a.plots)&&a.plots.length===80)g=a}catch{}function draw(){x.clearRect(0,0,800,500);g.plots.forEach((p,i)=>{let a=(i%10)*80,b=Math.floor(i/10)*62.5;x.fillStyle=p.tilled?'#79502e':'#527f45';x.fillRect(a+2,b+2,76,58.5);if(p.water){x.fillStyle='#477e9d';x.fillRect(a+4,b+4,72,54.5)}if(p.crop){x.fillStyle=p.age>=3?'#f4c94e':'#82d34c';x.beginPath();x.arc(a+40,b+31,Math.min(20,7+p.age*4),0,Math.PI*2);x.fill()}});s.textContent='المال: '+g.money+' | البذور: '+g.seeds+' | المحصول: '+g.stock}document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{mode=b.dataset.mode;document.querySelectorAll('[data-mode]').forEach(v=>v.classList.toggle('active',v===b))});c.onclick=e=>{const r=c.getBoundingClientRect(),a=Math.floor((e.clientX-r.left)*800/r.width/80),b=Math.floor((e.clientY-r.top)*500/r.height/62.5),p=g.plots[b*10+a];if(!p)return;let t='';if(mode==='hoe'){if(!p.crop){p.tilled=true;t='تم حرث الأرض'}}if(mode==='plant'){if(p.tilled&&!p.crop&&g.seeds>0){p.crop=true;p.age=0;p.water=false;g.seeds--;t='تمت الزراعة'}}if(mode==='water'){if(p.crop&&!p.water){p.water=true;p.age=Math.min(3,p.age+1);t=p.age===3?'المحصول جاهز':'تم السقي'}}if(mode==='harvest'){if(p.crop&&p.age===3){g.stock++;g.seeds++;p.crop=false;p.age=0;p.water=false;t='تم الحصاد'}}m.textContent=t||'لا يمكن تنفيذ هذه العملية هنا';draw()};document.querySelector('#sell').onclick=()=>{if(g.stock){g.money+=g.stock*8;m.textContent='تم بيع '+g.stock+' محصول';g.stock=0}else m.textContent='لا يوجد محصول للبيع';draw()};document.querySelector('#save').onclick=()=>{try{localStorage.setItem('terra-v1',JSON.stringify(g));m.textContent='تم حفظ التقدم'}catch{m.textContent='تعذر الحفظ'}};draw();
+const canvas=document.querySelector('#farm'),ctx=canvas.getContext('2d'),msg=document.querySelector('#msg');
+const W=1000,H=650,COLS=10,ROWS=8,CW=100,CH=81.25;
+let mode='hoe';
+const fresh=()=>({money:30,seeds:5,stock:0,plots:Array.from({length:80},()=>({tilled:false,crop:false,water:0,age:0}))});
+let game=fresh();
+try{const saved=JSON.parse(localStorage.getItem('terra-verde-save'));if(saved&&Array.isArray(saved.plots)&&saved.plots.length===80)game={...fresh(),...saved}}catch{}
+const rand=(n)=>{const v=Math.sin(n*127.1+311.7)*43758.5453;return v-Math.floor(v)};
+function rounded(x,y,w,h,r,color){ctx.fillStyle=color;ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill()}
+function drawBackground(){
+ ctx.fillStyle='#78975b';ctx.fillRect(0,0,W,H);
+ for(let i=0;i<260;i++){let x=rand(i+1)*W,y=rand(i+511)*H;ctx.fillStyle=i%3?'#a4b97822':'#344f3425';ctx.beginPath();ctx.ellipse(x,y,2+rand(i+77)*5,1.5+rand(i+99)*3,0,0,Math.PI*2);ctx.fill()}
+ // soft forest edge
+ for(let i=0;i<25;i++){let x=i*44-10,y=rand(i+80)*24;ctx.fillStyle=i%2?'#456c43':'#537d49';ctx.beginPath();ctx.arc(x,y+8,18+rand(i)*13,0,Math.PI*2);ctx.fill()}
+ // winding footpath
+ ctx.strokeStyle='#b99b69';ctx.lineWidth=78;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(-20,540);ctx.bezierCurveTo(130,520,130,590,265,570);ctx.bezierCurveTo(410,550,420,610,540,650);ctx.stroke();
+ ctx.strokeStyle='#d0b987';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-20,501);ctx.bezierCurveTo(130,481,130,551,265,531);ctx.stroke();
+ // pond
+ ctx.fillStyle='#4c7452';ctx.beginPath();ctx.ellipse(905,105,90,57,-.2,0,Math.PI*2);ctx.fill();
+ const g=ctx.createRadialGradient(895,90,5,905,105,90);g.addColorStop(0,'#8dc4b0');g.addColorStop(1,'#477f82');ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(905,101,77,44,-.2,0,Math.PI*2);ctx.fill();
+ ctx.strokeStyle='#c1d5a0';ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(905,101,77,44,-.2,0,Math.PI*2);ctx.stroke();
+ for(let i=0;i<8;i++){let x=rand(i+900)*W,y=rand(i+990)*H;if((x>790&&y<175)||(x<5)||(x>W-5))continue;drawFlower(x,y,i)}
+ drawTree(66,96,1.1);drawTree(945,500,.9);drawTree(70,420,.7);drawTree(835,580,.8);
+ // fence
+ ctx.strokeStyle='#72563a';ctx.lineWidth=8;ctx.beginPath();ctx.moveTo(135,40);ctx.lineTo(850,40);ctx.moveTo(135,40);ctx.lineTo(135,650);ctx.moveTo(850,40);ctx.lineTo(850,650);ctx.stroke();
+ ctx.strokeStyle='#c09a66';ctx.lineWidth=3;for(let x=140;x<850;x+=48){ctx.beginPath();ctx.moveTo(x,31);ctx.lineTo(x,50);ctx.stroke()}
+}
+function drawFlower(x,y,i){ctx.fillStyle=i%2?'#e9d28a':'#e7a7a0';for(let k=0;k<5;k++){ctx.beginPath();ctx.arc(x+Math.cos(k*1.256)*4,y+Math.sin(k*1.256)*4,2.5,0,7);ctx.fill()}ctx.fillStyle='#f4df91';ctx.beginPath();ctx.arc(x,y,2.2,0,7);ctx.fill()}
+function drawTree(x,y,scale){ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);ctx.fillStyle='#6d5036';ctx.fillRect(-6,0,12,36);for(let i=0;i<3;i++){ctx.fillStyle=['#355b3b','#426d42','#527b49'][i];ctx.beginPath();ctx.arc((i-1)*14,-8-i*8,25-i*3,0,7);ctx.fill()}ctx.restore()}
+function drawPlot(p,i){
+ const col=i%COLS,row=Math.floor(i/COLS),x=165+col*67,y=91+row*67;
+ // ground shadow and raised border
+ rounded(x-2,y+3,63,61,9,'#304c35aa');rounded(x,y,59,58,8,'#a0b878');
+ rounded(x+3,y+3,53,52,6,p.tilled?'#8a6340':'#6f9857');
+ if(p.tilled){
+  rounded(x+5,y+5,49,48,5,p.water?'#70583e':'#79583a');
+  ctx.strokeStyle='#b78a59';ctx.lineWidth=2;
+  for(let r=0;r<4;r++){ctx.beginPath();ctx.moveTo(x+9,y+10+r*11);ctx.quadraticCurveTo(x+28,y+7+r*11,x+50,y+10+r*11);ctx.stroke()}
+  if(p.water){ctx.fillStyle='#78b4c0aa';for(let k=0;k<4;k++){ctx.beginPath();ctx.ellipse(x+13+k*11,y+15+(k%2)*19,5,2,0,0,7);ctx.fill()}}
+ }
+ if(p.crop)drawCrop(x+29,y+29,p.age,p.water);
+ else if(!p.tilled){for(let k=0;k<3;k++){ctx.fillStyle='#c4d58a77';ctx.beginPath();ctx.arc(x+12+k*16,y+12+(k%2)*29,2,0,7);ctx.fill()}}
+}
+function drawCrop(x,y,age,water){
+ const growth=Math.min(1,(age+1)/3),height=10+growth*22;
+ ctx.strokeStyle='#315e37';ctx.lineWidth=3;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x,y+13);ctx.quadraticCurveTo(x-2,y-height/2,x,y-height);ctx.stroke();
+ for(let side of [-1,1]){ctx.fillStyle=age>=3?'#d4b84f':'#83bd59';ctx.beginPath();ctx.ellipse(x+side*7,y-height*.55,8*growth,4*growth,side*.5,0,Math.PI*2);ctx.fill()}
+ if(age>=3){ctx.fillStyle='#e8bd50';ctx.beginPath();ctx.arc(x,y-height-2,7,0,7);ctx.fill();ctx.fillStyle='#fff0ad';ctx.beginPath();ctx.arc(x-2,y-height-4,2,0,7);ctx.fill()}
+ if(water){ctx.fillStyle='#c2e8e7';ctx.beginPath();ctx.arc(x+14,y-13,3,0,7);ctx.fill()}
+}
+function draw(){
+ ctx.clearRect(0,0,W,H);drawBackground();
+ for(let i=0;i<80;i++)drawPlot(game.plots[i],i);
+ // small shed
+ rounded(25,245,91,78,8,'#674b35');rounded(18,234,105,29,5,'#8d593b');ctx.fillStyle='#d6b77a';ctx.beginPath();ctx.moveTo(12,245);ctx.lineTo(70,205);ctx.lineTo(128,245);ctx.closePath();ctx.fill();rounded(55,278,27,45,4,'#392f25');ctx.fillStyle='#e9d4a0';ctx.fillRect(87,273,13,13);
+ // scarecrow
+ ctx.strokeStyle='#5b4530';ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(930,270);ctx.lineTo(930,330);ctx.moveTo(903,288);ctx.lineTo(957,288);ctx.stroke();ctx.fillStyle='#c6a56d';ctx.beginPath();ctx.arc(930,262,13,0,7);ctx.fill();ctx.fillStyle='#4b6240';ctx.fillRect(918,248,24,5);
+ updateStats();
+}
+function updateStats(){document.querySelector('#money').textContent=game.money;document.querySelector('#seeds').textContent=game.seeds;document.querySelector('#stock').textContent=game.stock;document.querySelector('#planted').textContent=game.plots.filter(p=>p.crop).length+'/80'}
+function say(t){msg.innerHTML='<span>✦</span> '+t}
+document.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',()=>{mode=b.dataset.mode;document.querySelectorAll('[data-mode]').forEach(v=>v.classList.toggle('active',v===b));say(({hoe:'اختر أرضاً لتهيئة التربة وحرثها.',plant:'ازرع البذور في التربة المحروثة.',water:'اسقِ نباتاتك حتى تنضج.',harvest:'اجمع المحاصيل الذهبية الناضجة.'})[mode])}));
+canvas.addEventListener('click',e=>{
+ const rect=canvas.getBoundingClientRect(),px=(e.clientX-rect.left)*W/rect.width,py=(e.clientY-rect.top)*H/rect.height;
+ const col=Math.floor((px-165)/67),row=Math.floor((py-91)/67);if(col<0||col>=10||row<0||row>=8){say('اختر إحدى قطع الأرض داخل الحقل.');return}
+ const p=game.plots[row*10+col];let t='لا يمكن تنفيذ هذه العملية الآن.';
+ if(mode==='hoe'&&!p.crop){p.tilled=true;t='تم حرث الأرض وتجهيزها للزراعة.'}
+ if(mode==='plant'&&p.tilled&&!p.crop&&game.seeds>0){p.crop=true;p.age=0;p.water=0;game.seeds--;t='نمت بذرتك الأولى! لا تنسَ سقيها.'}
+ if(mode==='water'&&p.crop&&p.age<3){p.water++;p.age=Math.min(3,p.age+1);t=p.age===3?'رائع! محصولك نضج وأصبح جاهزاً للحصاد.':'تم سقي النبتة. تحتاج إلى '+(3-p.age)+' سقيات أخرى.'}
+ if(mode==='harvest'&&p.crop&&p.age===3){p.crop=false;p.age=0;p.water=0;game.stock++;game.seeds++;t='حصاد موفق! حصلت على محصول وبذرة جديدة.'}
+ say(t);draw();
+});
+document.querySelector('#sell').onclick=()=>{if(game.stock){const earned=game.stock*8;game.money+=earned;say('تم بيع '+game.stock+' من المحاصيل مقابل '+earned+' قطعة ذهبية.');game.stock=0}else say('مخزنك فارغ. ازرع واحصد أولاً.');draw()};
+document.querySelector('#save').onclick=()=>{try{localStorage.setItem('terra-verde-save',JSON.stringify(game));say('تم حفظ تقدم مزرعتك على هذا الحاسوب بنجاح.')}catch{say('تعذر الحفظ على هذا الجهاز.')}};
+draw();
+
+// Desktop updater: only available in the installed Electron application.
+const toast=document.querySelector('#updateToast'),updateText=document.querySelector('#updateText'),installButton=document.querySelector('#installUpdate');
+function updateNotice(data){if(!data)return;updateText.textContent=data.message||'حالة التحديث';toast.classList.add('show');installButton.hidden=data.status!=='downloaded';if(data.status==='latest')setTimeout(()=>toast.classList.remove('show'),5000)}
+if(window.terraDesktop){
+ window.terraDesktop.onUpdateStatus(updateNotice);
+ document.querySelector('#checkUpdates').addEventListener('click',()=>window.terraDesktop.checkUpdates());
+ installButton.addEventListener('click',()=>window.terraDesktop.installUpdate());
+}else{
+ document.querySelector('#checkUpdates').addEventListener('click',()=>{say('التحديث التلقائي يعمل في نسخة سطح المكتب المثبتة فقط.');});
+}

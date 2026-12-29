@@ -1,1 +1,55 @@
-<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>Terra Verde</title><link rel="stylesheet" href="style.css"><body><h1>أرض الحياة</h1><div id="stats"></div><canvas id="farm" width="800" height="500"></canvas><nav><button data-mode="hoe">حرث</button><button data-mode="plant">زراعة</button><button data-mode="water">سقي</button><button data-mode="harvest">حصاد</button><button id="sell">بيع المحصول</button><button id="save">حفظ</button></nav><p id="msg">اختر أداة ثم اضغط على قطعة أرض.</p><script src="game.js"></script></body></html>
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#17251d">
+  <title>Terra Verde — أرض الحياة</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand-mark">🌿</div>
+      <div class="brand-copy"><span class="eyebrow">حياة تنمو معك</span><h1>أرض الحياة <small>TERRA VERDE</small></h1></div>
+      <div class="season"><span>☀️</span><div><b>ربيع معتدل</b><small>اليوم الأول · السنة 1</small></div></div>
+      <button class="update-button" id="checkUpdates">↻ تحديث اللعبة</button>
+    </header>
+    <main>
+      <section class="stats-grid" aria-label="موارد المزرعة">
+        <article class="stat-card money"><span class="stat-icon">🪙</span><div><small>رصيدك</small><strong id="money">30</strong><em>قطعة ذهبية</em></div></article>
+        <article class="stat-card"><span class="stat-icon">🌰</span><div><small>البذور</small><strong id="seeds">5</strong><em>جاهزة للزراعة</em></div></article>
+        <article class="stat-card"><span class="stat-icon">🧺</span><div><small>المحصول</small><strong id="stock">0</strong><em>في المخزن</em></div></article>
+        <article class="stat-card"><span class="stat-icon">🌱</span><div><small>الأراضي المزروعة</small><strong id="planted">0/80</strong><em>قطعة أرض</em></div></article>
+      </section>
+      <section class="farm-panel">
+        <div class="panel-heading">
+          <div><span class="eyebrow">مزرعتك الصغيرة</span><h2>وادي الخُضرة</h2><p>اعتنِ بأرضك، فكل بذرة تحمل حكاية.</p></div>
+          <div class="weather"><span>🌤️</span><div><b>22°</b><small>طقس جميل</small></div></div>
+        </div>
+        <div class="world-frame">
+          <div class="world-label"><span>📍 المزرعة الرئيسية</span><span>المستوى 1</span></div>
+          <canvas id="farm" width="1000" height="650" aria-label="أرض المزرعة التفاعلية"></canvas>
+          <div class="map-hint">اختر أداة ثم اضغط على قطعة أرض</div>
+        </div>
+        <div class="toolbar">
+          <div class="tool-group">
+            <button class="tool active" data-mode="hoe"><span>⛏️</span><b>حرث</b><small>تهيئة التربة</small></button>
+            <button class="tool" data-mode="plant"><span>🌱</span><b>زراعة</b><small>غرس البذور</small></button>
+            <button class="tool" data-mode="water"><span>💧</span><b>سقي</b><small>إنعاش النبات</small></button>
+            <button class="tool" data-mode="harvest"><span>🌾</span><b>حصاد</b><small>جمع الثمار</small></button>
+          </div>
+          <div class="action-group">
+            <button class="action sell" id="sell">🧺 بيع المحصول</button>
+            <button class="action save" id="save">💾 حفظ التقدم</button>
+          </div>
+        </div>
+        <div class="message" id="msg"><span>✦</span> أهلاً بك في مزرعتك! ابدأ بحرث قطعة أرض.</div>
+      </section>
+      <footer><span>🌿 Terra Verde</span><span>كل يوم فرصة لشيء جديد</span><span>الإصدار 0.2.0</span></footer>
+    </main>
+  </div>
+  <div class="update-toast" id="updateToast" role="status" aria-live="polite"><span id="updateText">جاهز</span><button id="installUpdate" hidden>إعادة التشغيل والتثبيت</button></div>
+  <script src="game.js"></script>
+</body>
+</html>
