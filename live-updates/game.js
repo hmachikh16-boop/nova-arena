@@ -235,3 +235,169 @@ if(window.terraDesktop){
 }else{
  document.querySelector('#checkUpdates').addEventListener('click',()=>{say('التحديث التلقائي يعمل في نسخة سطح المكتب المثبتة فقط.');});
 }
+
+/* Terra Verde 1.0.2 — premium farm-life layer */
+(function installTerraFarmUpgrade(){
+ 'use strict';
+ if(window.__terraFarmUpgrade102)return;
+ window.__terraFarmUpgrade102=true;
+ const chickenNames=['لوزة','قمرة','فستقة','ريشة','سمسمة','بياض'];
+ const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
+ game.animals.forEach((a,i)=>{if(a.type==='chicken'){a.name=a.name||chickenNames[i%chickenNames.length];a.bond=Number.isFinite(a.bond)?a.bond:0;a.mood=Number.isFinite(a.mood)?a.mood:78;a.hunger=Number.isFinite(a.hunger)?a.hunger:25;}});
+ const originalCrop=drawCrop;
+ drawCrop=function(x,y,age,water,kind='wheat'){
+  const crop=CROPS[kind]||CROPS.wheat,progress=clamp((age+1)/(crop.days+1),.12,1),ripe=age>=crop.days;
+  const sway=Math.sin(visualTime*1.65+x*.037)*1.6*progress;
+  ctx.save();
+  ctx.translate(x,y);
+  ctx.fillStyle='#263b2580';ctx.beginPath();ctx.ellipse(0,12,13,3.5,0,0,Math.PI*2);ctx.fill();
+  if(kind==='wheat'){
+   const h=9+progress*25;
+   ctx.strokeStyle='#3f713d';ctx.lineWidth=2.5;ctx.lineCap='round';
+   for(let s=-1;s<=1;s++){ctx.beginPath();ctx.moveTo(s*2,10);ctx.quadraticCurveTo(s*3+sway,1,s*3+sway,-h);ctx.stroke();
+    for(let k=1;k<=Math.max(1,Math.ceil(progress*3));k++){const yy=8-k*(h/4);ctx.fillStyle=ripe?'#d7bd63':'#76b65a';ctx.beginPath();ctx.ellipse(s*3+sway+(k%2?5:-5),yy,6,2.7,s*.5,0,Math.PI*2);ctx.fill()}
+   }
+   if(ripe){for(let k=-1;k<=1;k++){ctx.strokeStyle='#d6b65b';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(k*3+sway,-h+3);ctx.lineTo(k*3+sway+2,-h-7);ctx.stroke();ctx.fillStyle='#e8d17b';ctx.beginPath();ctx.ellipse(k*3+sway+2,-h-6,2.5,5,.2,0,Math.PI*2);ctx.fill()}}
+  }else if(kind==='carrot'){
+   const h=8+progress*20;
+   ctx.strokeStyle='#397343';ctx.lineWidth=2.5;ctx.lineCap='round';
+   for(let k=0;k<5;k++){const a=-1.35+k*.67,len=(7+progress*9)*(k===2?1:.8);ctx.beginPath();ctx.moveTo(0,5);ctx.quadraticCurveTo(Math.cos(a)*len*.5+sway,-h*.55,Math.cos(a)*len+sway,-h);ctx.stroke();ctx.fillStyle=ripe?'#73a94b':'#83c05c';ctx.beginPath();ctx.ellipse(Math.cos(a)*len*.72+sway,-h*.75,4,2.1,a,0,Math.PI*2);ctx.fill()}
+   if(ripe){ctx.fillStyle='#ed8a3c';ctx.beginPath();ctx.moveTo(-6,0);ctx.quadraticCurveTo(-7,8,0,13);ctx.quadraticCurveTo(7,8,6,0);ctx.closePath();ctx.fill();ctx.fillStyle='#ffbf75';ctx.fillRect(-3,3,2,5)}
+  }else{
+   const vine=9+progress*15;
+   ctx.strokeStyle='#477c3e';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(0,10);ctx.quadraticCurveTo(-8,2,-vine,-5);ctx.moveTo(0,10);ctx.quadraticCurveTo(8,1,vine,-6);ctx.stroke();
+   for(let k=0;k<4;k++){const side=k%2?-1:1,xx=side*(8+k*2),yy=-3-Math.floor(k/2)*8;ctx.fillStyle='#68a34c';ctx.beginPath();ctx.ellipse(xx,yy,7,4,side*.55,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#9ac76a';ctx.lineWidth=.8;ctx.beginPath();ctx.moveTo(xx-side*4,yy);ctx.lineTo(xx+side*4,yy);ctx.stroke()}
+   if(ripe){ctx.fillStyle='#e88738';ctx.beginPath();ctx.ellipse(0,3,10,9,0,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#f8b15a';ctx.lineWidth=1.4;for(let k=-1;k<=1;k++){ctx.beginPath();ctx.ellipse(k*4,3,3,8,0,0,Math.PI*2);ctx.stroke()}ctx.fillStyle='#537d3b';ctx.beginPath();ctx.moveTo(0,-5);ctx.lineTo(-3,-11);ctx.lineTo(1,-9);ctx.lineTo(4,-13);ctx.lineTo(4,-5);ctx.fill()}
+  }
+  if(water){ctx.fillStyle='#b8edf0';ctx.beginPath();ctx.arc(12,-12,2.5,0,Math.PI*2);ctx.fill();ctx.fillStyle='#ffffff99';ctx.beginPath();ctx.arc(11.3,-12.8,.8,0,Math.PI*2);ctx.fill()}
+  if(ripe){ctx.strokeStyle='#ffe7a0';ctx.lineWidth=1.2;ctx.globalAlpha=.7+.2*Math.sin(visualTime*3+x);ctx.beginPath();ctx.arc(0,-13,15+Math.sin(visualTime*2+x)*1.5,Math.PI*1.08,Math.PI*1.92);ctx.stroke()}
+  // tiny growth pips
+  for(let i=0;i<crop.days;i++){ctx.fillStyle=i<age?'#e5d17d':'#e8e8cf66';ctx.beginPath();ctx.arc(-5+i*5,18,1.25,0,Math.PI*2);ctx.fill()}
+  ctx.restore();
+ };
+ const originalMotion=updateAnimalMotion;
+ updateAnimalMotion=function(dt){
+  originalMotion(dt);
+  animalMotion.forEach((m,i)=>{
+   const animal=game.animals[i];if(!animal||animal.type!=='chicken')return;
+   const dx=m.x-(m.lastX??m.x),dy=m.y-(m.lastY??m.y);
+   m.walkSpeed=Math.hypot(dx,dy)/Math.max(dt,.001);
+   m.lastX=m.x;m.lastY=m.y;
+   m.bob=(m.bob||0)+dt*(m.walkSpeed>2?11:2.2);
+   m.peckWait=(m.peckWait??(1.5+i*.31))-dt;
+   if(m.peckWait<=0){m.peckUntil=visualTime+.34;m.peckWait=2.3+Math.random()*3.5}
+   m.flapUntil=m.flapUntil||0;
+   if(Math.random()<dt*.035)m.flapUntil=visualTime+.28;
+  });
+ };
+ function drawChicken(x,y,m,index){
+  const bob=Math.sin(m.bob||visualTime*2)*((m.walkSpeed||0)>2?1.8:.55);
+  const peck=Math.max(0,Math.min(1,((m.peckUntil||0)-visualTime)/.34));
+  const flap=Math.max(0,Math.min(1,((m.flapUntil||0)-visualTime)/.28));
+  ctx.save();ctx.translate(x,y+bob);ctx.scale(m.dir||1,1);
+  ctx.fillStyle='#182b1b55';ctx.beginPath();ctx.ellipse(0,9,13,3.5,0,0,Math.PI*2);ctx.fill();
+  // legs and toes
+  ctx.strokeStyle='#d18b43';ctx.lineWidth=1.8;ctx.lineCap='round';
+  for(const lx of [-4,4]){ctx.beginPath();ctx.moveTo(lx,3);ctx.lineTo(lx+(m.walkSpeed>2?Math.sin(m.bob)*2:0),9);ctx.lineTo(lx-3,10);ctx.moveTo(lx,9);ctx.lineTo(lx+3,10);ctx.stroke()}
+  // tail feathers
+  ctx.fillStyle='#f4e5c7';for(let k=0;k<3;k++){ctx.beginPath();ctx.ellipse(-10-k*2,-4-k*2,5,2.7,-.45,0,Math.PI*2);ctx.fill()}
+  // body
+  ctx.fillStyle='#fff0d2';ctx.beginPath();ctx.ellipse(0,-1,12,8.8,-.12,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#e5cfae';ctx.beginPath();ctx.ellipse(-2,2,7,4.5,-.2,0,Math.PI*2);ctx.fill();
+  // wing
+  ctx.save();ctx.translate(-2,-2);ctx.rotate(Math.sin(visualTime*24+index)*.12+flap*.55);ctx.fillStyle='#f7e6c8';ctx.beginPath();ctx.ellipse(0,0,7,4.6,-.3,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#d7c4a3';ctx.lineWidth=.8;ctx.beginPath();ctx.moveTo(-4,1);ctx.quadraticCurveTo(0,-2,4,-2);ctx.stroke();ctx.restore();
+  // neck and head
+  ctx.fillStyle='#fff0d2';ctx.beginPath();ctx.ellipse(7,-9,6.2,6.7,-.2,0,Math.PI*2);ctx.fill();
+  // comb
+  ctx.fillStyle='#c94f45';ctx.beginPath();ctx.arc(5,-15,2.7,0,Math.PI*2);ctx.arc(9,-16,2.5,0,Math.PI*2);ctx.arc(12,-14,2,0,Math.PI*2);ctx.fill();
+  // beak and wattle
+  ctx.fillStyle='#e9a13f';ctx.beginPath();ctx.moveTo(12,-9);ctx.lineTo(19,-7);ctx.lineTo(12,-5);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#c9574d';ctx.beginPath();ctx.ellipse(9,-2,2,3,0,0,Math.PI*2);ctx.fill();
+  // eye
+  ctx.fillStyle='#382c24';ctx.beginPath();ctx.arc(9,-11,1.35,0,Math.PI*2);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(9.4,-11.5,.45,0,Math.PI*2);ctx.fill();
+  if(peck){ctx.save();ctx.translate(0,0);ctx.rotate(peck*.3);ctx.restore()}
+  ctx.restore();
+ }
+ const originalPen=drawAnimalPen;
+ drawAnimalPen=function(){
+  // warm timber coop and enclosed run
+  rounded(839,337,151,119,12,'#5b432d');rounded(845,343,139,107,9,'#b98e58');
+  ctx.save();ctx.beginPath();ctx.roundRect(845,343,139,107,8);ctx.clip();
+  ctx.fillStyle='#d9b77b';ctx.fillRect(845,343,139,107);
+  ctx.fillStyle='#c49b62';for(let y=350;y<450;y+=17){ctx.fillRect(845,y,139,2)}
+  ctx.fillStyle='#e5c58b';ctx.fillRect(849,344,4,105);ctx.fillRect(978,344,4,105);
+  ctx.fillStyle='#8d6740';ctx.beginPath();ctx.ellipse(916,435,28,8,0,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle='#e7c68e';ctx.lineWidth=2;for(let i=0;i<8;i++){ctx.beginPath();ctx.moveTo(894+i*6,435);ctx.lineTo(900+i*6,431);ctx.stroke()}
+  ctx.restore();
+  ctx.strokeStyle='#6c4b2d';ctx.lineWidth=5;ctx.strokeRect(839,337,151,119);
+  ctx.strokeStyle='#e3c18a';ctx.lineWidth=2;for(let x=851;x<985;x+=22){ctx.beginPath();ctx.moveTo(x,337);ctx.lineTo(x,456);ctx.stroke()}
+  ctx.beginPath();ctx.moveTo(839,374);ctx.lineTo(990,374);ctx.moveTo(839,417);ctx.lineTo(990,417);ctx.stroke();
+  // little coop roof
+  ctx.fillStyle='#8b5839';ctx.beginPath();ctx.moveTo(850,347);ctx.lineTo(916,309);ctx.lineTo(982,347);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#b87b4b';ctx.beginPath();ctx.moveTo(858,345);ctx.lineTo(916,315);ctx.lineTo(974,345);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#fff1ce';ctx.font='bold 11px Tahoma';ctx.textAlign='center';ctx.fillText('بيت الدجاج',916,305);
+  const chickens=game.animals.map((a,i)=>({a,i})).filter(v=>v.a.type==='chicken').slice(0,5);
+  const others=game.animals.map((a,i)=>({a,i})).filter(v=>v.a.type!=='chicken').slice(0,3);
+  chickens.forEach((v,j)=>{const m=animalMotion[v.i]||{x:864+j*22,y:389+j%2*25,dir:1};drawChicken(m.x,m.y,m,v.i)});
+  others.forEach((v,j)=>{const m=animalMotion[v.i]||{x:864+j*35,y:404,dir:1};ctx.font='25px "Segoe UI Emoji",sans-serif';ctx.textAlign='center';ctx.fillText(ANIMAL_TYPES[v.a.type].icon,m.x,m.y)});
+  const eggs=game.animalGoods?.eggs||0;
+  if(eggs>0){ctx.fillStyle='#fff4d8';for(let i=0;i<Math.min(eggs,5);i++){ctx.beginPath();ctx.ellipse(895+i*9,433-(i%2)*2,3.2,4.5,-.12,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#d7c49e';ctx.lineWidth=.6;ctx.stroke()}}
+  if(!game.animals.length){ctx.font='24px "Segoe UI Emoji",sans-serif';ctx.fillText('🐔',916,405)}
+ };
+ const originalRender=renderFarmLife;
+ function refreshFarmDashboard(){
+  const root=document.querySelector('#farmInsights');if(!root)return;
+  const planted=game.plots.filter(p=>p.crop).length,ready=game.plots.filter(p=>p.crop&&isRipe(p)).length;
+  const chickens=game.animals.filter(a=>a.type==='chicken'),fed=chickens.filter(a=>a.fedToday).length;
+  root.querySelector('[data-insight="planted"]').textContent=planted;
+  root.querySelector('[data-insight="ready"]').textContent=ready;
+  root.querySelector('[data-insight="chickens"]').textContent=chickens.length;
+  root.querySelector('[data-insight="care"]').textContent=chickens.length?(fed+'/'+chickens.length+' أُطعمت اليوم'):'لا توجد دجاجات بعد';
+  const hint=root.querySelector('.farm-tip');
+  hint.textContent=ready?'🌟 لديك محاصيل ناضجة! اختر أداة الحصاد واجمعها.':chickens.length&&fed<chickens.length?'🐔 دجاجاتك تنتظر العلف؛ أطعمها لتحصل على البيض غداً.':'💧 اسقِ النباتات قبل إنهاء اليوم حتى تستمر في النمو.';
+ }
+ function decorateAnimalCards(){
+  const cards=document.querySelectorAll('#animalList .animal-card');
+  game.animals.forEach((animal,i)=>{
+   if(animal.type!=='chicken')return;
+   const card=cards[i];if(!card)return;
+   card.classList.add('chicken-card');
+   const info=card.querySelector('.animal-info');
+   if(info&&!info.querySelector('.chicken-bond')){const small=document.createElement('small');small.className='chicken-bond';small.textContent='الألفة '+(animal.bond||0)+'% · '+(animal.mood>=70?'سعيدة':animal.mood>=40?'هادئة':'تحتاج رعاية');info.appendChild(small)}
+   if(!card.querySelector('.pet-chicken')){const pet=document.createElement('button');pet.type='button';pet.className='pet-chicken';pet.textContent='🤍 ملاطفة';pet.dataset.petChicken=String(i);card.appendChild(pet)}
+  });
+ }
+ renderFarmLife=function(){originalRender();decorateAnimalCards();refreshFarmDashboard()};
+ const buyBase=buyAnimal;
+ buyAnimal=function(type){
+  const before=game.animals.length;buyBase(type);
+  if(game.animals.length>before){const a=game.animals[game.animals.length-1];if(a.type==='chicken'){a.name=chickenNames[(game.animals.length-1)%chickenNames.length];a.bond=0;a.mood=78;a.hunger=25}persistGame();renderFarmLife()}
+ };
+ const animalList=document.querySelector('#animalList');
+ animalList?.addEventListener('click',e=>{
+  const button=e.target.closest('[data-pet-chicken]');if(!button)return;
+  e.preventDefault();e.stopPropagation();const a=game.animals[Number(button.dataset.petChicken)];if(!a||a.type!=='chicken')return;
+  a.bond=clamp((a.bond||0)+8,0,100);a.mood=clamp((a.mood||70)+5,0,100);
+  const m=animalMotion[Number(button.dataset.petChicken)];if(m)m.flapUntil=visualTime+.6;
+  say('فرحت '+(a.name||'دجاجتك')+' بالملاطفة! الألفة '+a.bond+'%.');
+  persistGame();renderFarmLife();draw();
+ });
+ const nextDay=document.querySelector('#nextDay');
+ nextDay?.addEventListener('click',()=>{window.__tvDayBefore=game.day;window.__tvFedBefore=game.animals.map(a=>!!a.fedToday)},true);
+ nextDay?.addEventListener('click',()=>{
+  if(game.day===(window.__tvDayBefore||game.day))return;
+  game.animals.forEach((a,i)=>{if(a.type!=='chicken')return;if(window.__tvFedBefore?.[i]){a.mood=clamp((a.mood||70)+5,0,100);a.hunger=clamp((a.hunger||20)-25,0,100)}else{a.mood=clamp((a.mood||70)-12,0,100);a.hunger=clamp((a.hunger||20)+22,0,100)}});
+  persistGame();renderFarmLife();draw();
+ });
+ const dashboard=document.createElement('section');dashboard.id='farmInsights';dashboard.className='farm-insights';
+ dashboard.innerHTML='<article class="insight-card"><span>🌱</span><div><small>نباتات في الحقل</small><b data-insight="planted">0</b></div></article><article class="insight-card harvest-card"><span>🌾</span><div><small>جاهزة للحصاد</small><b data-insight="ready">0</b></div></article><article class="insight-card chicken-insight"><span>🐔</span><div><small>الدجاجات</small><b data-insight="chickens">0</b><em data-insight="care">لا توجد دجاجات بعد</em></div></article><p class="farm-tip">💧 اسقِ النباتات قبل إنهاء اليوم حتى تستمر في النمو.</p>';
+  document.querySelector('.crop-picker')?.insertAdjacentElement('afterend',dashboard);
+  // Keep all visible resource values fresh after every action.
+  const originalDraw=draw;
+  draw=function(){originalDraw();refreshFarmDashboard()};
+  document.querySelectorAll('[data-mode],[data-crop],#buySeeds,#sell,#buyFeed,#feedAnimals,#sellAnimalGoods').forEach(el=>el.addEventListener('click',()=>setTimeout(()=>{refreshFarmDashboard();renderFarmLife()},0)));
+  const style=document.createElement('style');style.id='terra-farm-polish';style.textContent='.farm-insights{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0 16px}.insight-card{display:flex;align-items:center;gap:11px;padding:11px 14px;border:1px solid #ffffff18;border-radius:13px;background:linear-gradient(135deg,#314a35,#223629);box-shadow:0 7px 18px #0002}.insight-card>span{display:grid;place-items:center;width:39px;height:39px;border-radius:12px;background:#ffffff10;font-size:23px}.insight-card small,.insight-card b,.insight-card em{display:block}.insight-card small{font-size:10px;color:#b6c7ad}.insight-card b{font:800 21px Manrope,Tahoma;color:#fff0cc}.insight-card em{font-size:9px;color:#d5dcae;font-style:normal}.farm-tip{grid-column:1/-1;margin:0;padding:10px 13px;border-radius:10px;background:#182a20;color:#d8e5c9;font-size:11px;border:1px solid #ffffff12}.chicken-card{position:relative;min-width:190px;padding-left:8px}.chicken-bond{color:#e9d39b!important}.pet-chicken{margin-right:auto;border:1px solid #e5d6aa44;border-radius:8px;background:#4b6040;color:#fff1d5;padding:6px 8px;font:600 10px Tahoma;cursor:pointer;white-space:nowrap}.pet-chicken:hover{background:#627b4d;transform:translateY(-1px)}.animal-card{transition:transform .2s,border-color .2s}.animal-card:hover{transform:translateY(-2px);border-color:#c3d69b66}.animal-buy,.crop-option,.tool,.action{transition:transform .16s,filter .16s,box-shadow .16s}.animal-buy:hover,.crop-option:hover,.tool:hover,.action:hover{filter:brightness(1.09);transform:translateY(-1px)}.farm-panel{background:radial-gradient(ellipse at 5% 0%,#3c573b 0,#2b4031 42%,#203127 100%)}.world-frame{border-color:#8a704d;box-shadow:0 12px 30px #0005,0 0 0 1px #f5dfaa22}.world-label{letter-spacing:.2px}.stat-card{transition:transform .2s,border-color .2s}.stat-card:hover{transform:translateY(-2px);border-color:#c2d89a44}.message{min-height:43px;display:flex;align-items:center}@media(max-width:650px){.farm-insights{grid-template-columns:1fr 1fr}.insight-card{padding:9px}.insight-card:nth-child(3){grid-column:1/-1}.farm-tip{font-size:10px}.pet-chicken{padding:5px}.chicken-card{min-width:100%}}';
+  document.head.appendChild(style);
+  refreshFarmDashboard();decorateAnimalCards();
+  console.info('Terra Verde farm-life visual upgrade 1.0.2 active');
+})();
