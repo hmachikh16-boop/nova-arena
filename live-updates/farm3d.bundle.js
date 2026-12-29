@@ -13516,6 +13516,26 @@
       });
     }
   }
+  var CanvasTexture = class extends Texture {
+    /**
+     * Constructs a new texture.
+     *
+     * @param {HTMLCanvasElement} [canvas] - The HTML canvas element.
+     * @param {number} [mapping=Texture.DEFAULT_MAPPING] - The texture mapping.
+     * @param {number} [wrapS=ClampToEdgeWrapping] - The wrapS value.
+     * @param {number} [wrapT=ClampToEdgeWrapping] - The wrapT value.
+     * @param {number} [magFilter=LinearFilter] - The mag filter value.
+     * @param {number} [minFilter=LinearMipmapLinearFilter] - The min filter value.
+     * @param {number} [format=RGBAFormat] - The texture format.
+     * @param {number} [type=UnsignedByteType] - The texture type.
+     * @param {number} [anisotropy=Texture.DEFAULT_ANISOTROPY] - The anisotropy value.
+     */
+    constructor(canvas, mapping, wrapS, wrapT, magFilter, minFilter, format, type, anisotropy) {
+      super(canvas, mapping, wrapS, wrapT, magFilter, minFilter, format, type, anisotropy);
+      this.isCanvasTexture = true;
+      this.needsUpdate = true;
+    }
+  };
   var DepthTexture = class extends Texture {
     /**
      * Constructs a new depth texture.
@@ -27952,9 +27972,48 @@ void main() {
   sun.shadow.camera.bottom = -23;
   sun.shadow.bias = -25e-5;
   scene.add(sun);
-  var grass = mat("#78985f");
+  function makeFarmTexture(base, tones, seed, style = "speckle") {
+    const canvas = document.createElement("canvas");
+    canvas.width = 256;
+    canvas.height = 256;
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = base;
+    ctx.fillRect(0, 0, 256, 256);
+    let state = seed >>> 0;
+    const rand = () => {
+      state = state * 1664525 + 1013904223 >>> 0;
+      return state / 4294967296;
+    };
+    for (let i = 0; i < 1800; i++) {
+      const tone = tones[Math.floor(rand() * tones.length)];
+      ctx.fillStyle = tone;
+      const x = rand() * 256, y = rand() * 256;
+      if (style === "soil") {
+        ctx.globalAlpha = 0.18 + rand() * 0.24;
+        ctx.fillRect(x, y, 2 + rand() * 8, 0.7 + rand() * 1.6);
+      } else {
+        ctx.globalAlpha = 0.12 + rand() * 0.22;
+        const size = 1 + rand() * 2.8;
+        ctx.fillRect(x, y, size, size);
+      }
+    }
+    ctx.globalAlpha = 1;
+    const texture = new CanvasTexture(canvas);
+    texture.colorSpace = SRGBColorSpace;
+    texture.wrapS = RepeatWrapping;
+    texture.wrapT = RepeatWrapping;
+    texture.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+    return texture;
+  }
+  var grassTexture = makeFarmTexture("#78985f", ["#9bb777", "#607f4d", "#b0bd7c", "#526f43"], 17);
+  var soilTexture = makeFarmTexture("#80583c", ["#a47750", "#5c3d2b", "#bd9164", "#6d4932"], 31, "soil");
+  var pathTexture = makeFarmTexture("#bca77e", ["#d5c49b", "#988667", "#e1d1aa", "#8d8064"], 53);
+  var grass = mat("#ffffff");
+  grass.map = grassTexture;
   var grassLight = mat("#91aa69");
-  var soil = mat("#80583c");
+  var soil = mat("#ffffff");
+  soil.map = soilTexture;
+  soil.map.repeat.set(1.2, 1.2);
   var soilDark = mat("#533a2d");
   var wood = mat("#93633e");
   var woodLight = mat("#bd8b54");
@@ -27963,6 +28022,9 @@ void main() {
   var stone = mat("#8b9180");
   var water = mat("#6da9b4", 0.28);
   var weedMat = mat("#8d9e4d");
+  var pathMaterial = mat("#ffffff");
+  pathMaterial.map = pathTexture;
+  pathMaterial.map.repeat.set(3, 1);
   var ground = new Mesh(new BoxGeometry(30, 0.65, 25), grass);
   ground.position.y = -0.36;
   ground.receiveShadow = true;
@@ -27993,12 +28055,17 @@ void main() {
     const g = new Group();
     g.position.set(x, 0, z);
     scene.add(g);
-    box(g, 0.3 * size, 1.35 * size, 0.3 * size, mat("#765036"), 0, 0.67 * size, 0);
+    const bark = mat("#765036");
+    box(g, 0.3 * size, 1.35 * size, 0.3 * size, bark, 0, 0.67 * size, 0);
     for (let i = 0; i < 3; i++) {
       const crown = new Mesh(new IcosahedronGeometry(0.86 * size - i * 0.09, 1), i % 2 ? leaf : leafLight);
       crown.position.set((i - 1) * 0.23 * size, 1.45 * size + i * 0.43 * size, 0);
       crown.castShadow = true;
       g.add(crown);
+    }
+    for (let i = 0; i < 3; i++) {
+      const undergrowth = sphere(g, 0.34 * size, i % 2 ? leaf : leafLight, Math.cos(i * 2.1) * 0.48 * size, 0.18 * size, Math.sin(i * 2.1) * 0.42 * size, 1.25, 0.48, 1.05);
+      undergrowth.castShadow = true;
     }
   }
   function addBarn(x, z) {
@@ -28030,10 +28097,29 @@ void main() {
   addBarn(-9, -6.3);
   addCoop(8, -6.2);
   for (const [x, z, s] of [[-12, 6, 1.2], [-11, 2, 0.9], [11, 5, 1.1], [12, -1, 0.8], [-8, 8, 0.7], [8, 8, 0.8], [-13, -4, 0.8], [13, -6, 0.7]]) addTree(x, z, s);
-  var pathMesh = new Mesh(new BoxGeometry(23, 0.04, 2.2), mat("#bca77e"));
-  pathMesh.position.set(0, 0.02, -3.9);
+  var pathMesh = new Mesh(new BoxGeometry(23, 0.055, 2.2), pathMaterial);
+  pathMesh.position.set(0, 0.015, -3.9);
   pathMesh.receiveShadow = true;
   scene.add(pathMesh);
+  var pathPavers = new InstancedMesh(new BoxGeometry(0.62, 0.075, 0.42), stone, 25);
+  var paverDummy = new Object3D();
+  for (let i = 0; i < 25; i++) {
+    const x = -10.8 + i * 0.9, z = -3.9 + Math.sin(i * 0.72) * 0.23;
+    paverDummy.position.set(x, 0.075, z);
+    paverDummy.rotation.y = (i % 3 - 1) * 0.09;
+    paverDummy.scale.set(0.82 + i % 4 * 0.08, 1, 0.82 + i % 3 * 0.09);
+    paverDummy.updateMatrix();
+    pathPavers.setMatrixAt(i, paverDummy.matrix);
+  }
+  pathPavers.instanceMatrix.needsUpdate = true;
+  scene.add(pathPavers);
+  var pathEdgeMat = mat("#8e8061");
+  for (const side of [-1, 1]) {
+    const edge = new Mesh(new BoxGeometry(22.8, 0.045, 0.11), pathEdgeMat);
+    edge.position.set(0, 0.025, -3.9 + side * 1.12);
+    edge.receiveShadow = true;
+    scene.add(edge);
+  }
   var pond = new Mesh(new CylinderGeometry(2.3, 2.6, 0.18, 32), water);
   pond.scale.z = 0.75;
   pond.position.set(10, 0.04, 1.7);
@@ -28090,6 +28176,26 @@ void main() {
     const center = sphere(meadow, 0.055, i % 3 === 0 ? mat("#d98c82") : mat("#e8c96e"), x, 0.24, z, 1, 1, 1);
     flowerCenters.push(center);
   }
+  var pebbleMesh = new InstancedMesh(new DodecahedronGeometry(0.13, 0), stone, 76);
+  var pebbleDummy = new Object3D();
+  var pebbleCount = 0;
+  for (let i = 0; i < 240 && pebbleCount < 76; i++) {
+    const x = -14 + i * 37 % 281 / 10, z = -11 + i * 61 % 221 / 10;
+    if (Math.abs(x) < 7.9 && Math.abs(z) < 6.8) continue;
+    if (Math.abs(z + 3.9) < 1.45 && Math.abs(x) < 11.7) continue;
+    if (Math.hypot(x - 10, z - 1.7) < 3.1) continue;
+    if (Math.abs(x + 9) < 2.6 && Math.abs(z + 6.3) < 2.2) continue;
+    if (Math.abs(x - 8) < 2 && Math.abs(z + 6.2) < 1.8) continue;
+    pebbleDummy.position.set(x, 0.035, z);
+    pebbleDummy.rotation.set(i * 0.17, i * 0.63, i * 0.29);
+    const scale = 0.55 + i % 5 * 0.16;
+    pebbleDummy.scale.set(scale, 0.45 + scale * 0.25, scale);
+    pebbleDummy.updateMatrix();
+    pebbleMesh.setMatrixAt(pebbleCount++, pebbleDummy.matrix);
+  }
+  pebbleMesh.count = pebbleCount;
+  pebbleMesh.instanceMatrix.needsUpdate = true;
+  scene.add(pebbleMesh);
   var pondRipples = [];
   for (let i = 0; i < 3; i++) {
     const ring = new Mesh(new TorusGeometry(0.34 + i * 0.28, 0.018, 5, 32), new MeshBasicMaterial({ color: "#d1edf0", transparent: true, opacity: 0.36, depthWrite: false }));
@@ -28113,6 +28219,13 @@ void main() {
   var motes = new Points(moteGeometry, new PointsMaterial({ color: "#fff0c4", size: 0.075, transparent: true, opacity: 0.48, depthWrite: false, sizeAttenuation: true }));
   scene.add(motes);
   function buildBeds() {
+    const fieldSoil = mat("#ffffff");
+    fieldSoil.map = soilTexture;
+    fieldSoil.map.repeat.set(4, 3);
+    const fieldBase = new Mesh(new BoxGeometry(15.05, 0.04, 13.05), fieldSoil);
+    fieldBase.position.set(0, -0.015, 0);
+    fieldBase.receiveShadow = true;
+    grid.add(fieldBase);
     for (let i = 0; i < 80; i++) {
       const col = i % 10, row = Math.floor(i / 10), x = (col - 4.5) * 1.45, z = (row - 4.5) * 1.28;
       const group = new Group();
