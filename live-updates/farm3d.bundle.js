@@ -30631,6 +30631,73 @@ void main() {
       box(yard, 0.42, 0.07, 0.42, yardTrim, lx, 1.62, 2.55);
     }
   }
+  function addFarmer() {
+    const farmer = new Group();
+    farmer.position.set(-12.75, 0, 6.25);
+    farmer.rotation.y = -0.18;
+    scene.add(farmer);
+    const shirt = mat("#789b9a"), overalls = mat("#426779"), denimLight = mat("#7596a0"), skin = mat("#d9a477"), skinShade = mat("#b97955"), boots = mat("#594333"), hair = mat("#59402e"), hat = mat("#c49a52"), hatBand = mat("#805638"), dark = mat("#342d28"), eye = mat("#29231f"), scarf = mat("#a94f3f");
+    const makePart = (parent, geometry, material, x, y, z) => {
+      const mesh = new Mesh(geometry, material);
+      mesh.position.set(x, y, z);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      parent.add(mesh);
+      return mesh;
+    };
+    const root = new Group();
+    farmer.add(root);
+    for (const side of [-1, 1]) {
+      makePart(root, new BoxGeometry(0.28, 0.2, 0.42), boots, side * 0.19, 0.12, 0.055);
+      const leg = makePart(root, new CylinderGeometry(0.105, 0.13, 0.48, 8), overalls, side * 0.19, 0.43, 0);
+      leg.rotation.z = side * -0.035;
+      makePart(root, new BoxGeometry(0.12, 0.055, 0.13), denimLight, side * 0.19, 0.63, 0.09);
+    }
+    makePart(root, new CylinderGeometry(0.27, 0.34, 0.58, 10), shirt, 0, 0.91, 0);
+    makePart(root, new BoxGeometry(0.48, 0.36, 0.12), overalls, 0, 0.91, 0.205);
+    makePart(root, new BoxGeometry(0.34, 0.31, 0.1), overalls, 0, 1.13, 0.205);
+    for (const side of [-1, 1]) {
+      const strap = makePart(root, new BoxGeometry(0.085, 0.42, 0.075), denimLight, side * 0.145, 1.16, 0.255);
+      strap.rotation.z = side * -0.12;
+      makePart(root, new SphereGeometry(0.035, 8, 6), hatBand, side * 0.145, 1.31, 0.3);
+    }
+    makePart(root, new CylinderGeometry(0.09, 0.1, 0.16, 8), skin, 0, 1.27, 0);
+    const head = new Group();
+    head.position.set(0, 1.55, 0.015);
+    root.add(head);
+    makePart(head, new SphereGeometry(0.245, 12, 10), skin, 0, 0, 0);
+    makePart(head, new SphereGeometry(0.19, 10, 8), hair, 0, 0.105, -0.055);
+    makePart(head, new SphereGeometry(0.085, 8, 6), hair, -0.19, -0.015, -0.015);
+    makePart(head, new SphereGeometry(0.085, 8, 6), hair, 0.19, -0.015, -0.015);
+    for (const side of [-1, 1]) {
+      makePart(head, new SphereGeometry(0.027, 7, 6), eye, side * 0.085, 0.015, 0.22);
+      makePart(head, new SphereGeometry(0.045, 8, 6), skinShade, side * 0.25, -0.025, 0);
+    }
+    makePart(head, new SphereGeometry(0.045, 8, 6), skin, 0, -0.065, 0.235);
+    const smile = makePart(head, new TorusGeometry(0.065, 0.012, 5, 12, Math.PI), skinShade, 0, -0.105, 0.211);
+    smile.rotation.z = Math.PI;
+    makePart(head, new CylinderGeometry(0.34, 0.34, 0.065, 12), hat, 0, 0.205, 0);
+    makePart(head, new CylinderGeometry(0.205, 0.24, 0.27, 10), hat, 0, 0.36, -0.015);
+    makePart(head, new CylinderGeometry(0.21, 0.21, 0.045, 10), hatBand, 0, 0.275, -0.015);
+    makePart(root, new ConeGeometry(0.16, 0.2, 4), scarf, 0, 1.25, 0.17);
+    const arms = [];
+    for (const side of [-1, 1]) {
+      const pivot = new Group();
+      pivot.position.set(side * 0.31, 1.13, 0);
+      root.add(pivot);
+      const sleeve = makePart(pivot, new CylinderGeometry(0.105, 0.12, 0.37, 8), shirt, side * 0.035, -0.2, 0);
+      sleeve.rotation.z = side * -0.16;
+      makePart(pivot, new SphereGeometry(0.105, 8, 7), skin, side * 0.065, -0.42, 0.015);
+      arms.push({ pivot, side });
+    }
+    makePart(root, new BoxGeometry(0.19, 0.2, 0.1), boots, -0.24, 0.78, 0.2);
+    makePart(root, new BoxGeometry(0.21, 0.045, 0.12), hatBand, -0.24, 0.89, 0.22);
+    const shadow = new Mesh(new CircleGeometry(0.43, 16), new MeshBasicMaterial({ color: "#33402c", transparent: true, opacity: 0.2, depthWrite: false }));
+    shadow.rotation.x = -Math.PI / 2;
+    shadow.position.y = 0.018;
+    farmer.add(shadow);
+    return { group: farmer, root, head, arms };
+  }
   function addFarmhouse(x, z) {
     const g = new Group();
     g.position.set(x, 0, z);
@@ -30705,6 +30772,7 @@ void main() {
   addCoop(8, -6.2);
   addFarmhouse(-16, 2.8);
   addFarmhouseYard();
+  var farmerActor = addFarmer();
   addGardenPatch(-11.15, -5.15, 1.2);
   addGardenPatch(-6.55, -6.65, 2.4);
   addGardenPatch(6.35, -5.55, 3.1);
@@ -31505,6 +31573,12 @@ void main() {
   function animate() {
     requestAnimationFrame(animate);
     const t = clock.getElapsedTime();
+    farmerActor.root.position.y = 0.018 + Math.sin(t * 1.8) * 0.012;
+    farmerActor.head.rotation.z = Math.sin(t * 0.8) * 0.025;
+    farmerActor.arms.forEach((a) => {
+      a.pivot.rotation.x = Math.sin(t * 1.15 + a.side) * 0.035;
+      a.pivot.rotation.z = a.side * (0.045 + Math.sin(t * 0.9 + a.side) * 0.018);
+    });
     bladeMesh.rotation.z = Math.sin(t * 0.55) * 0.018;
     flowerMesh.rotation.y = Math.sin(t * 0.22) * 0.025;
     butterflies.forEach((b, i) => {
