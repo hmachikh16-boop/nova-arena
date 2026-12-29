@@ -31518,6 +31518,9 @@ void main() {
     const cowSpots = mat("#51463c"), cowWhite = mat("#eee8d8"), cowCream = mat("#d7c7a5"), muzzle = mat("#c98979"), horn = mat("#d8c59c"), hoof = mat("#51443a"), pink = mat("#b97870");
     const makeCow = (x, z, scale, turn, index) => {
       const cow = new Group();
+      const coatMaterial = [cowWhite, cowCream, mat("#eadcc5"), mat("#f2eee3")][index % 4];
+      const spotMaterial = [cowSpots, mat("#8b5a38"), mat("#4c4037"), mat("#a58a70")][index % 4];
+      const muzzleMaterial = [muzzle, mat("#b97970"), mat("#c58d80"), mat("#d09a8d")][index % 4];
       cow.position.set(x, 0, z);
       cow.rotation.y = turn;
       cow.scale.setScalar(scale);
@@ -31530,27 +31533,27 @@ void main() {
         parent.add(m);
         return m;
       };
-      const body = part(new SphereGeometry(0.78, 16, 12), cowWhite, 0, 1.08, 0);
+      const body = part(new SphereGeometry(0.78, 16, 12), coatMaterial, 0, 1.08, 0);
       body.scale.set(1.28, 0.78, 0.82);
-      const shoulder = part(new SphereGeometry(0.48, 12, 10), cowWhite, 0, 1.18, 0.48);
+      const shoulder = part(new SphereGeometry(0.48, 12, 10), coatMaterial, 0, 1.18, 0.48);
       shoulder.scale.set(0.92, 0.88, 0.82);
-      const rump = part(new SphereGeometry(0.48, 12, 10), cowWhite, 0, 1.18, -0.48);
+      const rump = part(new SphereGeometry(0.48, 12, 10), coatMaterial, 0, 1.18, -0.48);
       rump.scale.set(0.95, 0.86, 0.9);
       for (const [px2, pz2, sz] of [[-0.56, 0.35, [0.18, 0.72, 0.82]], [0.34, 0.34, [0.22, 0.62, 0.7]], [-0.28, -0.34, [0.2, 0.65, 0.78]], [0.56, -0.22, [0.16, 0.58, 0.7]]]) {
-        const patch = part(new SphereGeometry(0.3, 10, 8), cowSpots, px2, 1.34, pz2);
+        const patch = part(new SphereGeometry(0.3, 10, 8), spotMaterial, px2, 1.34, pz2);
         patch.scale.set(...sz);
       }
-      const neck = part(new SphereGeometry(0.38, 12, 10), cowWhite, 0, 1.35, 0.62);
+      const neck = part(new SphereGeometry(0.38, 12, 10), coatMaterial, 0, 1.35, 0.62);
       neck.scale.set(0.78, 1.08, 0.78);
       const headPivot = new Group();
       headPivot.position.set(0, 1.52, 0.82);
       cow.add(headPivot);
-      const skull = part(new SphereGeometry(0.38, 14, 11), cowWhite, 0, 0.02, 0.12, headPivot);
+      const skull = part(new SphereGeometry(0.38, 14, 11), coatMaterial, 0, 0.02, 0.12, headPivot);
       skull.scale.set(0.78, 0.9, 0.92);
-      const muzzleMesh = part(new SphereGeometry(0.25, 12, 9), muzzle, 0, -0.17, 0.43, headPivot);
+      const muzzleMesh = part(new SphereGeometry(0.25, 12, 9), muzzleMaterial, 0, -0.17, 0.43, headPivot);
       muzzleMesh.scale.set(1.08, 0.7, 0.72);
       for (const side of [-1, 1]) {
-        const ear = part(new SphereGeometry(0.19, 9, 7), cowWhite, side * 0.32, 0.12, 0.02, headPivot);
+        const ear = part(new SphereGeometry(0.19, 9, 7), coatMaterial, side * 0.32, 0.12, 0.02, headPivot);
         ear.scale.set(1.5, 0.42, 0.7);
         ear.rotation.z = side * 0.22;
         const hornMesh = part(new ConeGeometry(0.075, 0.28, 7), horn, side * 0.22, 0.43, 0.05, headPivot);
@@ -31564,25 +31567,25 @@ void main() {
         const hip = new Group();
         hip.position.set(lx, 0.82, lz);
         cow.add(hip);
-        const upper = part(new CylinderGeometry(0.105, 0.09, 0.42, 8), cowWhite, 0, -0.2, 0, hip);
+        const upper = part(new CylinderGeometry(0.105, 0.09, 0.42, 8), coatMaterial, 0, -0.2, 0, hip);
         const knee = new Group();
         knee.position.set(0, -0.39, 0);
         hip.add(knee);
-        part(new CylinderGeometry(0.075, 0.07, 0.34, 8), cowWhite, 0, -0.16, 0, knee);
+        part(new CylinderGeometry(0.075, 0.07, 0.34, 8), coatMaterial, 0, -0.16, 0, knee);
         const hoofMesh = part(new CylinderGeometry(0.105, 0.12, 0.15, 8), hoof, 0, -0.38, 0.015, knee);
         legs.push({ hip, knee, front: lz > 0, side: lx });
       }
-      const udder = part(new SphereGeometry(0.2, 10, 8), muzzle, 0, 0.77, 0.02);
+      const udder = part(new SphereGeometry(0.2, 10, 8), muzzleMaterial, 0, 0.77, 0.02);
       udder.scale.set(1, 0.7, 1.2);
       for (const [ux, uz] of [[-0.1, 0.1], [0.1, 0.1], [-0.1, -0.1], [0.1, -0.1]]) part(new CylinderGeometry(0.025, 0.022, 0.12, 6), pink, ux, 0.63, uz);
       const tailPivot = new Group();
       tailPivot.position.set(0, 1.28, -0.92);
       cow.add(tailPivot);
-      const tailStem = part(new CylinderGeometry(0.035, 0.05, 0.62, 7), cowSpots, 0, -0.3, -0.06, tailPivot);
+      const tailStem = part(new CylinderGeometry(0.035, 0.05, 0.62, 7), spotMaterial, 0, -0.3, -0.06, tailPivot);
       tailStem.rotation.x = -0.24;
-      const tailTuft = part(new SphereGeometry(0.105, 8, 7), cowSpots, 0, -0.62, -0.11, tailPivot);
+      const tailTuft = part(new SphereGeometry(0.105, 8, 7), spotMaterial, 0, -0.62, -0.11, tailPivot);
       tailTuft.scale.set(0.72, 1.45, 0.72);
-      return { group: cow, head: headPivot, tail: tailPivot, legs, phase: index * 2.17, homeX: x, homeZ: z, roamX: 1.15 + index % 2 * 0.35, roamZ: 1.35, speed: 0.22 + index % 3 * 0.035, turn };
+      return { group: cow, head: headPivot, tail: tailPivot, legs, phase: index * 2.17, homeX: x, homeZ: z, targetX: x, targetZ: z, state: index % 3 === 0 ? "graze" : "walk", stateTimer: 2.5 + index * 0.8, roamX: 1.15 + index % 2 * 0.35, roamZ: 1.35, speed: 0.52 + index % 3 * 0.07, turn };
     };
     const cows = [makeCow(58.8, 5.5, 0.9, 0.3, 0), makeCow(64.2, 7.4, 1.02, -0.35, 1), makeCow(70.1, 5.6, 0.88, 0.65, 2), makeCow(60.5, 12.2, 0.92, -0.2, 3)];
     cattleActors = cows;
@@ -33222,22 +33225,65 @@ void main() {
     scene.background.set(isRain ? "#9eafb0" : seasonalSky[game.seasonIndex]);
     scene.fog.color.copy(scene.background);
     cattleActors.forEach((cow, i) => {
-      const phase = t * cow.speed + cow.phase;
-      const grazing = Math.sin(t * 0.19 + cow.phase * 1.7) > 0.62;
-      const stride = grazing ? 0 : Math.sin(phase * 1.35);
-      const dx = Math.cos(phase) * cow.roamX * cow.speed * 0.55;
-      const dz = -Math.sin(phase * 0.72) * 0.72 * cow.roamZ * cow.speed * 0.55;
-      cow.group.position.set(cow.homeX + Math.sin(phase) * cow.roamX, 0.015 + Math.abs(stride) * 0.018, cow.homeZ + Math.cos(phase * 0.72) * cow.roamZ);
-      if (Math.hypot(dx, dz) > 0.012) cow.group.rotation.y = Math.atan2(dx, dz);
-      cow.head.rotation.x = grazing ? 0.48 + Math.sin(t * 1.8 + cow.phase) * 0.035 : Math.sin(t * 0.8 + cow.phase) * 0.045;
-      cow.head.rotation.z = Math.sin(t * 0.65 + cow.phase) * 0.035;
-      cow.tail.rotation.x = -0.12 + Math.sin(t * 2.1 + cow.phase) * 0.34;
-      cow.tail.rotation.z = Math.sin(t * 1.55 + cow.phase) * 0.16;
+      cow.stateTimer -= delta;
+      if (cow.stateTimer <= 0) {
+        const choice = (Math.sin(t * 0.17 + cow.phase * 2.7) + 1) * 0.5;
+        if (choice < 0.42) {
+          cow.state = "graze";
+          cow.stateTimer = 3.5 + i * 7 % 5 * 0.7;
+        } else if (choice < 0.58) {
+          cow.state = "rest";
+          cow.stateTimer = 2.8 + i * 3 % 4 * 0.8;
+        } else if (choice < 0.72) {
+          cow.state = "drink";
+          cow.stateTimer = 4.2;
+          cow.targetX = 70.4 + i % 2 * 1.7;
+          cow.targetZ = 6.8 + i % 3 * 0.65;
+        } else {
+          cow.state = "walk";
+          cow.stateTimer = 4.5 + i * 5 % 5 * 0.8;
+          cow.targetX = 56.5 + (Math.sin(t * 0.23 + cow.phase * 3) + 1) * 9.1;
+          cow.targetZ = -9.8 + (Math.cos(t * 0.19 + cow.phase * 2.2) + 1) * 11.4;
+        }
+      }
+      const walking = cow.state === "walk" || cow.state === "drink";
+      let stride = 0;
+      if (walking) {
+        const dx = cow.targetX - cow.group.position.x, dz = cow.targetZ - cow.group.position.z;
+        const distance = Math.hypot(dx, dz);
+        if (distance > 0.16) {
+          const step = Math.min(distance, cow.speed * delta);
+          cow.group.position.x += dx / distance * step;
+          cow.group.position.z += dz / distance * step;
+          cow.group.rotation.y = Math.atan2(dx, dz);
+          stride = Math.sin(t * cow.speed * 5 + cow.phase);
+        } else if (cow.state === "walk") {
+          cow.state = "graze";
+          cow.stateTimer = 3.2;
+        }
+      }
+      const grazing = cow.state === "graze";
+      const drinking = cow.state === "drink";
+      const resting = cow.state === "rest";
+      cow.group.position.y = resting ? -0.045 : 0.012 + Math.abs(stride) * 0.018;
+      cow.group.rotation.z = walking ? Math.sin(t * 3 + cow.phase) * 0.012 : 0;
+      const headTarget = grazing ? 0.48 : drinking ? 0.72 : resting ? 0.2 : Math.sin(t * 0.8 + cow.phase) * 0.035;
+      cow.head.rotation.x = headTarget + Math.sin(t * 1.65 + cow.phase) * 0.025;
+      cow.head.rotation.z = Math.sin(t * 0.72 + cow.phase) * 0.04;
+      cow.tail.rotation.x = -0.12 + Math.sin(t * 2.1 + cow.phase) * 0.38;
+      cow.tail.rotation.z = Math.sin(t * 1.55 + cow.phase) * 0.18;
       cow.legs.forEach((leg, j) => {
         const offset = j === 0 || j === 3 ? 0 : Math.PI;
-        const swing = grazing ? Math.sin(t * 0.7 + cow.phase + j) * 0.025 : Math.sin(phase * 2.2 + offset) * 0.34;
-        leg.hip.rotation.x = swing;
-        leg.knee.rotation.x = grazing ? 0.025 : Math.max(0, -Math.sin(phase * 2.2 + offset)) * 0.42;
+        if (resting) {
+          leg.hip.rotation.x = 0.58 + (leg.front ? -0.12 : 0.12);
+          leg.knee.rotation.x = 0.92;
+        } else if (walking) {
+          leg.hip.rotation.x = Math.sin(t * cow.speed * 5 + cow.phase + offset) * 0.3;
+          leg.knee.rotation.x = Math.max(0, -Math.sin(t * cow.speed * 5 + cow.phase + offset)) * 0.32;
+        } else {
+          leg.hip.rotation.x = Math.sin(t * 0.8 + cow.phase + j) * 0.025;
+          leg.knee.rotation.x = 0.015;
+        }
       });
     });
     actors.forEach((a, i) => {
