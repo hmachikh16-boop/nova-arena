@@ -196,6 +196,33 @@ function addBarn(x,z){
   sphere(g,.105,lampMat,side*1.5,1.18,1.72,.85,1.15,.85);
   const hood=box(g,.28,.07,.23,wood,side*1.5,1.34,1.68);hood.rotation.z=.08;
  }
+ /* Roof detailing: raised ridge, repeated tile courses and exposed rafter tails. */
+ const ridgeCap=mat('#613b32'),tileHighlight=mat('#b56c50');
+ box(g,.18,.18,3.05,ridgeCap,0,4.02,0);
+ for(let side of [-1,1]){
+  for(let row=0;row<4;row++){
+   for(let col=0;col<7;col++){
+    const tile=box(g,.48,.045,.36,tileHighlight,col*.52-1.56,3.72-row*.31,side*(.18+row*.42));
+    tile.rotation.x=side*.48;
+   }
+  }
+  for(let r=0;r<5;r++)box(g,.11,.18,.14,woodLight,-1.62+r*.81,.22,side*1.48);
+ }
+ /* Gable hay-loft doors and a small round vent make the upper facade readable. */
+ box(g,.86,.62,.08,darkWood,0,2.76,1.48);
+ box(g,.7,.46,.045,woodLight,0,2.76,1.54);
+ for(const side of [-1,1]){
+  box(g,.055,.5,.04,wood,side*.34,2.76,1.58);
+  const brace=box(g,.045,.48,.04,woodLight,side*.17,2.76,1.61);brace.rotation.z=side*.72;
+ }
+ const ventRing=new THREE.Mesh(new THREE.TorusGeometry(.19,.045,5,12),woodLight);
+ ventRing.position.set(0,2.88,1.62);g.add(ventRing);
+ /* Stone corner piers, foundation joints and a sturdy door threshold. */
+ for(const side of [-1,1]){
+  for(let row=0;row<4;row++)box(g,.2,.26,.12,stone,side*1.88,.28+row*.52,1.43);
+  box(g,.12,.12,.22,woodLight,side*1.82,.12,1.62);
+ }
+ box(g,1.3,.12,.22,stone,0,.08,1.62);
  /* Small hay loft awning on the barn side. */
  box(g,1.1,.12,.72,woodLight,1.93,1.9,-.15);
 }
@@ -222,6 +249,30 @@ function addCoop(x,z){
   box(g,.06,.2,.05,woodLight,nx-.2,.55,1.4);
   box(g,.06,.2,.05,woodLight,nx+.2,.55,1.4);
  }
+ /* Chicken-house roof shingles and contrasting ridge caps. */
+ const coopTile=mat('#b96c4e'),coopRidge=mat('#704338');
+ for(const side of [-1,1]){
+  for(let row=0;row<3;row++){
+   for(let col=0;col<5;col++){
+    const tile=box(g,.42,.04,.3,coopTile,col*.43-.86,2.42-row*.2,side*(.12+row*.27));
+    tile.rotation.x=side*.48;
+   }
+  }
+ }
+ box(g,.16,.14,2.35,coopRidge,0,2.55,0);
+ /* Raised timber doorway, small name plaque and weather-protected vent. */
+ box(g,.92,.12,.12,wood,0,1.05,1.09);
+ box(g,.72,.3,.055,woodLight,0,1.34,1.1);
+ box(g,.08,.08,.045,mat('#d6b45d'),.27,.48,1.16);
+ box(g,.7,.22,.07,wood,0,1.86,1.08);
+ box(g,.52,.1,.04,woodLight,0,1.86,1.13);
+ for(let i=0;i<3;i++)box(g,.055,.28,.045,woodLight,-.17+i*.17,1.86,1.16);
+ /* Stone corner feet and a clear, reinforced ramp landing. */
+ for(const side of [-1,1]){
+  box(g,.2,.3,.18,stone,side*1.17,.18,.98);
+  box(g,.16,.16,.16,woodLight,side*1.13,1.72,.98);
+ }
+ box(g,.96,.09,.82,stone,0,.055,1.62);
  /* Side ventilation slats and a small entrance ramp. */
  for(let i=0;i<4;i++)box(g,.48,.045,.06,woodLight,-1.24,.95+i*.15,-.15);
  const ramp=box(g,.78,.09,.72,woodLight,0,.12,1.52);ramp.rotation.x=-.18;
@@ -529,6 +580,48 @@ function addFarmhouse(x,z){
  /* Stone chimney, cap and tiny attic round window. */
  box(g,.52,1.5,.52,mat('#92705a'),1.3,3.45,-.72);box(g,.68,.13,.68,stone,1.3,4.22,-.72);
  sphere(g,.24,mat('#a7b9a0'),0,3.18,1.72,1,1,.25);
+ /* Architectural polish: stone corner quoins, layered shutters, porch rails and warm entry lighting. */
+ const cornerStone=mat('#a49b82'),iron=mat('#514b40'),glassGlow=new THREE.MeshStandardMaterial({color:'#d9d9ae',emissive:'#8c8b54',emissiveIntensity:.22,roughness:.28});
+ for(const side of [-1,1])for(const front of [-1,1]){
+  for(let level=0;level<4;level++){
+   const block=box(g,.22,.24,.2,cornerStone,side*1.91,.32+level*.57,front*1.58);
+   block.rotation.y=(level%2)*.12;
+  }
+ }
+ for(const side of [-1,1]){
+  /* Deep timber shutters with visible hinge straps and sill brackets. */
+  for(const wing of [-1,1]){
+   box(g,.16,.76,.075,trim,side*1.22+wing*.43,1.62,1.79);
+   for(let slat=0;slat<4;slat++)box(g,.14,.045,.09,woodLight,side*1.22+wing*.43,1.36+slat*.17,1.84);
+   box(g,.045,.13,.035,iron,side*1.22+wing*.43-wing*.055,1.35,1.9);
+  }
+  box(g,1.02,.1,.42,trim,side*1.22,1.04,1.96);
+  /* Window flower boxes gain individual blooms and trailing leaves. */
+  for(let j=0;j<5;j++){
+   const flowerColor=['#e9b6a2','#f0dca5','#d9c5e8'][j%3];
+   sphere(g,.065,mat(flowerColor),side*1.22-.38+j*.19,1.34+(j%2)*.035,2.02,.9,.8,.9);
+  }
+ }
+ /* Porch balustrade, step edging and a timber door transom. */
+ for(const side of [-1,1]){
+  box(g,.08,.58,.08,woodLight,side*1.08,.42,2.82);
+  box(g,.08,.58,.08,woodLight,side*.36,.42,2.82);
+  box(g,.82,.075,.09,trim,side*.72,.68,2.82);
+  for(let post=0;post<3;post++)box(g,.045,.42,.045,woodLight,side*(.43+post*.28),.43,2.82);
+ }
+ box(g,.78,.12,.055,woodLight,0,1.92,1.79);
+ for(const side of [-1,1]){
+  const lantern=new THREE.Group();lantern.position.set(side*1.02,2.12,2.12);g.add(lantern);
+  box(lantern,.055,.2,.055,iron,0,.18,0);
+  box(lantern,.24,.055,.2,trim,0,.29,0);
+  const glow=new THREE.Mesh(new THREE.BoxGeometry(.13,.18,.13),glassGlow);glow.position.y=.15;lantern.add(glow);
+  box(lantern,.2,.045,.18,trim,0,.045,0);
+ }
+ /* Chimney receives a cap, masonry seams and a small rain hood. */
+ for(let row=0;row<4;row++){
+  box(g,.54,.035,.018,cornerStone,1.3,3.02+row*.27,-.445);
+ }
+ box(g,.72,.1,.72,trim,1.3,4.3,-.72);
  /* Garden path and a small picket fence to frame the home. */
  const walk=new THREE.InstancedMesh(new THREE.BoxGeometry(.62,.07,.42),stone,8),dummy=new THREE.Object3D();
  for(let i=0;i<8;i++){dummy.position.set(-.15-i*.13,.045,2.85+i*.62);dummy.rotation.y=(i%2?-.08:.06);dummy.scale.set(1,1,1);dummy.updateMatrix();walk.setMatrixAt(i,dummy.matrix)}
