@@ -28058,15 +28058,77 @@ void main() {
     const bark = mat("#765036");
     box(g, 0.3 * size, 1.35 * size, 0.3 * size, bark, 0, 0.67 * size, 0);
     for (let i = 0; i < 3; i++) {
-      const crown = new Mesh(new IcosahedronGeometry(0.86 * size - i * 0.09, 1), i % 2 ? leaf : leafLight);
-      crown.position.set((i - 1) * 0.23 * size, 1.45 * size + i * 0.43 * size, 0);
+      const branch = box(g, 0.13 * size, 0.72 * size, 0.13 * size, bark, (i - 1) * 0.23 * size, 1.12 * size, 0.02 * size);
+      branch.rotation.z = (i - 1) * -0.38;
+    }
+    const crownShapes = [
+      { x: -0.32, y: 1.55, z: 0, s: 0.82 },
+      { x: 0.28, y: 1.72, z: 0.08, s: 0.9 },
+      { x: 0, y: 2.12, z: -0.04, s: 0.78 },
+      { x: -0.08, y: 1.82, z: 0.42, s: 0.63 },
+      { x: 0.05, y: 1.68, z: -0.4, s: 0.67 }
+    ];
+    crownShapes.forEach((c, i) => {
+      const crown = new Mesh(new IcosahedronGeometry(c.s * size, 1), i % 2 ? leaf : leafLight);
+      crown.position.set(c.x * size, c.y * size, c.z * size);
+      crown.scale.set(1.05, 0.86 + i % 3 * 0.08, 0.98);
+      crown.rotation.y = i * 1.17;
       crown.castShadow = true;
       g.add(crown);
-    }
-    for (let i = 0; i < 3; i++) {
-      const undergrowth = sphere(g, 0.34 * size, i % 2 ? leaf : leafLight, Math.cos(i * 2.1) * 0.48 * size, 0.18 * size, Math.sin(i * 2.1) * 0.42 * size, 1.25, 0.48, 1.05);
+    });
+    for (let i = 0; i < 4; i++) {
+      const undergrowth = sphere(g, 0.31 * size, i % 2 ? leaf : leafLight, Math.cos(i * 1.57) * 0.5 * size, 0.17 * size, Math.sin(i * 1.57) * 0.43 * size, 1.25, 0.48, 1.05);
       undergrowth.castShadow = true;
     }
+  }
+  function addGardenPatch(x, z, seed = 1) {
+    const group = new Group();
+    group.position.set(x, 0, z);
+    scene.add(group);
+    const bushMaterials = [mat("#527b43"), mat("#638b4b"), mat("#789b55")];
+    const bushGeometry = new IcosahedronGeometry(0.34, 1);
+    const bushes = new InstancedMesh(bushGeometry, bushMaterials[0], 7);
+    const bushDummy = new Object3D();
+    for (let i = 0; i < 7; i++) {
+      const angle = i * 2.399 + seed, rad = 0.38 + i % 3 * 0.16;
+      bushDummy.position.set(Math.cos(angle) * rad, 0.25 + i % 2 * 0.035, Math.sin(angle) * rad * 0.72);
+      bushDummy.rotation.set(i * 0.17, angle, i * 0.11);
+      const scale = 0.72 + i % 4 * 0.12;
+      bushDummy.scale.set(scale, 0.72 + scale * 0.16, scale);
+      bushDummy.updateMatrix();
+      bushes.setMatrixAt(i, bushDummy.matrix);
+      bushes.setColorAt(i, new Color(i % 3 === 0 ? "#789b55" : i % 3 === 1 ? "#527b43" : "#638b4b"));
+    }
+    bushes.instanceMatrix.needsUpdate = true;
+    if (bushes.instanceColor) bushes.instanceColor.needsUpdate = true;
+    bushes.castShadow = true;
+    group.add(bushes);
+    const flowerColors = ["#f1d89b", "#e7a9a1", "#e8d9ed"];
+    const flowerMat = flowerColors.map((c) => new MeshStandardMaterial({ color: c, roughness: 0.78 }));
+    const flowers = new InstancedMesh(new SphereGeometry(0.075, 7, 5), flowerMat[0], 12);
+    for (let i = 0; i < 12; i++) {
+      const angle = i * 2.399 + seed * 0.7, rad = 0.5 + i % 4 * 0.2;
+      bushDummy.position.set(Math.cos(angle) * rad, 0.34 + i % 3 * 0.025, Math.sin(angle) * rad * 0.72);
+      bushDummy.rotation.set(0, angle, 0);
+      bushDummy.scale.set(0.75, 1.05, 0.75);
+      bushDummy.updateMatrix();
+      flowers.setMatrixAt(i, bushDummy.matrix);
+      flowers.setColorAt(i, new Color(flowerColors[i % flowerColors.length]));
+    }
+    flowers.instanceMatrix.needsUpdate = true;
+    if (flowers.instanceColor) flowers.instanceColor.needsUpdate = true;
+    group.add(flowers);
+    const stoneBorder = new InstancedMesh(new DodecahedronGeometry(0.13, 0), stone, 5);
+    for (let i = 0; i < 5; i++) {
+      const side = i - 2;
+      bushDummy.position.set(side * 0.48, 0.07, i % 2 ? -0.72 : 0.72);
+      bushDummy.rotation.set(i * 0.2, i * 0.6, 0.15);
+      bushDummy.scale.set(1.1, 0.55, 0.8);
+      bushDummy.updateMatrix();
+      stoneBorder.setMatrixAt(i, bushDummy.matrix);
+    }
+    stoneBorder.instanceMatrix.needsUpdate = true;
+    group.add(stoneBorder);
   }
   function addBarn(x, z) {
     const g = new Group();
@@ -28124,6 +28186,10 @@ void main() {
   }
   addBarn(-9, -6.3);
   addCoop(8, -6.2);
+  addGardenPatch(-11.15, -5.15, 1.2);
+  addGardenPatch(-6.55, -6.65, 2.4);
+  addGardenPatch(6.35, -5.55, 3.1);
+  addGardenPatch(9.65, -7.15, 4.6);
   for (const [x, z, s] of [[-12, 6, 1.2], [-11, 2, 0.9], [11, 5, 1.1], [12, -1, 0.8], [-8, 8, 0.7], [8, 8, 0.8], [-13, -4, 0.8], [13, -6, 0.7]]) addTree(x, z, s);
   var pathMesh = new Mesh(new BoxGeometry(23, 0.055, 2.2), pathMaterial);
   pathMesh.position.set(0, 0.015, -3.9);
