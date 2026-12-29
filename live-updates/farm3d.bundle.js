@@ -28161,6 +28161,48 @@ void main() {
     rock.castShadow = true;
     scene.add(rock);
   }
+  var pondPlants = [];
+  var lilyMat = mat("#527f4d", 0.72);
+  var lilyLight = mat("#79a45e", 0.78);
+  var reedMat = mat("#66834a");
+  var reedTipMat = mat("#9b8050");
+  var lilyGeometry = new CylinderGeometry(0.34, 0.34, 0.035, 10);
+  for (let i = 0; i < 6; i++) {
+    const a = i * 2.399, r = 0.62 + i % 3 * 0.31;
+    const pad = new Mesh(lilyGeometry, i % 2 ? lilyMat : lilyLight);
+    pad.position.set(10 + Math.cos(a) * r, 0.145, 1.7 + Math.sin(a) * r * 0.7);
+    pad.rotation.y = a;
+    pad.castShadow = true;
+    scene.add(pad);
+    const notch = new Mesh(new BoxGeometry(0.19, 0.055, 0.2), water);
+    notch.position.set(pad.position.x + 0.12, 0.166, pad.position.z - 0.12);
+    notch.rotation.y = a;
+    scene.add(notch);
+    if (i === 1 || i === 4) {
+      const bloom = new Mesh(new SphereGeometry(0.105, 8, 6), new MeshStandardMaterial({ color: "#f0d7c9", roughness: 0.7 }));
+      bloom.position.set(pad.position.x, 0.25, pad.position.z);
+      bloom.scale.set(1, 0.72, 1);
+      scene.add(bloom);
+    }
+  }
+  for (let i = 0; i < 7; i++) {
+    const a = i / 7 * Math.PI * 2 + 0.2, g = new Group();
+    const x = 10 + Math.cos(a) * 2.35, z = 1.7 + Math.sin(a) * 1.72;
+    g.position.set(x, 0.12, z);
+    for (let j = 0; j < 3; j++) {
+      const blade = new Mesh(new ConeGeometry(0.055, 0.82 + j % 2 * 0.2, 5), reedMat);
+      blade.position.set((j - 1) * 0.11, 0.4, 0);
+      blade.rotation.z = (j - 1) * -0.13;
+      blade.castShadow = true;
+      g.add(blade);
+    }
+    const tip = new Mesh(new ConeGeometry(0.075, 0.25, 5), reedTipMat);
+    tip.position.set(0.11, 0.91, 0);
+    tip.rotation.z = -0.12;
+    g.add(tip);
+    scene.add(g);
+    pondPlants.push({ group: g, phase: i * 0.91 });
+  }
   var meadow = new Group();
   scene.add(meadow);
   var bladeGeometry = new ConeGeometry(0.045, 0.34, 5);
@@ -28850,6 +28892,9 @@ void main() {
     });
     cropViews.forEach((crop, i) => {
       if (crop) crop.rotation.z = Math.sin(t * 1.45 + i * 0.63) * 0.025;
+    });
+    pondPlants.forEach((p) => {
+      p.group.rotation.z = Math.sin(t * 1.15 + p.phase) * 0.055;
     });
     pondRipples.forEach((ring, i) => {
       const pulse = (t * 0.22 + i / 3) % 1;
