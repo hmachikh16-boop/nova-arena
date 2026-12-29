@@ -414,12 +414,15 @@ function addFarmer(){
  const shirt=mat('#789b9a'),overalls=mat('#426779'),denimLight=mat('#7596a0'),skin=mat('#d9a477'),skinShade=mat('#b97955'),boots=mat('#594333'),hair=mat('#59402e'),hat=mat('#c49a52'),hatBand=mat('#805638'),dark=mat('#342d28'),eye=mat('#29231f'),scarf=mat('#a94f3f');
  const makePart=(parent,geometry,material,x,y,z)=>{const mesh=new THREE.Mesh(geometry,material);mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh};
  const root=new THREE.Group();farmer.add(root);
- /* Sturdy boots and trousers. */
+ /* Articulated legs and boots: the hips swing naturally while walking. */
+ const legs=[];
  for(const side of [-1,1]){
-  makePart(root,new THREE.BoxGeometry(.28,.2,.42),boots,side*.19,.12,.055);
-  const leg=makePart(root,new THREE.CylinderGeometry(.105,.13,.48,8),overalls,side*.19,.43,0);
+  const pivot=new THREE.Group();pivot.position.set(side*.19,.66,0);root.add(pivot);
+  makePart(pivot,new THREE.BoxGeometry(.28,.2,.42),boots,0,-.52,.055);
+  const leg=makePart(pivot,new THREE.CylinderGeometry(.105,.13,.48,8),overalls,0,-.23,0);
   leg.rotation.z=side*-.035;
-  makePart(root,new THREE.BoxGeometry(.12,.055,.13),denimLight,side*.19,.63,.09);
+  makePart(pivot,new THREE.BoxGeometry(.12,.055,.13),denimLight,0,-.03,.09);
+  legs.push({pivot,side});
  }
  /* Shirt, bib overalls, straps and brass fasteners. */
  makePart(root,new THREE.CylinderGeometry(.27,.34,.58,10),shirt,0,.91,0);
@@ -460,7 +463,7 @@ function addFarmer(){
  makePart(root,new THREE.BoxGeometry(.21,.045,.12),hatBand,-.24,.89,.22);
  const shadow=new THREE.Mesh(new THREE.CircleGeometry(.43,16),new THREE.MeshBasicMaterial({color:'#33402c',transparent:true,opacity:.2,depthWrite:false}));
  shadow.rotation.x=-Math.PI/2;shadow.position.y=.018;farmer.add(shadow);
- return {group:farmer,root,head,arms};
+ return {group:farmer,root,head,arms,legs};
 }
 function addFarmhouse(x,z){
  const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
@@ -785,7 +788,37 @@ const seasonalSky=['#b9c9b0','#c8d0b0','#c4b99f','#aebdca'];
 
 syncAnimals();refreshPlots();renderAnimalList();updateHud();
 const clock=new THREE.Clock();
-function animate(){requestAnimationFrame(animate);const t=clock.getElapsedTime();farmerActor.root.position.y=.018+Math.sin(t*1.8)*.012;farmerActor.head.rotation.z=Math.sin(t*.8)*.025;farmerActor.arms.forEach(a=>{a.pivot.rotation.x=Math.sin(t*1.15+a.side)*.035;a.pivot.rotation.z=a.side*(.045+Math.sin(t*.9+a.side)*.018)});bladeMesh.rotation.z=Math.sin(t*.55)*.018;flowerMesh.rotation.y=Math.sin(t*.22)*.025;butterflies.forEach((b,i)=>{const p=t*.42+b.phase;b.group.position.set(b.centerX+Math.sin(p)*1.15,.72+Math.sin(t*2.4+b.phase)*.18,b.centerZ+Math.cos(p*.83)*.78);b.group.rotation.y=-p*.65;b.group.rotation.z=Math.sin(p*1.6)*.12;const flap=Math.sin(t*13+b.phase)*.72;b.wings.forEach(w=>{w.mesh.rotation.z=w.side*flap})});cropViews.forEach((crop,i)=>{if(crop)crop.rotation.z=Math.sin(t*1.45+i*.63)*.025});pondPlants.forEach(p=>{p.group.rotation.z=Math.sin(t*1.15+p.phase)*.055});pondRipples.forEach((ring,i)=>{const pulse=(t*.22+i/3)%1;ring.scale.setScalar(.65+pulse*1.5);ring.material.opacity=.32*(1-pulse)});moteBase.forEach((m,i)=>{motePositions[i*3]=m.x+Math.sin(t*.32+m.phase)*.16;motePositions[i*3+1]=.8+((m.y-.8+t*.12+i*.037)%3.1);motePositions[i*3+2]=m.z+Math.cos(t*.27+m.phase)*.13});moteGeometry.attributes.position.needsUpdate=true;sun.position.x=-12+Math.sin(t*.035)*2.5;sun.intensity=(game.seasonIndex===3?1.72:2.05)+Math.sin(t*.09)*.16;
+const farmerRoute=[
+ {x:-12.75,z:6.25,pause:1.1},
+ {x:-13.65,z:7.15,pause:.7},
+ {x:-15.05,z:7.85,pause:1.8},
+ {x:-16.9,z:8.05,pause:.8},
+ {x:-18.15,z:7.35,pause:2.2},
+ {x:-18.35,z:5.85,pause:.7},
+ {x:-17.25,z:4.65,pause:1.4},
+ {x:-15.55,z:4.75,pause:.8},
+ {x:-14.05,z:5.25,pause:1.6}
+];
+let farmerRouteIndex=0,farmerPause=0,farmerWalkPhase=0;
+function animate(){requestAnimationFrame(animate);const delta=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;
+ const target=farmerRoute[farmerRouteIndex],fx=target.x-farmerActor.group.position.x,fz=target.z-farmerActor.group.position.z,distance=Math.hypot(fx,fz);
+ const walking=farmerPause<=0&&distance>.12;
+ if(farmerPause>0){farmerPause=Math.max(0,farmerPause-delta)}
+ else if(distance<=.12){farmerRouteIndex=(farmerRouteIndex+1)%farmerRoute.length;farmerPause=target.pause||.8}
+ else{
+  const speed=.92,step=Math.min(distance,speed*delta);
+  farmerActor.group.position.x+=fx/distance*step;farmerActor.group.position.z+=fz/distance*step;
+  farmerActor.group.rotation.y=Math.atan2(fx,fz);farmerWalkPhase+=delta*7.2;
+ }
+ farmerActor.root.position.y=walking?.025+Math.abs(Math.sin(farmerWalkPhase*2))*.025:.018+Math.sin(t*1.8)*.012;
+ farmerActor.head.rotation.z=walking?Math.sin(farmerWalkPhase)*.035:Math.sin(t*.8)*.025;
+ farmerActor.head.rotation.x=farmerPause>0?Math.sin(t*1.7)*.045:0;
+ farmerActor.legs.forEach(l=>{l.pivot.rotation.x=walking?Math.sin(farmerWalkPhase+(l.side>0?Math.PI:0))*.48:0});
+ farmerActor.arms.forEach(a=>{
+  a.pivot.rotation.x=walking?Math.sin(farmerWalkPhase+(a.side<0?Math.PI:0))*.34:Math.sin(t*1.15+a.side)*.035;
+  a.pivot.rotation.z=walking?a.side*(.08+Math.sin(farmerWalkPhase+(a.side>0?Math.PI:0))*.12):a.side*(.045+Math.sin(t*.9+a.side)*.018);
+  if(farmerPause>0&&a.side<0)a.pivot.rotation.z=-.24+Math.sin(t*2)*.035;
+ });bladeMesh.rotation.z=Math.sin(t*.55)*.018;flowerMesh.rotation.y=Math.sin(t*.22)*.025;butterflies.forEach((b,i)=>{const p=t*.42+b.phase;b.group.position.set(b.centerX+Math.sin(p)*1.15,.72+Math.sin(t*2.4+b.phase)*.18,b.centerZ+Math.cos(p*.83)*.78);b.group.rotation.y=-p*.65;b.group.rotation.z=Math.sin(p*1.6)*.12;const flap=Math.sin(t*13+b.phase)*.72;b.wings.forEach(w=>{w.mesh.rotation.z=w.side*flap})});cropViews.forEach((crop,i)=>{if(crop)crop.rotation.z=Math.sin(t*1.45+i*.63)*.025});pondPlants.forEach(p=>{p.group.rotation.z=Math.sin(t*1.15+p.phase)*.055});pondRipples.forEach((ring,i)=>{const pulse=(t*.22+i/3)%1;ring.scale.setScalar(.65+pulse*1.5);ring.material.opacity=.32*(1-pulse)});moteBase.forEach((m,i)=>{motePositions[i*3]=m.x+Math.sin(t*.32+m.phase)*.16;motePositions[i*3+1]=.8+((m.y-.8+t*.12+i*.037)%3.1);motePositions[i*3+2]=m.z+Math.cos(t*.27+m.phase)*.13});moteGeometry.attributes.position.needsUpdate=true;sun.position.x=-12+Math.sin(t*.035)*2.5;sun.intensity=(game.seasonIndex===3?1.72:2.05)+Math.sin(t*.09)*.16;
  const weather=currentWeather(),isRain=weather.key==='rainy',isWind=weather.key==='windy',isSnow=game.seasonIndex===3;
  weatherPoints.visible=isRain||isSnow;
  weatherPoints.material.color.set(isSnow?'#f4f7ff':'#c7e4ef');
