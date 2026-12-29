@@ -1,5 +1,5 @@
 {
-  "version": "1.0.3",
+  "version": "1.0.4",
   "files": {
     "game.js": {
       "file": "game.js",
@@ -7,7 +7,7 @@
     },
     "style.css": {
       "file": "style.css",
-      "sha256": "435654dbe50cbc4945d9aa74120c695569dd40ac46b5ef5f20f8d235607e33cb"
+      "sha256": "6c0f15257e9916bc9f68b1ede2ca55a0bf805196b289ed1ff67fc208f261a034"
     }
   }
 }
