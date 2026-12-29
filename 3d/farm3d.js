@@ -256,7 +256,7 @@ function addBarn(x,z){
  }
  /* Roof eaves receive a timber fascia and small rafter-tail blocks. */
  for(const side of [-1,1]){
-  box(g,3.72,.13,.12,doorEdge,0,2.58,side*1.49);
+  box(g,3.72,.13,.12,woodLight,0,2.58,side*1.49);
   for(let rafter=0;rafter<5;rafter++)box(g,.14,.12,.18,woodLight,-1.55+rafter*.78,2.5,side*1.47);
  }
  /* Small hay loft awning on the barn side. */
