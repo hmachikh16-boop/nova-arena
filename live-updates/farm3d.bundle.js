@@ -28034,6 +28034,15 @@ void main() {
   var plotViews = [];
   var cropViews = [];
   var waterViews = [];
+  var tilledTexture = makeFarmTexture("#68452f", ["#875c3d", "#4d3326", "#a27550", "#5b3928"], 83, "soil");
+  var wetTilledTexture = makeFarmTexture("#4b3428", ["#674832", "#39271e", "#78543b", "#54382a"], 83, "soil");
+  var tilledSoil = mat("#ffffff");
+  tilledSoil.map = tilledTexture;
+  var wetTilledSoil = mat("#ffffff");
+  wetTilledSoil.map = wetTilledTexture;
+  var ridgeMat = mat("#906345");
+  var wetRidgeMat = mat("#654633");
+  var ridgeGeometry = new BoxGeometry(0.16, 0.035, 0.82);
   function box(parent, w, h, d, material, x, y, z) {
     const m = new Mesh(new BoxGeometry(w, h, d), material);
     m.position.set(x, y, z);
@@ -28483,7 +28492,13 @@ void main() {
       const border = box(group, 1.31, 0.15, 1.12, wood, 0, 0.09, 0);
       const dirt = box(group, 1.18, 0.12, 0.98, soil, 0, 0.19, 0);
       const lines = new Group();
-      for (let k = -1; k <= 1; k++) box(lines, 0.045, 0.025, 0.87, soilDark, k * 0.28, 0.27, 0);
+      for (let k = -1; k <= 1; k++) {
+        box(lines, 0.045, 0.025, 0.87, soilDark, k * 0.28, 0.27, 0);
+        const ridge = new Mesh(ridgeGeometry, ridgeMat);
+        ridge.position.set(k * 0.28 + 0.105, 0.275, 0);
+        ridge.receiveShadow = true;
+        lines.add(ridge);
+      }
       group.add(lines);
       const hit = new Mesh(new BoxGeometry(1.42, 0.6, 1.28), new MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }));
       hit.position.y = 0.27;
@@ -28560,7 +28575,10 @@ void main() {
   function refreshPlots() {
     game.plots.forEach((p, i) => {
       const v = plotViews[i];
-      v.dirt.material = p.tilled ? soilDark : soil;
+      v.dirt.material = p.tilled ? p.water ? wetTilledSoil : tilledSoil : soil;
+      v.lines.children.forEach((o) => {
+        if (o.geometry === ridgeGeometry) o.material = p.water ? wetRidgeMat : ridgeMat;
+      });
       v.border.material = p.weed ? weedMat : wood;
       v.lines.visible = p.tilled;
       if (cropViews[i]) {
