@@ -30054,7 +30054,7 @@ void main() {
   };
   var seasons = [{ name: "\u0627\u0644\u0631\u0628\u064A\u0639", icon: "\u{1F337}" }, { name: "\u0627\u0644\u0635\u064A\u0641", icon: "\u2600\uFE0F" }, { name: "\u0627\u0644\u062E\u0631\u064A\u0641", icon: "\u{1F342}" }, { name: "\u0627\u0644\u0634\u062A\u0627\u0621", icon: "\u2744\uFE0F" }];
   var weatherTypes = [{ key: "sunny", name: "\u0645\u0634\u0645\u0633", icon: "\u2600\uFE0F", temp: 24 }, { key: "cloudy", name: "\u063A\u0627\u0626\u0645", icon: "\u26C5", temp: 19 }, { key: "rainy", name: "\u0645\u0645\u0637\u0631", icon: "\u{1F327}\uFE0F", temp: 16 }, { key: "windy", name: "\u0639\u0627\u0635\u0641", icon: "\u{1F32C}\uFE0F", temp: 21 }];
-  var fresh = () => ({ money: 100, seeds: 10, stock: 0, stockValue: 0, activeCrop: "wheat", day: 1, seasonIndex: 0, weather: "sunny", animals: [], feed: 0, compost: 2, animalGoods: { eggs: 0, milk: 0, wool: 0 }, pomegranateOrchardOwned: false, plots: Array.from({ length: 120 }, () => ({ tilled: false, crop: false, water: 0, age: 0, kind: "wheat", fertility: 100, weed: false })) });
+  var fresh = () => ({ money: 100, seeds: 10, stock: 0, stockValue: 0, activeCrop: "wheat", day: 1, seasonIndex: 0, weather: "sunny", animals: [], feed: 0, compost: 2, animalGoods: { eggs: 0, milk: 0, wool: 0 }, pomegranateOrchardOwned: false, cattleFarmOwned: false, plots: Array.from({ length: 120 }, () => ({ tilled: false, crop: false, water: 0, age: 0, kind: "wheat", fertility: 100, weed: false })) });
   var game = fresh();
   try {
     const saved = JSON.parse(localStorage.getItem("terra-verde-save") || "null");
@@ -30081,6 +30081,7 @@ void main() {
   while (game.plots.length < 120) game.plots.push({ tilled: false, crop: false, water: 0, age: 0, kind: "wheat", fertility: 100, weed: false });
   game.animals = Array.isArray(game.animals) ? game.animals.filter((a) => animalTypes[a.type]).map((a) => ({ ...a, fedToday: !!a.fedToday })) : [];
   game.pomegranateOrchardOwned = !!game.pomegranateOrchardOwned;
+  game.cattleFarmOwned = !!game.cattleFarmOwned;
   game.day = Number.isInteger(game.day) && game.day > 0 ? game.day : 1;
   game.seasonIndex = Number.isInteger(game.seasonIndex) ? (game.seasonIndex % 4 + 4) % 4 : 0;
   game.compost = Number.isFinite(game.compost) ? Math.max(0, game.compost) : 2;
@@ -31389,6 +31390,218 @@ void main() {
     sale.visible = !game.pomegranateOrchardOwned;
     return { estate, sale };
   }
+  var CATTLE_FARM_COST = 650;
+  var cattleFarmPurchasePoint = new Vector3(51.35, 0, 0);
+  function addCattleFarm() {
+    const ranch = new Group();
+    scene.add(ranch);
+    const ground2 = new Mesh(new BoxGeometry(24.5, 0.075, 30.5), makeFarmTexture("#8c9b6a", ["#a9b77e", "#738657", "#bdc08c"], 319));
+    ground2.position.set(64.75, -5e-3, 2.25);
+    ground2.receiveShadow = true;
+    ranch.add(ground2);
+    const lane = new Mesh(new BoxGeometry(2.2, 0.05, 25.2), pathMaterial);
+    lane.position.set(53.55, 0.045, 2.25);
+    lane.receiveShadow = true;
+    ranch.add(lane);
+    const laneStones = new InstancedMesh(new BoxGeometry(0.66, 0.065, 0.44), stone, 30), dummy = new Object3D();
+    for (let i = 0; i < 30; i++) {
+      dummy.position.set(53.55, 0.085, -9.8 + i * 0.82);
+      dummy.rotation.y = (i % 3 - 1) * 0.07;
+      dummy.scale.set(0.92, 1, 0.9);
+      dummy.updateMatrix();
+      laneStones.setMatrixAt(i, dummy.matrix);
+    }
+    laneStones.instanceMatrix.needsUpdate = true;
+    ranch.add(laneStones);
+    const fence = (x1, z1, x2, z2) => {
+      const dx = x2 - x1, dz = z2 - z1, len = Math.hypot(dx, dz), n = Math.ceil(len / 1.25), step = len / n, angle = Math.atan2(-dz, dx);
+      const posts = new InstancedMesh(new BoxGeometry(0.17, 1.08, 0.17), wood, n + 1);
+      const rails = new InstancedMesh(new BoxGeometry(1, 0.12, 0.12), woodLight, n * 2);
+      for (let i = 0; i <= n; i++) {
+        dummy.position.set(x1 + dx * i / n, 0.54, z1 + dz * i / n);
+        dummy.rotation.set(0, angle, 0);
+        dummy.scale.set(1, 1, 1);
+        dummy.updateMatrix();
+        posts.setMatrixAt(i, dummy.matrix);
+      }
+      let k = 0;
+      for (let i = 0; i < n; i++) for (const y of [0.36, 0.76]) {
+        dummy.position.set(x1 + dx * (i + 0.5) / n, y, z1 + dz * (i + 0.5) / n);
+        dummy.rotation.set(0, angle, 0);
+        dummy.scale.set(step, 1, 1);
+        dummy.updateMatrix();
+        rails.setMatrixAt(k++, dummy.matrix);
+      }
+      posts.instanceMatrix.needsUpdate = true;
+      rails.instanceMatrix.needsUpdate = true;
+      posts.castShadow = true;
+      rails.castShadow = true;
+      ranch.add(posts, rails);
+    };
+    fence(52.5, -13, 77, -13);
+    fence(52.5, 17.5, 77, 17.5);
+    fence(77, -13, 77, 17.5);
+    fence(52.5, -13, 52.5, -1.5);
+    fence(52.5, 1.5, 52.5, 17.5);
+    const gate = new Group();
+    gate.position.set(52.5, 0, 0);
+    ranch.add(gate);
+    for (const side of [-1, 1]) {
+      box(gate, 0.13, 1.2, 0.13, wood, 0, 0.6, side * 0.78);
+      box(gate, 0.11, 0.13, 1.58, woodLight, 0, 1.02, side * 0.78);
+      box(gate, 0.11, 0.13, 1.58, woodLight, 0, 0.3, side * 0.78);
+      const brace = box(gate, 0.08, 0.88, 0.08, woodLight, 0, 0.62, side * 0.78);
+      brace.rotation.x = side * 0.7;
+    }
+    const gateLabel = box(gate, 1.28, 0.44, 0.1, wood, 0, 1.48, 0);
+    const labelCanvas = document.createElement("canvas");
+    labelCanvas.width = 512;
+    labelCanvas.height = 180;
+    const labelCtx = labelCanvas.getContext("2d");
+    labelCtx.fillStyle = "#65442e";
+    labelCtx.fillRect(0, 0, 512, 180);
+    labelCtx.strokeStyle = "#dfc18b";
+    labelCtx.lineWidth = 10;
+    labelCtx.strokeRect(9, 9, 494, 162);
+    labelCtx.fillStyle = "#fff0cb";
+    labelCtx.font = "bold 58px sans-serif";
+    labelCtx.textAlign = "center";
+    labelCtx.textBaseline = "middle";
+    labelCtx.fillText("\u0645\u0632\u0631\u0639\u0629 \u0627\u0644\u0623\u0628\u0642\u0627\u0631", 256, 88);
+    const labelTex = new CanvasTexture(labelCanvas);
+    labelTex.colorSpace = SRGBColorSpace;
+    const labelFace = new Mesh(new PlaneGeometry(1.2, 0.38), new MeshBasicMaterial({ map: labelTex }));
+    labelFace.position.set(0, 1.48, 0.06);
+    gate.add(labelFace);
+    const barn = new Group();
+    barn.position.set(69.3, 0, -7.1);
+    ranch.add(barn);
+    box(barn, 9.2, 0.35, 6.5, stone, 0, 0.2, 0);
+    box(barn, 8.8, 3.55, 6.05, wood, 0, 2.05, 0);
+    for (let x = -4.1; x <= 4.11; x += 0.52) box(barn, 0.045, 3.25, 0.055, woodLight, x, 2.05, 3.06);
+    for (const side of [-1, 1]) {
+      const roof = box(barn, 5, 0.2, 7.1, mat("#82483a"), side * 2.2, 4.12, 0);
+      roof.rotation.z = side * 0.48;
+      box(barn, 0.14, 0.2, 7.2, woodLight, side * 4.48, 3.3, 0);
+      box(barn, 0.16, 3.5, 0.18, woodLight, side * 4.32, 2.05, 3.08);
+    }
+    const gable = new Mesh(new ConeGeometry(4.55, 2.25, 4), wood);
+    gable.rotation.y = Math.PI / 4;
+    gable.position.set(0, 4.85, 2.98);
+    gable.scale.set(1, 0.55, 0.12);
+    barn.add(gable);
+    box(barn, 3.15, 2.55, 0.12, soilDark, 0, 1.62, 3.13);
+    for (const side of [-1, 1]) {
+      box(barn, 1.48, 2.45, 0.14, woodLight, side * 0.78, 1.62, 3.22);
+      for (let x = -0.5; x <= 0.51; x += 0.5) box(barn, 0.045, 2.25, 0.045, wood, side * 0.78 + x, 1.62, 3.31);
+      const cross = box(barn, 0.09, 2.1, 0.07, wood, side * 0.78, 1.62, 3.34);
+      cross.rotation.z = side * 0.72;
+      for (const y of [0.58, 2.55]) box(barn, 0.1, 0.16, 0.09, stone, side * 1.38, y, 3.38);
+    }
+    box(barn, 1.35, 0.62, 0.1, mat("#8fb5a0"), 0, 3.25, 3.1);
+    for (let x = -0.55; x <= 0.56; x += 0.55) box(barn, 0.07, 0.66, 0.09, woodLight, x, 3.25, 3.17);
+    const toolShed = new Group();
+    toolShed.position.set(4.9, 0, -1.15);
+    barn.add(toolShed);
+    box(toolShed, 2.55, 0.2, 2.75, stone, 0, 0.12, 0);
+    box(toolShed, 2.35, 2.2, 2.5, wood, 0, 1.28, 0);
+    const toolRoof = box(toolShed, 2.9, 0.16, 2.95, mat("#9a6040"), 0, 2.48, 0);
+    toolRoof.rotation.x = 0.02;
+    box(toolShed, 0.9, 1.65, 0.1, soilDark, 0, 0.95, 1.28);
+    for (const x of [-0.48, 0.48]) box(toolShed, 0.08, 1.7, 0.1, woodLight, x, 0.95, 1.34);
+    for (let y = 0.6; y < 2; y += 0.48) box(toolShed, 1.75, 0.07, 0.48, woodLight, -0.12, y, -0.15);
+    for (let i = 0; i < 3; i++) {
+      const shaft = box(toolShed, 0.06, 1.18, 0.06, woodLight, -0.75 + i * 0.52, 0.82, 0.18);
+      shaft.rotation.z = (i - 1) * 0.1;
+      box(toolShed, 0.34, 0.09, 0.08, stone, -0.75 + i * 0.52, 1.42, 0.18);
+    }
+    const cowSpots = mat("#51463c"), cowWhite = mat("#eee8d8"), cowCream = mat("#d7c7a5"), muzzle = mat("#c98979"), horn = mat("#d8c59c"), hoof = mat("#51443a");
+    const makeCow = (x, z, scale, turn) => {
+      const cow = new Group();
+      cow.position.set(x, 0, z);
+      cow.rotation.y = turn;
+      cow.scale.setScalar(scale);
+      ranch.add(cow);
+      const part = (geo, material, px2, py2, pz2) => {
+        const m = new Mesh(geo, material);
+        m.position.set(px2, py2, pz2);
+        m.castShadow = true;
+        m.receiveShadow = true;
+        cow.add(m);
+        return m;
+      };
+      part(new SphereGeometry(0.78, 12, 9), cowWhite, 0, 1.08, 0).scale.set(1.28, 0.78, 0.82);
+      part(new SphereGeometry(0.43, 10, 8), cowWhite, 0, 1.42, 0.68).scale.set(0.78, 1, 0.72);
+      part(new SphereGeometry(0.29, 10, 8), muzzle, 0, 1.2, 1).scale.set(1, 0.68, 0.55);
+      for (const side of [-1, 1]) {
+        part(new SphereGeometry(0.22, 8, 6), cowWhite, side * 0.42, 1.65, 0.62).scale.set(1.55, 0.48, 0.65);
+        part(new ConeGeometry(0.1, 0.32, 7), horn, side * 0.28, 1.83, 0.62).rotation.z = side * -0.28;
+        part(new SphereGeometry(0.065, 7, 6), mat("#282522"), side * 0.17, 1.49, 1.03);
+        const leg = part(new CylinderGeometry(0.105, 0.09, 0.62, 7), cowWhite, side * 0.48, 0.42, side * 0.36);
+        part(new CylinderGeometry(0.11, 0.12, 0.16, 7), hoof, side * 0.48, 0.13, side * 0.36);
+      }
+      part(new SphereGeometry(0.36, 9, 7), cowSpots, -0.56, 1.35, -0.12).scale.set(0.18, 0.78, 0.78);
+      part(new SphereGeometry(0.28, 9, 7), cowSpots, 0.55, 1.2, -0.15).scale.set(0.2, 0.7, 0.75);
+      const tail = part(new CylinderGeometry(0.035, 0.055, 0.78, 6), cowSpots, 0.78, 1.05, -0.55);
+      tail.rotation.x = -0.45;
+      tail.rotation.z = -0.35;
+      part(new SphereGeometry(0.1, 7, 6), cowSpots, 0.98, 0.68, -0.8);
+      return cow;
+    };
+    const cows = [makeCow(58.8, 5.5, 0.9, 0.3), makeCow(64.2, 7.4, 1.02, -0.35), makeCow(70.1, 5.6, 0.88, 0.65), makeCow(60.5, 12.2, 0.92, -0.2)];
+    const trough = new Group();
+    trough.position.set(72, 0, 7.6);
+    ranch.add(trough);
+    box(trough, 2.35, 0.3, 0.72, woodLight, 0, 0.72, 0);
+    box(trough, 2.15, 0.12, 0.55, water, 0, 0.91, 0);
+    for (const x of [-0.9, 0.9]) for (const z of [-0.22, 0.22]) box(trough, 0.1, 0.7, 0.1, wood, x, 0.35, z);
+    const hay = mat("#c7a45e");
+    for (let i = 0; i < 3; i++) {
+      const bale = box(ranch, 0.85, 0.58, 0.72, hay, 56.7 + i * 0.92, 0.32, 12.7);
+      bale.rotation.y = i * 0.18;
+      for (let y = 0; y < 3; y++) box(ranch, 0.9, 0.025, 0.74, woodLight, 56.7 + i * 0.92, 0.12 + y * 0.19, 12.7);
+    }
+    const waterBarrel = new Mesh(new CylinderGeometry(0.42, 0.46, 0.95, 10), wood);
+    waterBarrel.position.set(74.2, 0.48, -3.8);
+    ranch.add(waterBarrel);
+    for (const y of [0.18, 0.72]) {
+      const hoop = new Mesh(new TorusGeometry(0.45, 0.025, 5, 12), stone);
+      hoop.rotation.x = Math.PI / 2;
+      hoop.position.set(74.2, y, -3.8);
+      ranch.add(hoop);
+    }
+    const sale = new Group();
+    sale.position.set(51.35, 0, 0);
+    scene.add(sale);
+    box(sale, 0.14, 1.8, 0.14, wood, 0, 0.9, 0);
+    box(sale, 1.7, 0.95, 0.14, woodLight, 0, 1.55, 0);
+    const saleCanvas = document.createElement("canvas");
+    saleCanvas.width = 512;
+    saleCanvas.height = 280;
+    const ctx = saleCanvas.getContext("2d");
+    ctx.fillStyle = "#65442e";
+    ctx.fillRect(0, 0, 512, 280);
+    ctx.strokeStyle = "#e4c58c";
+    ctx.lineWidth = 12;
+    ctx.strokeRect(12, 12, 488, 256);
+    ctx.fillStyle = "#fff2d3";
+    ctx.textAlign = "center";
+    ctx.font = "bold 60px sans-serif";
+    ctx.fillText("\u062D\u0636\u064A\u0631\u0629 \u0623\u0628\u0642\u0627\u0631", 256, 100);
+    ctx.font = "bold 48px sans-serif";
+    ctx.fillText("650 \u0630\u0647\u0628", 256, 190);
+    const saleTex = new CanvasTexture(saleCanvas);
+    saleTex.colorSpace = SRGBColorSpace;
+    const saleFace = new Mesh(new PlaneGeometry(1.55, 0.82), new MeshBasicMaterial({ map: saleTex }));
+    saleFace.position.set(0, 1.55, 0.085);
+    sale.add(saleFace);
+    sale.userData.farmBuilding = { name: "\u062D\u0636\u064A\u0631\u0629 \u0627\u0644\u0623\u0628\u0642\u0627\u0631 \u0644\u0644\u0628\u064A\u0639", subtitle: "\u0623\u0631\u0636 \u0648\u0627\u0633\u0639\u0629 \u0628\u0646\u0641\u0633 \u0645\u0633\u0627\u062D\u0629 \u0628\u0633\u062A\u0627\u0646 \u0627\u0644\u0631\u0645\u0627\u0646\u060C \u062D\u0638\u064A\u0631\u0629 \u0643\u0628\u064A\u0631\u0629\u060C \u0643\u0648\u062E \u0645\u0639\u062F\u0627\u062A\u060C \u0623\u0631\u0628\u0639 \u0628\u0642\u0631\u0627\u062A\u060C \u0645\u0639\u0644\u0641 \u0648\u0645\u0634\u0631\u0628\u064A\u0629 \u0645\u0627\u0621 \u0648\u0633\u064A\u0627\u062C \u0643\u0627\u0645\u0644. \u0627\u0636\u063A\u0637 E \u0642\u0631\u0628 \u0627\u0644\u0644\u0648\u062D\u0629 \u0644\u0644\u0634\u0631\u0627\u0621 \u0645\u0642\u0627\u0628\u0644 650 \u0630\u0647\u0628\u0627\u064B.", "icon": "\u{1F404}" };
+    farmBuildings.push(sale);
+    registerFarmBuilding(ranch, "\u062D\u0636\u064A\u0631\u0629 \u0627\u0644\u0623\u0628\u0642\u0627\u0631", "\u0645\u0632\u0631\u0639\u0629 \u0623\u0628\u0642\u0627\u0631 \u0645\u0633\u0648\u0651\u0631\u0629 \u0645\u0639 \u062D\u0638\u064A\u0631\u0629 \u0631\u0626\u064A\u0633\u064A\u0629 \u0648\u0643\u0648\u062E \u0645\u0639\u062F\u0627\u062A \u0648\u0645\u0639\u0644\u0641 \u0648\u0645\u0634\u0631\u0628\u064A\u0629 \u0648\u0623\u0631\u0628\u0639 \u0628\u0642\u0631\u0627\u062A", "\u{1F404}");
+    ranch.visible = true;
+    sale.visible = !game.cattleFarmOwned;
+    return { ranch, sale };
+  }
   function addFarmhouseYard() {
     const yard = new Group();
     yard.position.set(-16, 0, 2.8);
@@ -31864,6 +32077,7 @@ void main() {
   for (const [x, z, s, k] of [[-12, 6, 1.2, "oak"], [-11, 2, 0.9, "golden"], [11, 5, 1.1, "pine"], [12, -1, 0.8, "oak"], [-8, 8, 0.7, "pine"], [8, 8, 0.8, "golden"], [-13, -4, 0.8, "oak"], [13, -6, 0.7, "pine"], [-15, 11, 1.15, "golden"], [15, 11, 1.05, "oak"], [-15, -9, 0.9, "pine"], [15, -9, 1.1, "oak"]]) addTree(x, z, s, k);
   addFruitOrchard();
   var pomegranateOrchard = addPomegranateOrchard();
+  var cattleFarm = addCattleFarm();
   var pathMesh = new Mesh(new BoxGeometry(23, 0.055, 1.65), pathMaterial);
   pathMesh.position.set(0, 0.015, 10.35);
   pathMesh.receiveShadow = true;
@@ -32761,13 +32975,14 @@ void main() {
   var cameraTarget = new Vector3();
   var farmerBlocked = [
     { minX: 37.2, maxX: 42.1, minZ: -8.5, maxZ: -4.75 },
+    { minX: 64.35, maxX: 74.25, minZ: -10.55, maxZ: -3.45 },
     { minX: -7.85, maxX: 7.85, minZ: -6.55, maxZ: 8.05 },
     { minX: -18.25, maxX: -13.75, minZ: 0.55, maxZ: 5.05 },
     { minX: -11.75, maxX: -6.25, minZ: -8.75, maxZ: -3.85 },
     { minX: 6.35, maxX: 9.65, minZ: -7.55, maxZ: -4.65 }
   ];
   var farmerCanStand = (x, z) => {
-    if (x < -64 || x > 64 || z < -55 || z > 55) return false;
+    if (x < -64 || x > 88 || z < -55 || z > 55) return false;
     return !farmerBlocked.some((r) => x > r.minX && x < r.maxX && z > r.minZ && z < r.maxZ);
   };
   var farmerHint = document.createElement("div");
@@ -32798,6 +33013,20 @@ void main() {
   window.addEventListener("blur", () => Object.keys(farmerKeys).forEach((k) => farmerKeys[k] = false));
   function farmerInteract() {
     const pos = farmerActor.group.position;
+    if (!game.cattleFarmOwned && Math.hypot(pos.x - cattleFarmPurchasePoint.x, pos.z - cattleFarmPurchasePoint.z) < 3.8) {
+      if (game.money < CATTLE_FARM_COST) {
+        say("\u062D\u0636\u064A\u0631\u0629 \u0627\u0644\u0623\u0628\u0642\u0627\u0631 \u0644\u0644\u0628\u064A\u0639 \u0645\u0642\u0627\u0628\u0644 650 \u0630\u0647\u0628\u0627\u064B. \u062A\u062D\u062A\u0627\u062C \u0625\u0644\u0649 " + (CATTLE_FARM_COST - game.money) + " \u0630\u0647\u0628 \u0625\u0636\u0627\u0641\u064A.");
+        return;
+      }
+      game.money -= CATTLE_FARM_COST;
+      game.cattleFarmOwned = true;
+      cattleFarm.ranch.visible = true;
+      cattleFarm.sale.visible = false;
+      save();
+      updateHud();
+      say("\u0645\u0628\u0631\u0648\u0643! \u0623\u0635\u0628\u062D\u062A \u062D\u0636\u064A\u0631\u0629 \u0627\u0644\u0623\u0628\u0642\u0627\u0631 \u0645\u0644\u0643\u0643. \u0627\u0644\u062D\u0638\u064A\u0631\u0629 \u0648\u0627\u0644\u0645\u0639\u062F\u0627\u062A \u0648\u0627\u0644\u0623\u0628\u0642\u0627\u0631 \u0623\u0635\u0628\u062D\u062A \u062C\u0627\u0647\u0632\u0629.");
+      return;
+    }
     if (!game.pomegranateOrchardOwned && Math.hypot(pos.x - pomegranatePurchasePoint.x, pos.z - pomegranatePurchasePoint.z) < 3.8) {
       if (game.money < POMEGRANATE_ORCHARD_COST) {
         say("\u0628\u0633\u062A\u0627\u0646 \u0627\u0644\u0631\u0645\u0627\u0646 \u0644\u0644\u0628\u064A\u0639 \u0645\u0642\u0627\u0628\u0644 450 \u0630\u0647\u0628\u0627\u064B. \u062A\u062D\u062A\u0627\u062C \u0625\u0644\u0649 " + (POMEGRANATE_ORCHARD_COST - game.money) + " \u0630\u0647\u0628 \u0625\u0636\u0627\u0641\u064A.");
