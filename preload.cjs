@@ -3,6 +3,12 @@ contextBridge.exposeInMainWorld('terraDesktop', {
   checkUpdates: () => ipcRenderer.invoke('check-for-updates'),
   installUpdate: () => ipcRenderer.invoke('install-update'),
   getLiveContent: () => ipcRenderer.invoke('get-live-content'),
+  getRuntimeFiles: () => ipcRenderer.invoke('get-runtime-files'),
+  onRuntimeUpdateStatus: callback => {
+    const listener = (_event, data) => callback(data);
+    ipcRenderer.on('runtime-update-status', listener);
+    return () => ipcRenderer.removeListener('runtime-update-status', listener);
+  },
   onUpdateStatus: callback => {
     const listener = (_event, data) => callback(data);
     ipcRenderer.on('update-status', listener);
