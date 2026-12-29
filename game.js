@@ -88,10 +88,10 @@ function drawAnimalPen(){
  ctx.beginPath();ctx.moveTo(844,372);ctx.lineTo(987,372);ctx.moveTo(844,419);ctx.lineTo(987,419);ctx.stroke();
  ctx.fillStyle='#fff0c7';ctx.font='bold 12px Tahoma';ctx.textAlign='center';ctx.fillText('الحظيرة',915,330);
  animals.slice(0,8).forEach((animal,index)=>{
-  const type=ANIMAL_TYPES&&ANIMAL_TYPES[animal.type];
-  if(!type)return;
+  const icons={chicken:'🐔',cow:'🐄',sheep:'🐑'};const icon=icons[animal.type];
+  if(!icon)return;
   const x=866+(index%3)*47,y=393+Math.floor(index/3)*39;
-  ctx.font='27px "Segoe UI Emoji",sans-serif';ctx.fillText(type.icon,x,y);
+  ctx.font='27px "Segoe UI Emoji",sans-serif';ctx.fillText(icon,x,y);
  });
  if(!animals.length){ctx.font='22px "Segoe UI Emoji",sans-serif';ctx.fillText('🐔',914,405)}
 }
