@@ -33,6 +33,8 @@ game.seasonIndex=Number.isInteger(game.seasonIndex)?((game.seasonIndex%4)+4)%4:0
 game.compost=Number.isFinite(game.compost)?Math.max(0,game.compost):2;
 game.feed=Number.isFinite(game.feed)?Math.max(0,game.feed):0;
 let mode='hoe',toastTimer=0,selectedCrop=crops[game.activeCrop]?game.activeCrop:'wheat';
+const farmBuildings=[];
+function registerFarmBuilding(group,name,subtitle,icon){group.userData.farmBuilding={name,subtitle,icon};farmBuildings.push(group)}
 const save=()=>{try{localStorage.setItem('terra-verde-save',JSON.stringify(game))}catch(e){console.warn('Save failed',e)}};
 const say=message=>{const el=$('#toast');if(!el)return;el.textContent=message;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),3400)};
 const currentWeather=()=>weatherTypes[(game.day*7+game.seasonIndex*3)%weatherTypes.length];
@@ -151,7 +153,7 @@ function addGardenPatch(x,z,seed=1){
  stoneBorder.instanceMatrix.needsUpdate=true;group.add(stoneBorder);
 }
 function addBarn(x,z){
- const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
+ const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);registerFarmBuilding(g,'الحظيرة','مخزن المزرعة والأدوات','🏚️');
  const wall=mat('#9a6843'),darkWood=mat('#70482f'),roofMat=mat('#914e39'),roofEdge=mat('#673d31');
  /* Stone footing lifts the timber walls visually off the grass. */
  box(g,3.95,.28,3.02,stone,0,.14,0);
@@ -299,6 +301,15 @@ function addBarn(x,z){
  }
  barnTiles.instanceMatrix.needsUpdate=true;if(barnTiles.instanceColor)barnTiles.instanceColor.needsUpdate=true;
  barnTiles.castShadow=true;barnTiles.receiveShadow=true;g.add(barnTiles);
+ /* Premium roof finish: layered eaves, weathered accents and a raised ridge crown. */
+ const barnRoofTrim=mat('#6d4034'),barnRoofHighlight=mat('#c17a5b');
+ for(const side of [-1,1]){
+  const eave=box(g,3.92,.13,.16,barnRoofTrim,0,2.55,side*1.48);eave.rotation.x=side*.48;
+  for(let i=0;i<7;i++){const cap=box(g,.22,.075,.18,i%3===0?barnRoofHighlight:roofEdge,-1.68+i*.56,2.59,side*1.52);cap.rotation.x=side*.48;}
+ }
+ const barnRidgeCaps=new THREE.InstancedMesh(new THREE.CylinderGeometry(.095,.095,.3,8),barnRoofHighlight,11),barnRidgeDummy=new THREE.Object3D();
+ for(let i=0;i<11;i++){barnRidgeDummy.position.set(-1.5+i*.3,4.02,0);barnRidgeDummy.rotation.z=Math.PI/2;barnRidgeDummy.updateMatrix();barnRidgeCaps.setMatrixAt(i,barnRidgeDummy.matrix)}
+ barnRidgeCaps.instanceMatrix.needsUpdate=true;barnRidgeCaps.castShadow=true;g.add(barnRidgeCaps);
  const stoneJoint=mat('#c0b49a'),woodGrain=mat('#d0a06a'),barnIron=mat('#49443d');
  for(const side of [-1,1]){
   for(let i=0;i<8;i++)box(g,.018,.19,.014,stoneJoint,-1.72+i*.49,.16,side*1.515);
@@ -341,7 +352,7 @@ function addBarn(x,z){
 
 }
 function addCoop(x,z){
- const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
+ const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);registerFarmBuilding(g,'بيت الدجاج','مسكن الدجاج ومكان جمع البيض','🐔');
  box(g,2.58,.2,2.18,stone,0,.1,0);
  box(g,2.4,1.65,2,woodLight,0,.92,0);
  /* Horizontal siding and dark corner posts. */
@@ -456,6 +467,15 @@ function addCoop(x,z){
  }
  coopRoofTiles.instanceMatrix.needsUpdate=true;if(coopRoofTiles.instanceColor)coopRoofTiles.instanceColor.needsUpdate=true;
  coopRoofTiles.castShadow=true;g.add(coopRoofTiles);
+ /* Premium coop roof: crisp eaves, contrasting tile caps and a rounded ridge. */
+ const coopEave=mat('#754438'),coopCap=mat('#d08a65');
+ for(const side of [-1,1]){
+  const fascia=box(g,2.42,.105,.13,coopEave,0,1.91,side*.99);fascia.rotation.x=side*.48;
+  for(let i=0;i<5;i++){const cap=box(g,.3,.07,.19,i%2?coopTile:coopCap,-.88+i*.44,1.96,side*1.02);cap.rotation.x=side*.48}
+ }
+ const coopRidgeCaps=new THREE.InstancedMesh(new THREE.CylinderGeometry(.085,.085,.28,8),coopCap,7),coopRidgeDummy=new THREE.Object3D();
+ for(let i=0;i<7;i++){coopRidgeDummy.position.set(-.84+i*.28,2.58,0);coopRidgeDummy.rotation.z=Math.PI/2;coopRidgeDummy.updateMatrix();coopRidgeCaps.setMatrixAt(i,coopRidgeDummy.matrix)}
+ coopRidgeCaps.instanceMatrix.needsUpdate=true;coopRidgeCaps.castShadow=true;g.add(coopRidgeCaps);
  const coopStoneLight=mat('#b2a991'),coopWoodEdge=mat('#d0a06a');
  for(const side of [-1,1]){
   for(let i=0;i<5;i++){
@@ -765,7 +785,7 @@ function addFarmer(){
  return {group:farmer,root,head,arms,legs};
 }
 function addFarmhouse(x,z){
- const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
+ const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);registerFarmBuilding(g,'منزل المزارع','البيت الرئيسي للمزرعة','🏡');
  const plaster=mat('#d4c39a'),trim=mat('#75523b'),roofMat=mat('#70443a'),roofTile=mat('#9b5944');
  box(g,4.15,.28,3.55,stone,0,.14,0);
  box(g,3.85,2.45,3.25,plaster,0,1.48,0);
@@ -924,7 +944,10 @@ function addFarmhouse(x,z){
   shingleDummy.rotation.set(side*.48,0,(col%2?-.018:.018));
   shingleDummy.scale.set(1,1,1);shingleDummy.updateMatrix();shingles.setMatrixAt(shingleIndex++,shingleDummy.matrix);
  }
- shingles.instanceMatrix.needsUpdate=true;shingles.castShadow=true;shingles.receiveShadow=true;g.add(shingles);
+ shingles.instanceMatrix.needsUpdate=true;
+  for(let i=0;i<shingleIndex;i++)shingles.setColorAt(i,new THREE.Color(i%7===0?'#874b3d':i%5===0?'#b87358':'#a85f49'));
+  if(shingles.instanceColor)shingles.instanceColor.needsUpdate=true;
+  shingles.castShadow=true;shingles.receiveShadow=true;g.add(shingles);
  /* A layered ridge roll and shaped verge caps finish the roof silhouette. */
  for(const side of [-1,1]){
   const verge=box(g,.12,.16,2.22,shingleEdge,side*2.08,3.03,side*.82);verge.rotation.x=side*.48;
@@ -1254,7 +1277,21 @@ function action(index){const p=game.plots[index];if(!p)return;
  refreshPlots()
 }
 const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();let pointerDown=false,lastPlot=-1;
-renderer.domElement.addEventListener('pointerdown',e=>{if(e.button!==0)return;pointerDown=true;const r=renderer.domElement.getBoundingClientRect();pointer.x=((e.clientX-r.left)/r.width)*2-1;pointer.y=-((e.clientY-r.top)/r.height)*2+1;raycaster.setFromCamera(pointer,camera);const hits=raycaster.intersectObjects(plotViews.map(p=>p.hit),false);if(hits.length){lastPlot=hits[0].object.userData.plot;action(lastPlot)}});
+const buildingCard=document.createElement('div');
+buildingCard.className='farm-building-card';buildingCard.setAttribute('role','status');buildingCard.setAttribute('aria-live','polite');
+buildingCard.innerHTML='<span class="farm-building-icon">🏡</span><span class="farm-building-copy"><small>مبنى المزرعة</small><strong></strong><em></em></span><button type="button" aria-label="إغلاق">×</button>';
+host.appendChild(buildingCard);
+buildingCard.querySelector('button').addEventListener('click',()=>buildingCard.classList.remove('visible'));
+function showBuilding(building){const data=building.userData.farmBuilding;if(!data)return;buildingCard.querySelector('.farm-building-icon').textContent=data.icon;buildingCard.querySelector('strong').textContent=data.name;buildingCard.querySelector('em').textContent=data.subtitle;buildingCard.classList.add('visible')}
+renderer.domElement.addEventListener('pointerdown',e=>{
+ if(e.button!==0)return;pointerDown=true;
+ const r=renderer.domElement.getBoundingClientRect();pointer.x=((e.clientX-r.left)/r.width)*2-1;pointer.y=-((e.clientY-r.top)/r.height)*2+1;
+ raycaster.setFromCamera(pointer,camera);
+ const buildingHits=raycaster.intersectObjects(farmBuildings,true);
+ if(buildingHits.length){let root=buildingHits[0].object;while(root.parent&&!root.userData.farmBuilding)root=root.parent;if(root.userData.farmBuilding){showBuilding(root);return}}
+ const hits=raycaster.intersectObjects(plotViews.map(p=>p.hit),false);
+ if(hits.length){buildingCard.classList.remove('visible');lastPlot=hits[0].object.userData.plot;action(lastPlot)}
+});
 renderer.domElement.addEventListener('pointerup',()=>{pointerDown=false;lastPlot=-1});
 renderer.domElement.addEventListener('pointercancel',()=>{pointerDown=false;lastPlot=-1});
 function setMode(next){mode=next;document.querySelectorAll('[data-mode]').forEach(b=>b.classList.toggle('active',b.dataset.mode===mode));const labels={hoe:'الحرث: انقر على حوض فارغ أو أزل الأعشاب.',plant:'الزراعة: اختر نوع البذور ثم انقر على حوض محروث.',water:'السقي: اسقِ المحاصيل مرة كل يوم.',harvest:'الحصاد: اجمع المحاصيل الناضجة.',compost:'السماد: حسّن خصوبة التربة.',weed:'الأعشاب: انقر على الحوض لإزالة الأعشاب.'};say(labels[mode]||'اختر حوضاً زراعياً.')}
