@@ -167,6 +167,21 @@ for(let i=0;i<18;i++){
  const center=sphere(meadow,.055,i%3===0?mat('#d98c82'):mat('#e8c96e'),x,.24,z,1,1,1);
  flowerCenters.push(center);
 }
+/* Tiny meadow butterflies: a few low-poly meshes add life without particle-heavy effects. */
+const butterflyMat=[new THREE.MeshBasicMaterial({color:'#f3d28b',side:THREE.DoubleSide}),new THREE.MeshBasicMaterial({color:'#d8c4ec',side:THREE.DoubleSide}),new THREE.MeshBasicMaterial({color:'#e8a9a0',side:THREE.DoubleSide})];
+const butterflyBodyMat=new THREE.MeshBasicMaterial({color:'#514b3b'});
+const butterflyGeometry=new THREE.SphereGeometry(.095,8,6);
+const butterflyBodyGeometry=new THREE.SphereGeometry(.035,7,5);
+const butterflies=[];
+for(let i=0;i<5;i++){
+ const group=new THREE.Group(),wings=[];
+ for(const side of [-1,1]){
+  const wing=new THREE.Mesh(butterflyGeometry,butterflyMat[i%butterflyMat.length]);
+  wing.scale.set(.9,.13,1);wing.position.set(side*.075,0,0);group.add(wing);wings.push({mesh:wing,side});
+ }
+ const body=new THREE.Mesh(butterflyBodyGeometry,butterflyBodyMat);body.scale.set(.7,1.5,.7);group.add(body);
+ scene.add(group);butterflies.push({group,wings,phase:i*1.71,centerX:Math.cos(i*2.4)*8.8,centerZ:Math.sin(i*2.4)*6.8});
+}
 /* Small natural stones around the outer meadow; instancing keeps the scene light. */
 const pebbleMesh=new THREE.InstancedMesh(new THREE.DodecahedronGeometry(.13,0),stone,76);
 const pebbleDummy=new THREE.Object3D();let pebbleCount=0;
@@ -312,7 +327,7 @@ const seasonalSky=['#b9c9b0','#c8d0b0','#c4b99f','#aebdca'];
 
 syncAnimals();refreshPlots();renderAnimalList();updateHud();
 const clock=new THREE.Clock();
-function animate(){requestAnimationFrame(animate);const t=clock.getElapsedTime();bladeMesh.rotation.z=Math.sin(t*.55)*.018;flowerMesh.rotation.y=Math.sin(t*.22)*.025;cropViews.forEach((crop,i)=>{if(crop)crop.rotation.z=Math.sin(t*1.45+i*.63)*.025});pondRipples.forEach((ring,i)=>{const pulse=(t*.22+i/3)%1;ring.scale.setScalar(.65+pulse*1.5);ring.material.opacity=.32*(1-pulse)});moteBase.forEach((m,i)=>{motePositions[i*3]=m.x+Math.sin(t*.32+m.phase)*.16;motePositions[i*3+1]=.8+((m.y-.8+t*.12+i*.037)%3.1);motePositions[i*3+2]=m.z+Math.cos(t*.27+m.phase)*.13});moteGeometry.attributes.position.needsUpdate=true;sun.position.x=-12+Math.sin(t*.035)*2.5;sun.intensity=(game.seasonIndex===3?1.72:2.05)+Math.sin(t*.09)*.16;
+function animate(){requestAnimationFrame(animate);const t=clock.getElapsedTime();bladeMesh.rotation.z=Math.sin(t*.55)*.018;flowerMesh.rotation.y=Math.sin(t*.22)*.025;butterflies.forEach((b,i)=>{const p=t*.42+b.phase;b.group.position.set(b.centerX+Math.sin(p)*1.15,.72+Math.sin(t*2.4+b.phase)*.18,b.centerZ+Math.cos(p*.83)*.78);b.group.rotation.y=-p*.65;b.group.rotation.z=Math.sin(p*1.6)*.12;const flap=Math.sin(t*13+b.phase)*.72;b.wings.forEach(w=>{w.mesh.rotation.z=w.side*flap})});cropViews.forEach((crop,i)=>{if(crop)crop.rotation.z=Math.sin(t*1.45+i*.63)*.025});pondRipples.forEach((ring,i)=>{const pulse=(t*.22+i/3)%1;ring.scale.setScalar(.65+pulse*1.5);ring.material.opacity=.32*(1-pulse)});moteBase.forEach((m,i)=>{motePositions[i*3]=m.x+Math.sin(t*.32+m.phase)*.16;motePositions[i*3+1]=.8+((m.y-.8+t*.12+i*.037)%3.1);motePositions[i*3+2]=m.z+Math.cos(t*.27+m.phase)*.13});moteGeometry.attributes.position.needsUpdate=true;sun.position.x=-12+Math.sin(t*.035)*2.5;sun.intensity=(game.seasonIndex===3?1.72:2.05)+Math.sin(t*.09)*.16;
  const weather=currentWeather(),isRain=weather.key==='rainy',isWind=weather.key==='windy',isSnow=game.seasonIndex===3;
  weatherPoints.visible=isRain||isSnow;
  weatherPoints.material.color.set(isSnow?'#f4f7ff':'#c7e4ef');
