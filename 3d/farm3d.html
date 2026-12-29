@@ -1,20 +1,28 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
-<head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Terra Verde 3D — تجربة المزرعة</title>
-<link rel="stylesheet" href="./farm3d.css">
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
-</head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#17251d"><title>Terra Verde — أرض الحياة</title><link rel="stylesheet" href="farm3d.css"></head>
 <body>
 <div class="shell">
-<header><div class="brand"><span>🌿</span><div><small>إعادة بناء المحرك ثلاثي الأبعاد</small><h1>Terra Verde <b>3D</b></h1></div></div><div class="stats"><span>اليوم <b id="day">1</b></span><span>ذهب <b id="gold">120</b></span><span>بذور <b id="seeds">12</b></span></div></header>
-<main><section class="viewport"><div id="stage"></div><div class="scene-label">وادي الخُضرة <small>نموذج تجريبي ثلاثي الأبعاد</small></div><div class="camera-hint">اسحب لتدوير الكاميرا · عجلة الفأرة للتقريب</div><div id="toast" role="status">اختر أداة ثم انقر على حوض زراعي.</div></section>
-<aside><section class="panel"><small class="eyebrow">أدوات المزرعة</small><h2>إدارة الأرض</h2><div class="tools">
-<button class="tool active" data-mode="hoe"><i>⛏</i><b>حرث</b></button><button class="tool" data-mode="plant"><i>🌱</i><b>زراعة</b></button><button class="tool" data-mode="water"><i>💧</i><b>سقي</b></button><button class="tool" data-mode="harvest"><i>🌾</i><b>حصاد</b></button><button class="tool" data-mode="compost"><i>♻</i><b>سماد</b></button></div></section>
-<section class="panel"><small class="eyebrow">المحاصيل</small><h2>البذور المختارة</h2><div class="crops"><button class="crop active" data-crop="wheat">🌾 <span>قمح</span></button><button class="crop" data-crop="carrot">🥕 <span>جزر</span></button><button class="crop" data-crop="pumpkin">🎃 <span>قرع</span></button></div></section>
-<section class="panel soil"><small class="eyebrow">حالة المزرعة</small><h2>صحة التربة</h2><div class="meter"><span>متوسط الخصوبة</span><b id="fertility">100%</b></div><div class="bar"><i id="fertilityBar"></i></div><div class="meter"><span>الأحواض المزروعة</span><b id="planted">0</b></div><div class="meter"><span>المحاصيل الجاهزة</span><b id="ready">0</b></div><div class="meter"><span>السماد</span><b id="compost">3</b></div></section>
-<button id="nextDay" class="next">🌅 إنهاء اليوم</button><button id="reset" class="reset">إعادة ضبط النموذج التجريبي</button>
-<p class="note">هذه صفحة اختبار مستقلة. لا تستبدل نسخة سطح المكتب الحالية ولا تغيّر ملفات الحفظ القديمة.</p></aside></main>
-</div><script type="module" src="./farm3d.js"></script>
+<header class="topbar"><div class="brand"><span>🌿</span><div><small>حياة تنمو معك</small><h1>أرض الحياة <b>TERRA VERDE 3D</b></h1></div></div>
+<div class="header-meta"><span id="season">🌷 الربيع</span><span id="weather">☀️ مشمس</span></div><div class="resources"><span>🪙 <b id="gold">100</b></span><span>🌰 <b id="seeds">10</b></span><span>🧺 <b id="stock">0</b></span></div><button id="checkUpdates" class="update-button">↻ تحديث اللعبة</button></header>
+<main>
+<section class="world-column"><div class="world-top"><div><small>مزرعتك ثلاثية الأبعاد</small><h2>وادي الخُضرة</h2></div><div class="day-chip" id="dayLabel">اليوم 1 · الربيع</div></div>
+<div class="viewport"><div id="stage"></div><div class="scene-label">المزرعة الرئيسية <small>عالم ثلاثي الأبعاد قابل للاستكشاف</small></div><div class="camera-hint">اسحب لتدوير الكاميرا · عجلة الفأرة للتقريب</div><div id="toast" role="status">اختر أداة ثم انقر على حوض زراعي.</div></div>
+<div class="world-footer"><span>🌱 الأحواض المزروعة: <b id="planted">0</b>/80</span><span>🌾 جاهز للحصاد: <b id="ready">0</b></span><span>💾 <b id="saveStatus">حفظ تلقائي</b></span></div>
+</section>
+<aside>
+<section class="panel"><small class="eyebrow">إدارة الأرض</small><h3>أدوات المزرعة</h3><div class="tools">
+<button class="tool active" data-mode="hoe"><i>⛏️</i><b>حرث</b></button><button class="tool" data-mode="plant"><i>🌱</i><b>زراعة</b></button><button class="tool" data-mode="water"><i>💧</i><b>سقي</b></button><button class="tool" data-mode="harvest"><i>🌾</i><b>حصاد</b></button><button class="tool" data-mode="compost"><i>♻️</i><b>تسميد</b></button><button class="tool" data-mode="weed"><i>🌿</i><b>إزالة الأعشاب</b></button></div></section>
+<section class="panel"><small class="eyebrow">اختيار المحصول</small><h3>ماذا ستزرع اليوم؟</h3><div class="crops"><button class="crop active" data-crop="wheat">🌾<span>قمح</span></button><button class="crop" data-crop="carrot">🥕<span>جزر</span></button><button class="crop" data-crop="pumpkin">🎃<span>قرع</span></button></div><button id="buySeeds" class="action wide">＋ شراء 5 بذور · 15 ذهب</button></section>
+<section class="panel"><small class="eyebrow">صحة الأرض</small><h3>خصوبة التربة</h3><div class="meter"><span>متوسط الخصوبة</span><b id="fertility">100%</b></div><div class="bar"><i id="fertilityBar"></i></div><div class="soil-stats"><span>🌿 أعشاب <b id="weeds">0</b></span><span>♻️ سماد <b id="compost">2</b></span></div></section>
+<section class="panel"><small class="eyebrow">الحظيرة</small><h3>الحيوانات</h3><div class="animal-shop"><button data-buy-animal="chicken">🐔<b>دجاجة</b><small>60 ذهب</small></button><button data-buy-animal="sheep">🐑<b>خروف</b><small>130 ذهب</small></button><button data-buy-animal="cow">🐄<b>بقرة</b><small>180 ذهب</small></button></div><div id="animalList" class="animal-list"><p class="empty">لا توجد حيوانات بعد.</p></div><div class="animal-resources"><span>🐾 <b id="animalCount">0</b></span><span>🌾 علف <b id="feedCount">0</b></span></div><div class="button-row"><button id="buyFeed" class="action">＋ شراء علف · 20</button><button id="feedAnimals" class="action">🌾 إطعام</button></div><div class="goods"><span>🥚 <b id="eggs">0</b></span><span>🥛 <b id="milk">0</b></span><span>🧶 <b id="wool">0</b></span><button id="sellGoods" class="action small-action">بيع</button></div></section>
+<section class="panel"><small class="eyebrow">اقتصاد المزرعة</small><h3>المخزن</h3><button id="sellCrops" class="action wide">🧺 بيع المحصول المخزن</button></section>
+<button id="nextDay" class="next-day">🌅 إنهاء اليوم والانتقال لليوم التالي</button><button id="saveButton" class="save-button">💾 حفظ التقدم الآن</button>
+<p class="offline-note">محرك 3D محلي داخل التطبيق. بيانات المزرعة القديمة محفوظة في نفس ملف الحفظ.</p>
+</aside>
+</main>
+<footer><span>🌿 Terra Verde</span><span>كل يوم فرصة لشيء جديد</span><span>إصدار محرك 3D</span></footer>
+</div>
+<div id="updateToast" class="update-toast" role="status"><span id="updateText">حالة التحديث</span><button id="installUpdate" hidden>إعادة التشغيل وتثبيت التحديث</button></div>
+<script src="farm3d.bundle.js"></script>
 </body></html>
