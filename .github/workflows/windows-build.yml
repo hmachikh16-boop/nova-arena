@@ -13,7 +13,6 @@ on:
       - 'style.css'
       - 'build/icon.svg'
       - 'scripts/create-icon.cjs'
-      - '3d/**'
 permissions:
   contents: write
 jobs:
