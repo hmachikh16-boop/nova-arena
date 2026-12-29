@@ -314,6 +314,31 @@ function addBarn(x,z){
  const hook=new THREE.Mesh(new THREE.TorusGeometry(.07,.018,5,9,Math.PI*1.45),mat('#b69b68'));
  hook.position.set(0,2.56,1.7);hook.rotation.x=Math.PI/2;g.add(hook);
 
+ /* Professional barn finish: irregular masonry courses, loft glazing and door ironwork. */
+ const barnStone=new THREE.InstancedMesh(new THREE.BoxGeometry(.42,.2,.13),stone,20);
+ const stoneDummy=new THREE.Object3D();let stoneIndex=0;
+ for(let row=0;row<2;row++)for(let col=0;col<10;col++){
+  stoneDummy.position.set(-1.78+col*.395,.16+row*.21,1.535);
+  stoneDummy.rotation.y=(col%2?-.025:.025);stoneDummy.updateMatrix();
+  barnStone.setMatrixAt(stoneIndex++,stoneDummy.matrix);
+  barnStone.setColorAt(stoneIndex-1,new THREE.Color(['#9b927e','#b0a48d','#887f70'][(col+row*2)%3]));
+ }
+ barnStone.instanceMatrix.needsUpdate=true;if(barnStone.instanceColor)barnStone.instanceColor.needsUpdate=true;
+ barnStone.castShadow=true;g.add(barnStone);
+ const loftGlass=new THREE.MeshStandardMaterial({color:'#9bb5ad',roughness:.25,metalness:.08});
+ box(g,.57,.34,.025,loftGlass,0,2.76,1.565);
+ for(const y of [2.57,2.95])box(g,.76,.065,.075,woodLight,0,y,1.62);
+ for(const side of [-1,1])box(g,.065,.48,.075,woodLight,side*.35,2.76,1.62);
+ box(g,.055,.34,.08,darkWood,0,2.76,1.635);
+ for(const side of [-1,1])for(const y of [.38,1.3]){
+  box(g,.32,.055,.035,ironDark,side*.25,y,1.76);
+  for(let rivet=0;rivet<3;rivet++)sphere(g,.025,mat('#b7a17b'),side*.25-.12+rivet*.12,y,1.785,.8,.8,.8);
+ }
+ for(const side of [-1,1])for(const end of [-1,1]){
+  const diagonal=box(g,.075,1.08,.07,woodLight,side*1.91,1.24,end*.92);
+  diagonal.rotation.y=side*.08;diagonal.rotation.z=end*.42;
+ }
+
 }
 function addCoop(x,z){
  const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
@@ -445,6 +470,31 @@ function addCoop(x,z){
  box(g,.68,.24,.055,signFrame,0,2.23,1.19);box(g,.54,.13,.025,signFace,0,2.23,1.225);
  for(let i=0;i<3;i++)box(g,.035,.075,.018,coopIron,(-1+i)*.12,2.23,1.245);
  for(let i=0;i<3;i++){const paver=box(g,.28,.07,.22,stone,-.34+i*.34,.045,2.0);paver.rotation.y=(i-1)*.08;}
+
+ /* Coop upgrade: stone-by-stone plinth, framed vents and durable door construction. */
+ const coopMasonry=new THREE.InstancedMesh(new THREE.BoxGeometry(.38,.16,.09),stone,12);
+ const coopStoneDummy=new THREE.Object3D();
+ for(let i=0;i<12;i++){
+  const side=i<6?-1:1,col=i%6;
+  coopStoneDummy.position.set(-.96+col*.38,.19,side*1.105);
+  coopStoneDummy.updateMatrix();coopMasonry.setMatrixAt(i,coopStoneDummy.matrix);
+  coopMasonry.setColorAt(i,new THREE.Color(['#a69b85','#8e8878','#b9ad94'][i%3]));
+ }
+ coopMasonry.instanceMatrix.needsUpdate=true;if(coopMasonry.instanceColor)coopMasonry.instanceColor.needsUpdate=true;
+ coopMasonry.castShadow=true;g.add(coopMasonry);
+ const ventDark=mat('#514537');
+ box(g,.56,.27,.035,ventDark,0,1.58,1.105);
+ for(let slat=0;slat<4;slat++)box(g,.48,.035,.045,woodLight,0,1.48+slat*.065,1.135);
+ box(g,.72,.075,.18,wood,0,1.76,1.14);
+ for(let plank=0;plank<4;plank++)box(g,.17,.78,.025,plank%2?wood:woodLight,-.255+plank*.17,.48,1.155);
+ for(const side of [-1,1])for(const y of [.24,.7]){
+  box(g,.19,.045,.035,coopIron,side*.34,y,1.19);
+  sphere(g,.027,coopBrass,side*.34,y,1.215,.8,.8,.8);
+ }
+ for(const side of [-1,1]){
+  box(g,2.38,.07,.12,coopIron,0,1.69,side*1.08);
+  for(let end=0;end<2;end++)box(g,.16,.12,.16,woodLight,(end?1:-1)*1.13,1.72,side*1.06);
+ }
 
 }
 /* Lightweight timber chicken run:/* Lightweight timber chicken run: an open-front enclosure behind the coop. */
@@ -905,6 +955,49 @@ function addFarmhouse(x,z){
  const bell=new THREE.Mesh(new THREE.SphereGeometry(.055,8,6),mat('#c6a15c'));
  bell.position.set(.43,1.82,2.13);g.add(bell);box(g,.025,.12,.025,houseIron,.43,1.9,2.13);
  for(const y of [.72,1.2])box(g,.42,.035,.025,plasterLight,0,y,1.84);
+
+ /* High-end farmhouse pass: varied masonry plinth and deeper window joinery. */
+ const houseStoneBatch=new THREE.InstancedMesh(new THREE.BoxGeometry(.43,.22,.12),stone,36);
+ const houseStoneDummy=new THREE.Object3D();let houseStoneIndex=0;
+ for(const side of [-1,1])for(let row=0;row<2;row++)for(let col=0;col<9;col++){
+  houseStoneDummy.position.set(-1.82+col*.455,.2+row*.22,side*1.68);
+  houseStoneDummy.rotation.y=(col%2?-.018:.018);houseStoneDummy.updateMatrix();
+  houseStoneBatch.setMatrixAt(houseStoneIndex++,houseStoneDummy.matrix);
+  houseStoneBatch.setColorAt(houseStoneIndex-1,new THREE.Color(['#a89d88','#928977','#b8ad98','#9b927f'][(col+row*3)%4]));
+ }
+ houseStoneBatch.instanceMatrix.needsUpdate=true;if(houseStoneBatch.instanceColor)houseStoneBatch.instanceColor.needsUpdate=true;
+ houseStoneBatch.castShadow=true;houseStoneBatch.receiveShadow=true;g.add(houseStoneBatch);
+ const gableTimber=mat('#684a36');
+ for(const side of [-1,1]){
+  box(g,.105,2.1,.085,gableTimber,side*1.82,1.52,1.73);
+  const gableRake=box(g,.09,1.28,.08,gableTimber,side*.92,3.28,1.76);gableRake.rotation.z=side*.62;
+  const knee=box(g,.075,.68,.075,trim,side*1.5,2.75,1.77);knee.rotation.z=side*.72;
+ }
+ box(g,3.55,.085,.07,gableTimber,0,2.58,1.76);
+ const windowGlass=new THREE.MeshStandardMaterial({color:'#a8c1b8',roughness:.22,metalness:.06});
+ for(const side of [-1,1]){
+  box(g,.72,.7,.035,windowGlass,side*1.22,1.62,1.805);
+  for(const xSide of [-1,1])box(g,.07,.82,.075,trim,side*1.22+xSide*.39,1.62,1.84);
+  for(const ySide of [-1,1])box(g,.86,.07,.075,woodLight,side*1.22,1.62+ySide*.39,1.84);
+  box(g,.045,.7,.07,trim,side*1.22,1.62,1.855);
+  box(g,.72,.045,.07,trim,side*1.22,1.62,1.855);
+  for(const end of [-1,1]){
+   const bracket=box(g,.075,.2,.09,woodLight,side*1.22+end*.28,1.0,1.91);
+   bracket.rotation.z=end*.2;
+  }
+ }
+ box(g,.72,.25,.045,windowGlass,0,1.67,1.865);
+ for(const side of [-1,1])box(g,.045,.24,.05,trim,side*.36,1.67,1.89);
+ box(g,1.02,.065,.16,woodLight,0,.19,2.12);
+ const doorPlate=new THREE.Mesh(new THREE.CircleGeometry(.055,10),mat('#c9a35e'));
+ doorPlate.position.set(.27,.96,1.89);g.add(doorPlate);
+ for(const side of [-1,1])for(const level of [.48,1.18,1.88])box(g,.13,.065,.12,gutterMat,side*2.08,level,1.7);
+ /* Small roof dormer vent adds a stronger roofline silhouette. */
+ const dormer=mat('#76513b');
+ box(g,.82,.46,.13,dormer,0,3.34,1.62);
+ box(g,.68,.24,.055,windowGlass,0,3.34,1.7);
+ const dormerRoof=box(g,1.02,.12,.62,roofMat,0,3.62,1.69);dormerRoof.rotation.x=-.12;
+ for(let slat=0;slat<3;slat++)box(g,.58,.035,.035,woodLight,0,3.25+slat*.09,1.735);
 
 }
 addBarn(-9,-6.3);addChickenRun();addFarmSupplies();addCoop(8,-6.2);
