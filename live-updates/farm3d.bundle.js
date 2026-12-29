@@ -30380,6 +30380,72 @@ void main() {
       buds.instanceMatrix.needsUpdate = true;
       g.add(buds);
     }
+    const detailDummy = new Object3D();
+    if (kind !== "pine") {
+      const bladeGeo = new SphereGeometry(0.105 * size, 6, 4);
+      const blades = new InstancedMesh(bladeGeo, mat(kind === "golden" ? "#c2a653" : "#739b4d"), 34);
+      const leafPalette = kind === "golden" ? ["#b18c42", "#c2a653", "#d0b765", "#87964a"] : ["#527f43", "#6b9149", "#83a957", "#9bb866"];
+      for (let i = 0; i < 34; i++) {
+        const a = i * 2.399 + 0.4, ring = 0.62 + i % 4 * 0.075;
+        detailDummy.position.set(Math.cos(a) * ring * size, (1.78 + i % 6 * 0.105) * size, Math.sin(a) * ring * 0.76 * size);
+        detailDummy.rotation.set(0.25 + Math.sin(a) * 0.45, a, Math.cos(a) * 0.5);
+        detailDummy.scale.set(0.55, 1.65 + i % 3 * 0.22, 0.42);
+        detailDummy.updateMatrix();
+        blades.setMatrixAt(i, detailDummy.matrix);
+        blades.setColorAt(i, new Color(leafPalette[i % leafPalette.length]));
+      }
+      blades.instanceMatrix.needsUpdate = true;
+      if (blades.instanceColor) blades.instanceColor.needsUpdate = true;
+      g.add(blades);
+      for (let i = 0; i < 5; i++) {
+        const a = i * 1.257 + 0.3;
+        addLimb(
+          [Math.cos(a) * 0.38 * size, 1.78 * size, Math.sin(a) * 0.32 * size],
+          [Math.cos(a) * 0.94 * size, 2.12 * size, Math.sin(a) * 0.78 * size],
+          9e-3,
+          0.022,
+          barkLight,
+          5
+        );
+      }
+      const fallen = new InstancedMesh(new SphereGeometry(0.075 * size, 6, 4), mat(kind === "golden" ? "#b99a4c" : "#71894a"), 9);
+      for (let i = 0; i < 9; i++) {
+        const a = i * 2.4, rad = 0.38 + i % 3 * 0.12;
+        detailDummy.position.set(Math.cos(a) * rad * size, 0.025 * size, Math.sin(a) * rad * 0.78 * size);
+        detailDummy.rotation.set(0.05, a, 0.15);
+        detailDummy.scale.set(1.35, 0.18, 0.62);
+        detailDummy.updateMatrix();
+        fallen.setMatrixAt(i, detailDummy.matrix);
+      }
+      fallen.instanceMatrix.needsUpdate = true;
+      g.add(fallen);
+    } else {
+      const cones = new InstancedMesh(new ConeGeometry(0.065 * size, 0.19 * size, 6), mat("#76543a"), 8);
+      for (let i = 0; i < 8; i++) {
+        const a = i * 2.4 + 0.2, rad = 0.48 + i % 3 * 0.13;
+        detailDummy.position.set(Math.cos(a) * rad * size, (1.65 + i % 4 * 0.31) * size, Math.sin(a) * rad * 0.8 * size);
+        detailDummy.rotation.set(0.22, a, 0.35);
+        detailDummy.scale.set(1, 1, 1);
+        detailDummy.updateMatrix();
+        cones.setMatrixAt(i, detailDummy.matrix);
+      }
+      cones.instanceMatrix.needsUpdate = true;
+      g.add(cones);
+    }
+    const mossPalette = ["#526f3d", "#66834a", "#7b9251"];
+    const moss = new InstancedMesh(new SphereGeometry(0.14 * size, 7, 5), mat(mossPalette[0]), 10);
+    for (let i = 0; i < 10; i++) {
+      const a = i * 2.399, rad = 0.25 + i % 3 * 0.12;
+      detailDummy.position.set(Math.cos(a) * rad * size, 0.075 * size, Math.sin(a) * rad * 0.78 * size);
+      detailDummy.rotation.set(0, a, 0);
+      detailDummy.scale.set(1.35, 0.34, 0.9);
+      detailDummy.updateMatrix();
+      moss.setMatrixAt(i, detailDummy.matrix);
+      moss.setColorAt(i, new Color(mossPalette[i % 3]));
+    }
+    moss.instanceMatrix.needsUpdate = true;
+    if (moss.instanceColor) moss.instanceColor.needsUpdate = true;
+    g.add(moss);
     g.userData.treeKind = kind;
     g.userData.treeScale = size;
     return g;
