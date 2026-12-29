@@ -87,41 +87,30 @@ const ridgeMat=mat('#906345'),wetRidgeMat=mat('#654633');
 const ridgeGeometry=new THREE.BoxGeometry(.16,.035,.82);
 function box(parent,w,h,d,material,x,y,z){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
 function sphere(parent,r,material,x,y,z,sx=1,sy=1,sz=1){const m=new THREE.Mesh(new THREE.SphereGeometry(r,10,8),material);m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
-function addTree(x,z,size=1){
+function addTree(x,z,size=1,kind='oak'){
  const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
- const bark=mat('#765036'),barkLight=mat('#98704b');
+ const bark=mat(kind==='golden'?'#806044':'#765036'),barkLight=mat('#98704b');
  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.13*size,.27*size,1.55*size,7),bark);
  trunk.position.y=.78*size;trunk.castShadow=true;trunk.receiveShadow=true;g.add(trunk);
- /* Exposed roots make the tree sit naturally on the ground. */
- for(let i=0;i<5;i++){
-  const a=i*Math.PI*2/5;
-  const root=box(g,.12*size,.1*size,.78*size,bark,Math.cos(a)*.18*size,.07*size,Math.sin(a)*.18*size);
-  root.rotation.y=a;root.rotation.x=-.12;
- }
- /* Branches are angled and tapered instead of looking like stacked blocks. */
- for(let i=0;i<4;i++){
-  const a=i*Math.PI*.5+.35,branch=new THREE.Mesh(new THREE.CylinderGeometry(.045*size,.085*size,.9*size,6),barkLight);
-  branch.position.set(Math.cos(a)*.27*size,1.28*size,Math.sin(a)*.27*size);
-  branch.rotation.z=Math.cos(a)*-.62;branch.rotation.x=Math.sin(a)*.62;
-  branch.castShadow=true;g.add(branch);
- }
- const crownShapes=[
-  {x:-.42,y:1.72,z:0,s:.77},{x:.38,y:1.82,z:.08,s:.82},
-  {x:0,y:2.24,z:-.12,s:.76},{x:-.12,y:1.94,z:.46,s:.68},
-  {x:.12,y:1.72,z:-.46,s:.7},{x:-.48,y:2.12,z:-.24,s:.57},
-  {x:.48,y:2.08,z:.32,s:.6}
- ];
- crownShapes.forEach((c,i)=>{
-  const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(c.s*size,1),i%3===0?leafLight:leaf);
-  crown.position.set(c.x*size,c.y*size,c.z*size);
-  crown.scale.set(1.08,.86+(i%3)*.1,.98);
-  crown.rotation.set((i%2)*.16,i*1.17,(i%3-1)*.1);
-  crown.castShadow=true;crown.receiveShadow=true;g.add(crown);
- });
- /* Small leaf highlights break up the silhouette without expensive particles. */
- for(let i=0;i<5;i++){
-  const a=i*2.4,detail=sphere(g,.095*size,i%2?leafLight:leaf,Math.cos(a)*.72*size,1.8*size+(i%3)*.2*size,Math.sin(a)*.62*size,.9,1.1,.9);
-  detail.castShadow=false;
+ for(let i=0;i<5;i++){const a=i*Math.PI*2/5,root=box(g,.12*size,.1*size,.78*size,bark,Math.cos(a)*.18*size,.07*size,Math.sin(a)*.18*size);root.rotation.y=a;root.rotation.x=-.12}
+ for(let i=0;i<4;i++){const a=i*Math.PI*.5+.35,branch=new THREE.Mesh(new THREE.CylinderGeometry(.045*size,.085*size,.9*size,6),barkLight);branch.position.set(Math.cos(a)*.27*size,1.28*size,Math.sin(a)*.27*size);branch.rotation.z=Math.cos(a)*-.62;branch.rotation.x=Math.sin(a)*.62;branch.castShadow=true;g.add(branch)}
+ if(kind==='pine'){
+  const pineMat=mat('#416b43'),pineLight=mat('#64894d');
+  for(let i=0;i<4;i++){
+   const h=(1.05-i*.13)*size,r=(.88-i*.16)*size;
+   const layer=new THREE.Mesh(new THREE.ConeGeometry(r,h,7,1),i%2?pineLight:pineMat);
+   layer.position.y=(1.15+i*.48)*size;layer.castShadow=true;layer.receiveShadow=true;g.add(layer);
+  }
+  const tip=new THREE.Mesh(new THREE.ConeGeometry(.13*size,.42*size,7),pineLight);tip.position.y=3.12*size;g.add(tip);
+ }else{
+  const palette=kind==='golden'?['#a58b43','#c0a653','#8f9b4c']:kind==='dark'?['#3f6d3e','#527e43','#658d4c']:['#527f43','#6b9149','#83a957'];
+  const crownMats=palette.map(color=>mat(color));
+  const crownShapes=[
+   {x:-.42,y:1.72,z:0,s:.77},{x:.38,y:1.82,z:.08,s:.82},{x:0,y:2.24,z:-.12,s:.76},
+   {x:-.12,y:1.94,z:.46,s:.68},{x:.12,y:1.72,z:-.46,s:.7},{x:-.48,y:2.12,z:-.24,s:.57},{x:.48,y:2.08,z:.32,s:.6}
+  ];
+  crownShapes.forEach((c,i)=>{const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(c.s*size,1),crownMats[i%palette.length]);crown.position.set(c.x*size,c.y*size,c.z*size);crown.scale.set(1.08,.86+(i%3)*.1,.98);crown.rotation.set((i%2)*.16,i*1.17,(i%3-1)*.1);crown.castShadow=true;crown.receiveShadow=true;g.add(crown)});
+  for(let i=0;i<5;i++){const a=i*2.4,detail=sphere(g,.095*size,i%2?leafLight:leaf,Math.cos(a)*.72*size,1.8*size+(i%3)*.2*size,Math.sin(a)*.62*size,.9,1.1,.9);detail.castShadow=false}
  }
 }
 /* Flowering garden borders:/* Flowering garden borders: compact instanced shrubs and blossoms around farm buildings. */
@@ -335,12 +324,55 @@ function addFruitOrchard(){
  for(let i=0;i<5;i++){dummy.position.set(17.35+Math.sin(i*.8)*.12,.055,9+i*.29);dummy.rotation.set(0,i*.4,0);dummy.scale.set(1.35,.28,1);dummy.updateMatrix();entryStones.setMatrixAt(i,dummy.matrix)}
  entryStones.instanceMatrix.needsUpdate=true;scene.add(entryStones);
 }
+/* A lived-in farmhouse with a porch, pitched roof, chimney and garden details. */
+function addFarmhouse(x,z){
+ const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
+ const plaster=mat('#d4c39a'),trim=mat('#75523b'),roofMat=mat('#70443a'),roofTile=mat('#9b5944');
+ box(g,4.15,.28,3.55,stone,0,.14,0);
+ box(g,3.85,2.45,3.25,plaster,0,1.48,0);
+ /* Two sloped roof panels meet at a raised ridge. */
+ for(const side of [-1,1]){
+  const panel=box(g,4.25,.2,2.15,roofMat,0,3.05,side*.82);panel.rotation.x=side*.48;
+  const fascia=box(g,4.3,.16,.13,trim,0,2.42,side*1.62);fascia.rotation.x=side*.48;
+  for(let row=0;row<4;row++){
+   const tile=box(g,4.12,.045,.055,roofTile,0,3.38-row*.28,side*(.18+row*.42));tile.rotation.x=side*.48;
+  }
+ }
+ box(g,4.35,.18,.2,trim,0,3.95,0);
+ /* Front gable silhouette and decorative timber braces. */
+ const gableShape=new THREE.Shape();gableShape.moveTo(-1.92,0);gableShape.lineTo(1.92,0);gableShape.lineTo(0,1.35);gableShape.closePath();
+ const gable=new THREE.Mesh(new THREE.ShapeGeometry(gableShape),plaster);gable.position.set(0,2.7,1.64);gable.castShadow=true;g.add(gable);
+ box(g,.09,1.2,.1,trim,0,3.25,1.69);
+ for(const side of [-1,1]){const brace=box(g,.09,.9,.09,trim,side*.78,3.12,1.69);brace.rotation.z=side*.72}
+ /* Front door, stone steps, framed windows and flower boxes. */
+ box(g,.92,1.78,.1,trim,0,.99,1.68);box(g,.72,1.56,.055,woodLight,0,.96,1.75);
+ box(g,.09,.1,.06,mat('#d6b45d'),.27,.96,1.8);
+ for(const side of [-1,1]){
+  box(g,.82,.82,.1,trim,side*1.22,1.62,1.68);box(g,.64,.64,.055,mat('#a9c2b2'),side*1.22,1.62,1.75);
+  box(g,.06,.7,.045,woodLight,side*1.22,1.62,1.79);box(g,.68,.06,.045,woodLight,side*1.22,1.62,1.79);
+  box(g,.96,.12,.32,wood,side*1.22,1.12,1.86);
+  for(let j=0;j<3;j++)sphere(g,.09,j%2?leafLight:leaf,side*1.22-.28+j*.28,1.27,1.86,.8,.65,.8);
+ }
+ box(g,1.25,.12,.58,stone,0,.08,2.05);box(g,1.05,.1,.42,stone,0,.17,1.86);
+ /* Covered porch supported by timber posts. */
+ const porchRoof=box(g,2.45,.16,1.18,roofMat,0,2.48,2.08);porchRoof.rotation.x=-.08;
+ for(const side of [-1,1]){box(g,.13,2.35,.13,trim,side*1.08,1.2,2.52);box(g,.2,.12,.2,woodLight,side*1.08,.12,2.52)}
+ /* Stone chimney, cap and tiny attic round window. */
+ box(g,.52,1.5,.52,mat('#92705a'),1.3,3.45,-.72);box(g,.68,.13,.68,stone,1.3,4.22,-.72);
+ sphere(g,.24,mat('#a7b9a0'),0,3.18,1.72,1,1,.25);
+ /* Garden path and a small picket fence to frame the home. */
+ const walk=new THREE.InstancedMesh(new THREE.BoxGeometry(.62,.07,.42),stone,8),dummy=new THREE.Object3D();
+ for(let i=0;i<8;i++){dummy.position.set(-.15-i*.13,.045,2.85+i*.62);dummy.rotation.y=(i%2?-.08:.06);dummy.scale.set(1,1,1);dummy.updateMatrix();walk.setMatrixAt(i,dummy.matrix)}
+ walk.instanceMatrix.needsUpdate=true;scene.add(walk);
+ addFenceLine(x-2.7,z-1.65,x+2.7,z-1.65);addFenceLine(x-2.7,z-1.65,x-2.7,z+.5);addFenceLine(x+2.7,z-1.65,x+2.7,z+.5);
+}
 addBarn(-9,-6.3);addChickenRun();addFarmSupplies();addCoop(8,-6.2);
+addFarmhouse(-16,2.8);
 addGardenPatch(-11.15,-5.15,1.2);
 addGardenPatch(-6.55,-6.65,2.4);
 addGardenPatch(6.35,-5.55,3.1);
 addGardenPatch(9.65,-7.15,4.6);
-for(const [x,z,s] of [[-12,6,1.2],[-11,2,.9],[11,5,1.1],[12,-1,.8],[-8,8,.7],[8,8,.8],[-13,-4,.8],[13,-6,.7],[-15,11,1.15],[15,11,1.05],[-15,-9,.9],[15,-9,1.1]])addTree(x,z,s);
+for(const [x,z,s,k] of [[-12,6,1.2,'oak'],[-11,2,.9,'golden'],[11,5,1.1,'pine'],[12,-1,.8,'oak'],[-8,8,.7,'pine'],[8,8,.8,'golden'],[-13,-4,.8,'oak'],[13,-6,.7,'pine'],[-15,11,1.15,'golden'],[15,11,1.05,'oak'],[-15,-9,.9,'pine'],[15,-9,1.1,'oak']])addTree(x,z,s,k);
 addFruitOrchard();
 const pathMesh=new THREE.Mesh(new THREE.BoxGeometry(23,.055,1.65),pathMaterial);pathMesh.position.set(0,.015,10.35);pathMesh.receiveShadow=true;scene.add(pathMesh);
 const pathPavers=new THREE.InstancedMesh(new THREE.BoxGeometry(.62,.075,.42),stone,25);
