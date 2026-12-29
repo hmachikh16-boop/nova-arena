@@ -189,6 +189,59 @@ function addTree(x,z,size=1,kind='oak'){
   }
   buds.instanceMatrix.needsUpdate=true;g.add(buds);
  }
+ // Fine finishing pass: twig tips, small leaf blades, moss and species-specific ground details.
+ if(kind!=='pine'){
+  const bladeGeo=new THREE.SphereGeometry(.105*size,6,4);
+  const blades=new THREE.InstancedMesh(bladeGeo,mat(kind==='golden'?'#c2a653':'#739b4d'),34);
+  const leafPalette=kind==='golden'?['#b18c42','#c2a653','#d0b765','#87964a']:['#527f43','#6b9149','#83a957','#9bb866'];
+  for(let i=0;i<34;i++){
+   const a=i*2.399+.4,ring=.62+(i%4)*.075;
+   dummy.position.set(Math.cos(a)*ring*size,(1.78+(i%6)*.105)*size,Math.sin(a)*ring*.76*size);
+   dummy.rotation.set(.25+Math.sin(a)*.45,a,Math.cos(a)*.5);
+   dummy.scale.set(.55,1.65+(i%3)*.22,.42);
+   dummy.updateMatrix();blades.setMatrixAt(i,dummy.matrix);
+   blades.setColorAt(i,new THREE.Color(leafPalette[i%leafPalette.length]));
+  }
+  blades.instanceMatrix.needsUpdate=true;if(blades.instanceColor)blades.instanceColor.needsUpdate=true;
+  g.add(blades);
+  // A few slender twig extensions peek through the crown edge.
+  for(let i=0;i<5;i++){
+   const a=i*1.257+.3;
+   addLimb([Math.cos(a)*.38*size,1.78*size,Math.sin(a)*.32*size],
+           [Math.cos(a)*.94*size,2.12*size,Math.sin(a)*.78*size],.009,.022,barkLight,5);
+  }
+  // Fallen leaves form a subtle natural transition at the foot of broadleaf trees.
+  const fallen=new THREE.InstancedMesh(new THREE.SphereGeometry(.075*size,6,4),mat(kind==='golden'?'#b99a4c':'#71894a'),9);
+  for(let i=0;i<9;i++){
+   const a=i*2.4,rad=.38+(i%3)*.12;
+   dummy.position.set(Math.cos(a)*rad*size,.025*size,Math.sin(a)*rad*.78*size);
+   dummy.rotation.set(.05,a,.15);dummy.scale.set(1.35,.18,.62);
+   dummy.updateMatrix();fallen.setMatrixAt(i,dummy.matrix);
+  }
+  fallen.instanceMatrix.needsUpdate=true;g.add(fallen);
+ }else{
+  // Small woody cones sit beneath selected pine whorls.
+  const cones=new THREE.InstancedMesh(new THREE.ConeGeometry(.065*size,.19*size,6),mat('#76543a'),8);
+  for(let i=0;i<8;i++){
+   const a=i*2.4+.2,rad=.48+(i%3)*.13;
+   dummy.position.set(Math.cos(a)*rad*size,(1.65+(i%4)*.31)*size,Math.sin(a)*rad*.8*size);
+   dummy.rotation.set(.22,a,.35);dummy.scale.set(1,1,1);
+   dummy.updateMatrix();cones.setMatrixAt(i,dummy.matrix);
+  }
+  cones.instanceMatrix.needsUpdate=true;g.add(cones);
+ }
+ // Soft moss cushions around the exposed roots add a grounded, aged finish.
+ const mossPalette=['#526f3d','#66834a','#7b9251'];
+ const moss=new THREE.InstancedMesh(new THREE.SphereGeometry(.14*size,7,5),mat(mossPalette[0]),10);
+ for(let i=0;i<10;i++){
+  const a=i*2.399,rad=.25+(i%3)*.12;
+  dummy.position.set(Math.cos(a)*rad*size,.075*size,Math.sin(a)*rad*.78*size);
+  dummy.rotation.set(0,a,0);dummy.scale.set(1.35,.34,.9);
+  dummy.updateMatrix();moss.setMatrixAt(i,dummy.matrix);
+  moss.setColorAt(i,new THREE.Color(mossPalette[i%3]));
+ }
+ moss.instanceMatrix.needsUpdate=true;if(moss.instanceColor)moss.instanceColor.needsUpdate=true;
+ g.add(moss);
  g.userData.treeKind=kind;g.userData.treeScale=size;
  return g;
 }
