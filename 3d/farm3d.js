@@ -178,8 +178,9 @@ const moteGeometry=new THREE.BufferGeometry();moteGeometry.setAttribute('positio
 const motes=new THREE.Points(moteGeometry,new THREE.PointsMaterial({color:'#fff0c4',size:.075,transparent:true,opacity:.48,depthWrite:false,sizeAttenuation:true}));scene.add(motes);
 
 function buildBeds(){
- const fieldBase=new THREE.Mesh(new THREE.BoxGeometry(15.05,.075,13.05),mat('#6d5037'));
- fieldBase.position.set(0,-.002,0);fieldBase.receiveShadow=true;grid.add(fieldBase);
+ const fieldSoil=mat('#ffffff');fieldSoil.map=soilTexture;fieldSoil.map.repeat.set(4,3);
+ const fieldBase=new THREE.Mesh(new THREE.BoxGeometry(15.05,.04,13.05),fieldSoil);
+ fieldBase.position.set(0,-.015,0);fieldBase.receiveShadow=true;grid.add(fieldBase);
  for(let i=0;i<80;i++){
   const col=i%10,row=Math.floor(i/10),x=(col-4.5)*1.45,z=(row-4.5)*1.28;
   const group=new THREE.Group();group.position.set(x,0,z);grid.add(group);
