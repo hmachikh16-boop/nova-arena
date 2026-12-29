@@ -1,22 +1,25 @@
 {
   "name": "terra-verde",
-  "version": "0.3.4",
+  "version": "0.4.0",
   "private": true,
   "description": "Terra Verde - Arabic cozy farming desktop game",
   "author": "Terra Verde",
   "main": "main.cjs",
   "scripts": {
-    "start": "electron .",
-    "dist": "node scripts/create-icon.cjs && electron-builder --win"
+    "start": "npm run build:renderer && electron .",
+    "dist": "node scripts/create-icon.cjs && npm run build:renderer && electron-builder --win",
+    "build:renderer": "esbuild 3d/farm3d.js --bundle --format=iife --platform=browser --outfile=3d/farm3d.bundle.js"
   },
   "dependencies": {
-    "electron-updater": "^6.6.2"
+    "electron-updater": "^6.6.2",
+    "three": "^0.180.0"
   },
   "devDependencies": {
     "electron": "^35.0.0",
     "electron-builder": "^26.0.0",
     "sharp": "^0.34.3",
-    "png-to-ico": "^2.1.0"
+    "png-to-ico": "^2.1.0",
+    "esbuild": "^0.25.5"
   },
   "build": {
     "appId": "com.terraverde.game",
