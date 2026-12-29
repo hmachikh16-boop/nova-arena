@@ -6,6 +6,88 @@ const { autoUpdater } = require('electron-updater');
 
 const REPO_RAW = 'https://raw.githubusercontent.com/hmachikh16-boop/nova-arena/main/live-content/';
 const LIVE_DIR = () => path.join(app.getPath('userData'), 'live-content');
+
+const RUNTIME_RAW = 'https://raw.githubusercontent.com/hmachikh16-boop/nova-arena/main/live-updates/';
+const RUNTIME_DIR = () => path.join(app.getPath('userData'), 'live-updates');
+
+async function readRuntimeFiles() {
+  const fallback = async () => ({
+    version: 'embedded',
+    game: await fs.readFile(path.join(__dirname, 'game.js'), 'utf8'),
+    style: await fs.readFile(path.join(__dirname, 'style.css'), 'utf8')
+  });
+  try {
+    const dir = RUNTIME_DIR();
+    const pointer = JSON.parse(await fs.readFile(path.join(dir, 'current-runtime.json'), 'utf8'));
+    if (!/^\\d+\\.\\d+\\.\\d+$/.test(String(pointer.version || ''))) throw new Error('Invalid runtime pointer');
+    const folder = path.join(dir, pointer.version);
+    return {
+      version: pointer.version,
+      game: await fs.readFile(path.join(folder, 'game.js'), 'utf8'),
+      style: await fs.readFile(path.join(folder, 'style.css'), 'utf8')
+    };
+  } catch {
+    return fallback();
+  }
+}
+
+function sendRuntimeUpdate(status, message = '') {
+  if (win && !win.isDestroyed()) win.webContents.send('runtime-update-status', { status, message });
+}
+
+async function checkRuntimeUpdates() {
+  sendRuntimeUpdate('checking', 'جارٍ فحص تحديثات اللعبة والميزات...');
+  try {
+    const response = await fetch(RUNTIME_RAW + 'manifest.json', { headers: { 'Cache-Control': 'no-cache' } });
+    if (!response.ok) throw new Error('تعذر الوصول إلى بيان تحديثات الميزات (' + response.status + ')');
+    const manifest = await response.json();
+    if (!manifest || !/^\\d+\\.\\d+\\.\\d+$/.test(String(manifest.version || '')) || !manifest.files) {
+      throw new Error('بيان تحديثات الميزات غير صالح.');
+    }
+    const required = ['game.js', 'style.css'];
+    for (const name of required) {
+      const item = manifest.files[name];
+      if (!item || item.file !== name || !/^[a-f0-9]{64}$/i.test(item.sha256 || '')) {
+        throw new Error('بيانات الملف ' + name + ' غير صالحة.');
+      }
+    }
+    let current = null;
+    try { current = JSON.parse(await fs.readFile(path.join(RUNTIME_DIR(), 'current-runtime.json'), 'utf8')); } catch {}
+    if (current && compareVersions(manifest.version, current.version) <= 0) {
+      sendRuntimeUpdate('latest', 'ميزات اللعبة محدثة (' + current.version + ').');
+      return { ok: true, updated: false, version: current.version };
+    }
+    const downloaded = {};
+    for (const name of required) {
+      const fileResponse = await fetch(RUNTIME_RAW + name, { headers: { 'Cache-Control': 'no-cache' } });
+      if (!fileResponse.ok) throw new Error('تعذر تنزيل ' + name + ' (' + fileResponse.status + ')');
+      const bytes = Buffer.from(await fileResponse.arrayBuffer());
+      const digest = crypto.createHash('sha256').update(bytes).digest('hex');
+      if (digest.toLowerCase() !== manifest.files[name].sha256.toLowerCase()) {
+        throw new Error('فشل التحقق من سلامة الملف ' + name + '.');
+      }
+      downloaded[name] = bytes;
+    }
+    const root = RUNTIME_DIR(), folder = path.join(root, manifest.version);
+    await fs.mkdir(folder, { recursive: true });
+    for (const name of required) {
+      const temp = path.join(folder, name + '.tmp');
+      await fs.writeFile(temp, downloaded[name]);
+      await fs.rename(temp, path.join(folder, name));
+    }
+    const pointerTemp = path.join(root, 'current-runtime.json.tmp');
+    await fs.writeFile(pointerTemp, JSON.stringify({ version: manifest.version }), 'utf8');
+    await fs.rename(pointerTemp, path.join(root, 'current-runtime.json'));
+    sendRuntimeUpdate('downloaded', 'تم تنزيل تحسينات اللعبة ' + manifest.version + '. اضغط «تطبيق التحسينات» لإظهارها.');
+    return { ok: true, updated: true, version: manifest.version };
+  } catch (error) {
+    const detail = error && error.message ? error.message : String(error);
+    console.error('[Terra Verde runtime updater]', detail);
+    sendRuntimeUpdate('error', 'تعذر تحديث ميزات اللعبة: ' + detail);
+    return { ok: false, error: detail };
+  }
+}
+
 let win;
 let updateState = 'idle';
 
@@ -100,6 +182,7 @@ app.whenReady().then(() => {
   });
   setTimeout(() => {
     checkLiveContentUpdates();
+    checkRuntimeUpdates();
     autoUpdater.checkForUpdates().catch(error => {
       console.error('[Terra Verde updater startup]', error);
       sendUpdate('error', 'تعذر فحص تحديث البرنامج: ' + (error.message || String(error)));
@@ -107,17 +190,19 @@ app.whenReady().then(() => {
   }, 4500);
 });
 ipcMain.handle('get-live-content', () => readLiveContent());
+ipcMain.handle('get-runtime-files', () => readRuntimeFiles());
 ipcMain.handle('check-for-updates', async () => {
   const contentResult = await checkLiveContentUpdates();
+  const runtimeResult = await checkRuntimeUpdates();
   try {
     sendUpdate('checking', 'جارٍ فحص تحديث البرنامج...');
     await autoUpdater.checkForUpdates();
-    return { ok: true, content: contentResult };
+    return { ok: true, content: contentResult, runtime: runtimeResult };
   } catch (error) {
     const detail = error && error.message ? error.message : String(error || 'Unknown updater error');
     console.error('[Terra Verde updater check]', detail);
     sendUpdate('error', 'تعذر فحص تحديث البرنامج: ' + detail);
-    return { ok: false, error: detail, content: contentResult };
+    return { ok: false, error: detail, content: contentResult, runtime: runtimeResult };
   }
 });
 ipcMain.handle('install-update', () => autoUpdater.quitAndInstall());
