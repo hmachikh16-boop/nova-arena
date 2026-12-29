@@ -978,21 +978,24 @@ function addCattleFarm(){
  /* Four detailed stylized cows in the fenced pasture. */
  const cowSpots=mat('#51463c'),cowWhite=mat('#eee8d8'),cowCream=mat('#d7c7a5'),muzzle=mat('#c98979'),horn=mat('#d8c59c'),hoof=mat('#51443a'),pink=mat('#b97870');
  const makeCow=(x,z,scale,turn,index)=>{
-  const cow=new THREE.Group();cow.position.set(x,0,z);cow.rotation.y=turn;cow.scale.setScalar(scale);ranch.add(cow);
+  const cow=new THREE.Group();
+  const coatMaterial=[cowWhite,cowCream,mat('#eadcc5'),mat('#f2eee3')][index%4];
+  const spotMaterial=[cowSpots,mat('#8b5a38'),mat('#4c4037'),mat('#a58a70')][index%4];
+  const muzzleMaterial=[muzzle,mat('#b97970'),mat('#c58d80'),mat('#d09a8d')][index%4];cow.position.set(x,0,z);cow.rotation.y=turn;cow.scale.setScalar(scale);ranch.add(cow);
   const part=(geo,material,px,py,pz,parent=cow)=>{const m=new THREE.Mesh(geo,material);m.position.set(px,py,pz);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m};
-  const body=part(new THREE.SphereGeometry(.78,16,12),cowWhite,0,1.08,0);body.scale.set(1.28,.78,.82);
-  const shoulder=part(new THREE.SphereGeometry(.48,12,10),cowWhite,0,1.18,.48);shoulder.scale.set(.92,.88,.82);
-  const rump=part(new THREE.SphereGeometry(.48,12,10),cowWhite,0,1.18,-.48);rump.scale.set(.95,.86,.9);
+  const body=part(new THREE.SphereGeometry(.78,16,12),coatMaterial,0,1.08,0);body.scale.set(1.28,.78,.82);
+  const shoulder=part(new THREE.SphereGeometry(.48,12,10),coatMaterial,0,1.18,.48);shoulder.scale.set(.92,.88,.82);
+  const rump=part(new THREE.SphereGeometry(.48,12,10),coatMaterial,0,1.18,-.48);rump.scale.set(.95,.86,.9);
   // Large irregular coat patches on both visible flanks.
   for(const [px,pz,sz] of [[-.56,.35,[.18,.72,.82]],[.34,.34,[.22,.62,.7]],[-.28,-.34,[.2,.65,.78]],[.56,-.22,[.16,.58,.7]]]){
-   const patch=part(new THREE.SphereGeometry(.3,10,8),cowSpots,px,1.34,pz);patch.scale.set(...sz);
+   const patch=part(new THREE.SphereGeometry(.3,10,8),spotMaterial,px,1.34,pz);patch.scale.set(...sz);
   }
-  const neck=part(new THREE.SphereGeometry(.38,12,10),cowWhite,0,1.35,.62);neck.scale.set(.78,1.08,.78);
+  const neck=part(new THREE.SphereGeometry(.38,12,10),coatMaterial,0,1.35,.62);neck.scale.set(.78,1.08,.78);
   const headPivot=new THREE.Group();headPivot.position.set(0,1.52,.82);cow.add(headPivot);
-  const skull=part(new THREE.SphereGeometry(.38,14,11),cowWhite,0,.02,.12,headPivot);skull.scale.set(.78,.9,.92);
-  const muzzleMesh=part(new THREE.SphereGeometry(.25,12,9),muzzle,0,-.17,.43,headPivot);muzzleMesh.scale.set(1.08,.7,.72);
+  const skull=part(new THREE.SphereGeometry(.38,14,11),coatMaterial,0,.02,.12,headPivot);skull.scale.set(.78,.9,.92);
+  const muzzleMesh=part(new THREE.SphereGeometry(.25,12,9),muzzleMaterial,0,-.17,.43,headPivot);muzzleMesh.scale.set(1.08,.7,.72);
   for(const side of [-1,1]){
-   const ear=part(new THREE.SphereGeometry(.19,9,7),cowWhite,side*.32,.12,.02,headPivot);ear.scale.set(1.5,.42,.7);ear.rotation.z=side*.22;
+   const ear=part(new THREE.SphereGeometry(.19,9,7),coatMaterial,side*.32,.12,.02,headPivot);ear.scale.set(1.5,.42,.7);ear.rotation.z=side*.22;
    const hornMesh=part(new THREE.ConeGeometry(.075,.28,7),horn,side*.22,.43,.05,headPivot);hornMesh.rotation.z=side*-.24;
    part(new THREE.SphereGeometry(.052,8,7),mat('#211f1c'),side*.19,.13,.36,headPivot);
    part(new THREE.SphereGeometry(.025,7,6),mat('#f5e7d0'),side*.205,.15,.385,headPivot);
@@ -1002,19 +1005,19 @@ function addCattleFarm(){
   const legs=[];
   for(const [lx,lz] of [[-.48,.42],[.48,.42],[-.48,-.42],[.48,-.42]]){
    const hip=new THREE.Group();hip.position.set(lx,.82,lz);cow.add(hip);
-   const upper=part(new THREE.CylinderGeometry(.105,.09,.42,8),cowWhite,0,-.2,0,hip);
+   const upper=part(new THREE.CylinderGeometry(.105,.09,.42,8),coatMaterial,0,-.2,0,hip);
    const knee=new THREE.Group();knee.position.set(0,-.39,0);hip.add(knee);
-   part(new THREE.CylinderGeometry(.075,.07,.34,8),cowWhite,0,-.16,0,knee);
+   part(new THREE.CylinderGeometry(.075,.07,.34,8),coatMaterial,0,-.16,0,knee);
    const hoofMesh=part(new THREE.CylinderGeometry(.105,.12,.15,8),hoof,0,-.38,.015,knee);
    legs.push({hip,knee,front:lz>0,side:lx});
   }
   // Udder, teats, and a flexible tail make the silhouette read as a dairy cow.
-  const udder=part(new THREE.SphereGeometry(.2,10,8),muzzle,0,.77,.02);udder.scale.set(1,.7,1.2);
+  const udder=part(new THREE.SphereGeometry(.2,10,8),muzzleMaterial,0,.77,.02);udder.scale.set(1,.7,1.2);
   for(const [ux,uz] of [[-.1,.1],[.1,.1],[-.1,-.1],[.1,-.1]])part(new THREE.CylinderGeometry(.025,.022,.12,6),pink,ux,.63,uz);
   const tailPivot=new THREE.Group();tailPivot.position.set(0,1.28,-.92);cow.add(tailPivot);
-  const tailStem=part(new THREE.CylinderGeometry(.035,.05,.62,7),cowSpots,0,-.3,-.06,tailPivot);tailStem.rotation.x=-.24;
-  const tailTuft=part(new THREE.SphereGeometry(.105,8,7),cowSpots,0,-.62,-.11,tailPivot);tailTuft.scale.set(.72,1.45,.72);
-  return {group:cow,head:headPivot,tail:tailPivot,legs,phase:index*2.17,homeX:x,homeZ:z,roamX:1.15+(index%2)*.35,roamZ:1.35,speed:.22+(index%3)*.035,turn};
+  const tailStem=part(new THREE.CylinderGeometry(.035,.05,.62,7),spotMaterial,0,-.3,-.06,tailPivot);tailStem.rotation.x=-.24;
+  const tailTuft=part(new THREE.SphereGeometry(.105,8,7),spotMaterial,0,-.62,-.11,tailPivot);tailTuft.scale.set(.72,1.45,.72);
+  return {group:cow,head:headPivot,tail:tailPivot,legs,phase:index*2.17,homeX:x,homeZ:z,targetX:x,targetZ:z,state:index%3===0?'graze':'walk',stateTimer:2.5+index*.8,roamX:1.15+(index%2)*.35,roamZ:1.35,speed:.52+(index%3)*.07,turn};
  };
  const cows=[makeCow(58.8,5.5,.9,.3,0),makeCow(64.2,7.4,1.02,-.35,1),makeCow(70.1,5.6,.88,.65,2),makeCow(60.5,12.2,.92,-.2,3)];
  cattleActors=cows;
@@ -1895,22 +1898,59 @@ function animate(){requestAnimationFrame(animate);const delta=Math.min(clock.get
  weatherGeometry.attributes.position.needsUpdate=true;
  scene.background.set(isRain?'#9eafb0':seasonalSky[game.seasonIndex]);scene.fog.color.copy(scene.background);
  cattleActors.forEach((cow,i)=>{
-  const phase=t*cow.speed+cow.phase;
-  const grazing=Math.sin(t*.19+cow.phase*1.7)>.62;
-  const stride=grazing?0:Math.sin(phase*1.35);
-  const dx=Math.cos(phase)*cow.roamX*cow.speed*.55;
-  const dz=-Math.sin(phase*.72)*.72*cow.roamZ*cow.speed*.55;
-  cow.group.position.set(cow.homeX+Math.sin(phase)*cow.roamX,.015+Math.abs(stride)*.018,cow.homeZ+Math.cos(phase*.72)*cow.roamZ);
-  if(Math.hypot(dx,dz)>.012)cow.group.rotation.y=Math.atan2(dx,dz);
-  cow.head.rotation.x=grazing ? .48+Math.sin(t*1.8+cow.phase)*.035 : Math.sin(t*.8+cow.phase)*.045;
-  cow.head.rotation.z=Math.sin(t*.65+cow.phase)*.035;
-  cow.tail.rotation.x=-.12+Math.sin(t*2.1+cow.phase)*.34;
-  cow.tail.rotation.z=Math.sin(t*1.55+cow.phase)*.16;
+  cow.stateTimer-=delta;
+  if(cow.stateTimer<=0){
+   const choice=(Math.sin(t*.17+cow.phase*2.7)+1)*.5;
+   if(choice<.42){
+    cow.state='graze';cow.stateTimer=3.5+((i*7)%5)*.7;
+   }else if(choice<.58){
+    cow.state='rest';cow.stateTimer=2.8+((i*3)%4)*.8;
+   }else if(choice<.72){
+    cow.state='drink';cow.stateTimer=4.2;
+    cow.targetX=70.4+(i%2)*1.7;cow.targetZ=6.8+(i%3)*.65;
+   }else{
+    cow.state='walk';cow.stateTimer=4.5+((i*5)%5)*.8;
+    cow.targetX=56.5+(Math.sin(t*.23+cow.phase*3)+1)*9.1;
+    cow.targetZ=-9.8+(Math.cos(t*.19+cow.phase*2.2)+1)*11.4;
+   }
+  }
+  const walking=cow.state==='walk'||cow.state==='drink';
+  let stride=0;
+  if(walking){
+   const dx=cow.targetX-cow.group.position.x,dz=cow.targetZ-cow.group.position.z;
+   const distance=Math.hypot(dx,dz);
+   if(distance>.16){
+    const step=Math.min(distance,cow.speed*delta);
+    cow.group.position.x+=dx/distance*step;
+    cow.group.position.z+=dz/distance*step;
+    cow.group.rotation.y=Math.atan2(dx,dz);
+    stride=Math.sin(t*cow.speed*5+cow.phase);
+   }else if(cow.state==='walk'){
+    cow.state='graze';cow.stateTimer=3.2;
+   }
+  }
+  const grazing=cow.state==='graze';
+  const drinking=cow.state==='drink';
+  const resting=cow.state==='rest';
+  cow.group.position.y=resting?-.045:.012+Math.abs(stride)*.018;
+  cow.group.rotation.z=walking?Math.sin(t*3+cow.phase)*.012:0;
+  const headTarget=grazing?.48:drinking?.72:resting?.2:Math.sin(t*.8+cow.phase)*.035;
+  cow.head.rotation.x=headTarget+Math.sin(t*1.65+cow.phase)*.025;
+  cow.head.rotation.z=Math.sin(t*.72+cow.phase)*.04;
+  cow.tail.rotation.x=-.12+Math.sin(t*2.1+cow.phase)*.38;
+  cow.tail.rotation.z=Math.sin(t*1.55+cow.phase)*.18;
   cow.legs.forEach((leg,j)=>{
    const offset=(j===0||j===3)?0:Math.PI;
-   const swing=grazing?Math.sin(t*.7+cow.phase+j)*.025:Math.sin(phase*2.2+offset)*.34;
-   leg.hip.rotation.x=swing;
-   leg.knee.rotation.x=grazing ? .025 : Math.max(0,-Math.sin(phase*2.2+offset))*.42;
+   if(resting){
+    leg.hip.rotation.x=.58+(leg.front?-.12:.12);
+    leg.knee.rotation.x=.92;
+   }else if(walking){
+    leg.hip.rotation.x=Math.sin(t*cow.speed*5+cow.phase+offset)*.3;
+    leg.knee.rotation.x=Math.max(0,-Math.sin(t*cow.speed*5+cow.phase+offset))*.32;
+   }else{
+    leg.hip.rotation.x=Math.sin(t*.8+cow.phase+j)*.025;
+    leg.knee.rotation.x=.015;
+   }
   });
  });
  actors.forEach((a,i)=>{const phase=t*a.walkSpeed+a.phase,px=Math.sin(phase)*a.roamX,pz=Math.cos(phase*.72)*a.roamZ,dx=Math.cos(phase)*a.roamX*a.walkSpeed,dz=-Math.sin(phase*.72)*.72*a.roamZ*a.walkSpeed;a.group.position.x=a.baseX+px;a.group.position.z=a.baseZ+pz;a.group.position.y=.12+Math.abs(Math.sin(phase*2.1))*.025;a.group.rotation.y=Math.atan2(dx,dz);if(a.head){const peck=a.type==='chicken'?Math.max(0,Math.sin(t*1.35+a.phase))*.18:0;a.head.rotation.z=Math.sin(t*1.15+a.phase)*.055+peck}if(a.tail)a.tail.rotation.z=Math.sin(t*1.8+a.phase)*.16;a.legs?.forEach((leg,j)=>{leg.rotation.x=Math.sin(phase*2.3+a.phase+(j%2)*Math.PI)*.22})});
