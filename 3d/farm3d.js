@@ -318,7 +318,7 @@ function animate(){requestAnimationFrame(animate);const t=clock.getElapsedTime()
  weatherPoints.material.color.set(isSnow?'#f4f7ff':'#c7e4ef');
  weatherPoints.material.size=isSnow?.105:.065;
  weatherPoints.material.opacity=isSnow?.78:.52;
- weatherSeeds.forEach((p,i)=>{const fall=isSnow?.28:.95;weatherPositions[i*3]=p.x+Math.sin(t*.55+p.phase)*(isWind?.65:.16);weatherPositions[i*3+1]=.15+((p.y-t*fall-i*.037+12)%12);weatherPositions[i*3+2]=p.z+Math.cos(t*.4+p.phase)*(isWind?.55:.12)});
+ weatherSeeds.forEach((p,i)=>{const fall=isSnow?.28:.95;weatherPositions[i*3]=p.x+Math.sin(t*.55+p.phase)*(isWind?.65:.16);weatherPositions[i*3+1]=.15+(((p.y-t*fall-i*.037+120)%12+12)%12);weatherPositions[i*3+2]=p.z+Math.cos(t*.4+p.phase)*(isWind?.55:.12)});
  weatherGeometry.attributes.position.needsUpdate=true;
  scene.background.set(isRain?'#9eafb0':seasonalSky[game.seasonIndex]);scene.fog.color.copy(scene.background);
  actors.forEach((a,i)=>{const sway=Math.sin(t*.34+a.phase);a.group.position.x=a.baseX+sway*.3;a.group.position.z=a.baseZ+Math.cos(t*.29+a.phase)*.22;a.group.position.y=.12+Math.abs(Math.sin(t*2.8+a.phase))*.035;a.group.rotation.y=sway*.16;if(a.head)a.head.rotation.z=Math.sin(t*1.7+a.phase)*.045;if(a.tail)a.tail.rotation.z=Math.sin(t*2.2+a.phase)*.12;a.legs?.forEach((leg,j)=>{leg.rotation.x=Math.sin(t*2.8+a.phase+(j%2)*Math.PI)*.13})});
