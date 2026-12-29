@@ -321,3 +321,18 @@ button:disabled{opacity:.55;cursor:not-allowed;transform:none}
  .animal-card{min-width:100%}
  footer{gap:7px;flex-wrap:wrap;font-size:9px}
 }
+
+
+/* Terra Verde Phase 3 — living soil management */
+.soil-management{margin:14px 0;padding:17px 18px;border:1px solid #dce8c52b;border-radius:16px;background:linear-gradient(140deg,#2d4632,#1b2d21);box-shadow:0 8px 22px #0002,inset 0 1px #ffffff08}
+.soil-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.soil-head small{color:#c6d99e;font-size:10px}.soil-head h3{margin:3px 0;color:#fff0d1;font-size:18px}.soil-head p{margin:0;color:#b8c7ae;font-size:11px;line-height:1.7}
+.soil-quality{padding:8px 12px;border:1px solid #b9d89b55;border-radius:20px;background:#8ab46b20;color:#dcebbd;font-size:10px;white-space:nowrap}
+.soil-quality[data-level="medium"]{border-color:#e1c47b66;background:#c99d4a20;color:#f0d99e}
+.soil-quality[data-level="low"]{border-color:#d8896e77;background:#b65d4922;color:#f2b5a3}
+.soil-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:13px}
+.soil-metrics article{padding:11px 13px;border:1px solid #ffffff16;border-radius:11px;background:#17291f}
+.soil-metrics small,.soil-metrics b{display:block}.soil-metrics small{color:#b7c6ad;font-size:10px}.soil-metrics b{margin-top:4px;color:#f4e7bd;font-size:21px}
+.soil-note{margin:11px 0 0;padding-top:10px;border-top:1px solid #ffffff16;color:#b8c7ae;font-size:10px;line-height:1.7}
+.soil-tool{border-color:#b9d99b44;background:linear-gradient(145deg,#38553a,#263c2b)}
+@media(max-width:650px){.soil-management{padding:13px}.soil-head{align-items:flex-start;flex-direction:column}.soil-metrics{gap:6px}.soil-metrics article{padding:9px}.soil-metrics small{font-size:9px}.soil-metrics b{font-size:18px}.soil-tool{min-height:62px}}
