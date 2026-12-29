@@ -328,7 +328,7 @@ function addFruitOrchard(){
 /* Farmhouse yard: a stone well, stacked firewood, wheelbarrow and kitchen garden. */
 function addFarmhouseYard(){
  const yard=new THREE.Group();yard.position.set(-16,0,2.8);scene.add(yard);
- const darkWood=mat('#65452f'),logMat=mat('#9a7049'),metal=mat('#59605a'),yardRoof=mat('#70443a');
+ const darkWood=mat('#65452f'),logMat=mat('#9a7049'),metal=mat('#59605a'),yardRoof=mat('#70443a'),yardTrim=mat('#75523b');
  const dummy=new THREE.Object3D();
  /* Small stone well with a timber roof and visible water. */
  const wellStone=new THREE.InstancedMesh(new THREE.BoxGeometry(.42,.34,.42),stone,12);
@@ -337,7 +337,7 @@ function addFarmhouseYard(){
  const waterDisk=new THREE.Mesh(new THREE.CylinderGeometry(.43,.43,.045,16),water);waterDisk.position.set(-2.8,.58,4.35);yard.add(waterDisk);
  for(const side of [-1,1])box(yard,.13,1.65,.13,wood,-2.8+side*.78,1.25,4.35);
  const wellRoof=box(yard,1.95,.14,1.25,yardRoof,-2.8,2.12,4.35);wellRoof.rotation.x=-.12;
- for(const side of [-1,1])box(yard,.08,.18,1.3,trim,-2.8+side*.94,2.0,4.35);
+ for(const side of [-1,1])box(yard,.08,.18,1.3,yardTrim,-2.8+side*.94,2.0,4.35);
  const axle=new THREE.Mesh(new THREE.CylinderGeometry(.055,.055,1.75,8),darkWood);axle.rotation.z=Math.PI/2;axle.position.set(-2.8,1.58,4.35);yard.add(axle);
  /* Firewood stacked neatly beside the wall. */
  const logs=new THREE.InstancedMesh(new THREE.CylinderGeometry(.105,.105,.82,7),logMat,10);
@@ -364,8 +364,8 @@ function addFarmhouseYard(){
  /* Warm entrance lanterns use emissive materials instead of extra light sources. */
  const glow=new THREE.MeshStandardMaterial({color:'#ffe3a5',emissive:'#d99a42',emissiveIntensity:.9});
  for(const lx of [-2.35,2.35]){
-  box(yard,.1,1.45,.1,trim,lx,.73,2.55);box(yard,.36,.08,.36,woodLight,lx,1.5,2.55);
-  sphere(yard,.13,glow,lx,1.34,2.55,1,1.15,1);box(yard,.42,.07,.42,trim,lx,1.62,2.55);
+  box(yard,.1,1.45,.1,yardTrim,lx,.73,2.55);box(yard,.36,.08,.36,woodLight,lx,1.5,2.55);
+  sphere(yard,.13,glow,lx,1.34,2.55,1,1.15,1);box(yard,.42,.07,.42,yardTrim,lx,1.62,2.55);
  }
 }
 function addFarmhouse(x,z){
