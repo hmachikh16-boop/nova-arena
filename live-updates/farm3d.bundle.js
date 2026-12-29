@@ -28293,15 +28293,15 @@ void main() {
   addGardenPatch(-6.55, -6.65, 2.4);
   addGardenPatch(6.35, -5.55, 3.1);
   addGardenPatch(9.65, -7.15, 4.6);
-  for (const [x, z, s] of [[-12, 6, 1.2], [-11, 2, 0.9], [11, 5, 1.1], [12, -1, 0.8], [-8, 8, 0.7], [8, 8, 0.8], [-13, -4, 0.8], [13, -6, 0.7]]) addTree(x, z, s);
-  var pathMesh = new Mesh(new BoxGeometry(23, 0.055, 2.2), pathMaterial);
-  pathMesh.position.set(0, 0.015, -3.9);
+  for (const [x, z, s] of [[-12, 6, 1.2], [-11, 2, 0.9], [11, 5, 1.1], [12, -1, 0.8], [-8, 8, 0.7], [8, 8, 0.8], [-13, -4, 0.8], [13, -6, 0.7], [-15, 11, 1.15], [15, 11, 1.05], [-15, -9, 0.9], [15, -9, 1.1]]) addTree(x, z, s);
+  var pathMesh = new Mesh(new BoxGeometry(23, 0.055, 1.65), pathMaterial);
+  pathMesh.position.set(0, 0.015, 10.35);
   pathMesh.receiveShadow = true;
   scene.add(pathMesh);
   var pathPavers = new InstancedMesh(new BoxGeometry(0.62, 0.075, 0.42), stone, 25);
   var paverDummy = new Object3D();
   for (let i = 0; i < 25; i++) {
-    const x = -10.8 + i * 0.9, z = -3.9 + Math.sin(i * 0.72) * 0.23;
+    const x = -10.8 + i * 0.9, z = 10.35 + Math.sin(i * 0.72) * 0.23;
     paverDummy.position.set(x, 0.075, z);
     paverDummy.rotation.y = (i % 3 - 1) * 0.09;
     paverDummy.scale.set(0.82 + i % 4 * 0.08, 1, 0.82 + i % 3 * 0.09);
@@ -28313,27 +28313,24 @@ void main() {
   var pathEdgeMat = mat("#8e8061");
   for (const side of [-1, 1]) {
     const edge = new Mesh(new BoxGeometry(22.8, 0.045, 0.11), pathEdgeMat);
-    edge.position.set(0, 0.025, -3.9 + side * 1.12);
+    edge.position.set(0, 0.025, 10.35 + side * 0.85);
     edge.receiveShadow = true;
     scene.add(edge);
   }
-  var spurGeometry = new BoxGeometry(1.05, 0.04, 2.65);
+  var spurGeometry = new BoxGeometry(1.25, 0.04, 14.2);
   var spurStoneGeometry = new BoxGeometry(0.34, 0.055, 0.27);
+  var spur = new Mesh(spurGeometry, pathMaterial);
+  spur.position.set(-8.8, 0.012, 3.3);
+  spur.receiveShadow = true;
+  scene.add(spur);
   var spurStones = new InstancedMesh(spurStoneGeometry, stone, 12);
   var spurDummy = new Object3D();
-  var spurIndex = 0;
-  for (const x of [-8.75, 8]) {
-    const spur = new Mesh(spurGeometry, pathMaterial);
-    spur.position.set(x, 0.012, -5.2);
-    spur.receiveShadow = true;
-    scene.add(spur);
-    for (let i = 0; i < 6; i++) {
-      spurDummy.position.set(x + Math.sin(i * 2.1) * 0.17, 0.055, -4.08 - i * 0.39);
-      spurDummy.rotation.set(0, (i % 3 - 1) * 0.18, 0);
-      spurDummy.scale.set(0.85 + i % 2 * 0.2, 1, 0.85 + i % 3 * 0.08);
-      spurDummy.updateMatrix();
-      spurStones.setMatrixAt(spurIndex++, spurDummy.matrix);
-    }
+  for (let i = 0; i < 12; i++) {
+    spurDummy.position.set(-8.8 + Math.sin(i * 2.1) * 0.17, 0.055, -2.8 + i * 1.05);
+    spurDummy.rotation.set(0, (i % 3 - 1) * 0.18, 0);
+    spurDummy.scale.set(0.85 + i % 2 * 0.2, 1, 0.85 + i % 3 * 0.08);
+    spurDummy.updateMatrix();
+    spurStones.setMatrixAt(i, spurDummy.matrix);
   }
   spurStones.instanceMatrix.needsUpdate = true;
   scene.add(spurStones);
@@ -28342,7 +28339,7 @@ void main() {
   var edgeIndex = 0;
   for (const side of [-1, 1]) {
     for (let i = 0; i < 18; i++) {
-      edgeDummy.position.set(-11.15 + i * 1.3, 0.052, -3.9 + side * (0.92 + i % 3 * 0.07));
+      edgeDummy.position.set(-11.15 + i * 1.3, 0.052, 10.35 + side * (0.72 + i % 3 * 0.07));
       edgeDummy.rotation.set(0, i * 1.7 % 3, 0);
       edgeDummy.scale.set(0.65 + i % 4 * 0.12, 0.55, 0.55 + i % 3 * 0.1);
       edgeDummy.updateMatrix();
@@ -28415,8 +28412,9 @@ void main() {
   for (let row = 0; row < 12; row++) for (let col = 0; col < 18; col++) {
     const x = -13.2 + col * 1.55 + Math.sin(row * 2.1 + col) * 0.22;
     const z = -10.7 + row * 1.9 + Math.cos(col * 1.7 + row) * 0.24;
-    if (Math.abs(x) < 7.5 && Math.abs(z) < 7.2) continue;
-    if (Math.abs(z + 3.9) < 1.55 && Math.abs(x) < 11.8) continue;
+    if (Math.abs(x) < 7.8 && z > -6.6 && z < 9.2) continue;
+    if (Math.abs(x + 8.8) < 1 && z > -4 && z < 10.9) continue;
+    if (Math.abs(z - 10.35) < 1.2 && Math.abs(x) < 11.8) continue;
     if (Math.hypot(x - 10, z - 1.7) < 3.2) continue;
     if (bladeIndex >= 108) break;
     bladeDummy.position.set(x, 0.16, z);
