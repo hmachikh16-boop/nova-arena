@@ -325,6 +325,49 @@ function addFruitOrchard(){
  entryStones.instanceMatrix.needsUpdate=true;scene.add(entryStones);
 }
 /* A lived-in farmhouse with a porch, pitched roof, chimney and garden details. */
+/* Farmhouse yard: a stone well, stacked firewood, wheelbarrow and kitchen garden. */
+function addFarmhouseYard(){
+ const yard=new THREE.Group();yard.position.set(-16,0,2.8);scene.add(yard);
+ const darkWood=mat('#65452f'),logMat=mat('#9a7049'),metal=mat('#59605a'),yardRoof=mat('#70443a'),yardTrim=mat('#75523b');
+ const dummy=new THREE.Object3D();
+ /* Small stone well with a timber roof and visible water. */
+ const wellStone=new THREE.InstancedMesh(new THREE.BoxGeometry(.42,.34,.42),stone,12);
+ for(let i=0;i<12;i++){const a=i*Math.PI*2/12;dummy.position.set(-2.8+Math.cos(a)*.62,.45,4.35+Math.sin(a)*.62);dummy.rotation.set(0,-a,0);dummy.scale.set(1,1,1);dummy.updateMatrix();wellStone.setMatrixAt(i,dummy.matrix)}
+ wellStone.instanceMatrix.needsUpdate=true;wellStone.castShadow=true;yard.add(wellStone);
+ const waterDisk=new THREE.Mesh(new THREE.CylinderGeometry(.43,.43,.045,16),water);waterDisk.position.set(-2.8,.58,4.35);yard.add(waterDisk);
+ for(const side of [-1,1])box(yard,.13,1.65,.13,wood,-2.8+side*.78,1.25,4.35);
+ const wellRoof=box(yard,1.95,.14,1.25,yardRoof,-2.8,2.12,4.35);wellRoof.rotation.x=-.12;
+ for(const side of [-1,1])box(yard,.08,.18,1.3,yardTrim,-2.8+side*.94,2.0,4.35);
+ const axle=new THREE.Mesh(new THREE.CylinderGeometry(.055,.055,1.75,8),darkWood);axle.rotation.z=Math.PI/2;axle.position.set(-2.8,1.58,4.35);yard.add(axle);
+ /* Firewood stacked neatly beside the wall. */
+ const logs=new THREE.InstancedMesh(new THREE.CylinderGeometry(.105,.105,.82,7),logMat,10);
+ for(let i=0;i<10;i++){const row=Math.floor(i/5),col=i%5;dummy.position.set(2.25+(col-2)*.2,.22+row*.22,3.9+(row%2)*.12);dummy.rotation.set(0,0,Math.PI/2);dummy.scale.set(1,1,1);dummy.updateMatrix();logs.setMatrixAt(i,dummy.matrix)}
+ logs.instanceMatrix.needsUpdate=true;logs.castShadow=true;yard.add(logs);
+ for(const side of [-1,1])box(yard,.12,.48,.13,darkWood,2.25+side*.48,.25,3.85);
+ /* Wheelbarrow with metal wheel, tub and timber handles. */
+ const barrow=new THREE.Group();barrow.position.set(2.65,0,5.65);barrow.rotation.y=-.28;yard.add(barrow);
+ const tub=new THREE.Mesh(new THREE.BoxGeometry(.72,.22,.9),mat('#9a6843'));tub.position.y=.48;tub.rotation.x=-.08;tub.castShadow=true;barrow.add(tub);
+ for(const side of [-1,1]){const handle=box(barrow,.075,.075,.95,woodLight,side*.28,.37,-.72);handle.rotation.x=-.08;const leg=box(barrow,.07,.34,.07,metal,side*.23,.18,.28);leg.rotation.x=-.18}
+ const wheel=new THREE.Mesh(new THREE.TorusGeometry(.22,.055,7,14),metal);wheel.position.set(0,.24,-.82);wheel.rotation.y=Math.PI/2;barrow.add(wheel);
+ const hub=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,.16,8),stone);hub.rotation.z=Math.PI/2;hub.position.copy(wheel.position);barrow.add(hub);
+ /* Three raised herb beds with small varied crops. */
+ const soilMat=mat('#594b34'),bedWood=mat('#806044'),cropMats=[mat('#668e43'),mat('#86a94e'),mat('#4e783b')];
+ for(let bed=0;bed<3;bed++){
+  const bx=-1.85+bed*1.25,bz=7.25;
+  box(yard,1.02,.16,1.35,bedWood,bx,.2,bz);box(yard,.88,.055,1.2,soilMat,bx,.3,bz);
+  for(let row=0;row<3;row++)for(let col=0;col<3;col++){
+   const px=bx-.28+col*.28,pz=bz-.42+row*.42;
+   const stem=new THREE.Mesh(new THREE.ConeGeometry(.075,.32,5),cropMats[(bed+row+col)%3]);
+   stem.position.set(px,.49,pz);stem.scale.set(.8,1,.8);stem.castShadow=false;yard.add(stem);
+  }
+ }
+ /* Warm entrance lanterns use emissive materials instead of extra light sources. */
+ const glow=new THREE.MeshStandardMaterial({color:'#ffe3a5',emissive:'#d99a42',emissiveIntensity:.9});
+ for(const lx of [-2.35,2.35]){
+  box(yard,.1,1.45,.1,yardTrim,lx,.73,2.55);box(yard,.36,.08,.36,woodLight,lx,1.5,2.55);
+  sphere(yard,.13,glow,lx,1.34,2.55,1,1.15,1);box(yard,.42,.07,.42,yardTrim,lx,1.62,2.55);
+ }
+}
 function addFarmhouse(x,z){
  const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
  const plaster=mat('#d4c39a'),trim=mat('#75523b'),roofMat=mat('#70443a'),roofTile=mat('#9b5944');
@@ -368,6 +411,7 @@ function addFarmhouse(x,z){
 }
 addBarn(-9,-6.3);addChickenRun();addFarmSupplies();addCoop(8,-6.2);
 addFarmhouse(-16,2.8);
+addFarmhouseYard();
 addGardenPatch(-11.15,-5.15,1.2);
 addGardenPatch(-6.55,-6.65,2.4);
 addGardenPatch(6.35,-5.55,3.1);
