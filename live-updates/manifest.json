@@ -3,11 +3,11 @@
   "files": {
     "game.js": {
       "file": "game.js",
-      "sha256": "28d3bece0f5bdaf10735f79452073b219192d1b9b09f4827878cdd41f2192494"
+      "sha256": "2d50bd01c2bbb917764857b98607312350358351f661988cb4649ceb0d95c81a"
     },
     "style.css": {
       "file": "style.css",
-      "sha256": "286e27803a5bd66ad908464309b7cf1b11e284b6e2d1b6e54d264a40ce48ff46"
+      "sha256": "91b79dec1cae46c6366ae6eadfe687a1c82f371672b525ea89cd17fd7597c753"
     }
   }
 }
