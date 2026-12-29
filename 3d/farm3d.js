@@ -242,6 +242,33 @@ function addBarn(x,z){
  for(let i=0;i<5;i++)box(g,.72,.07,.12,stone,-1.44+i*.72,.18,1.54);
  /* Small hay loft awning on the barn side. */
  box(g,1.1,.12,.72,woodLight,1.93,1.9,-.15);
+ /* Deep framed double sliding doors with individual boards and iron strapwork. */
+ const doorFrame=mat('#51382a'),doorBoard=mat('#85583a'),doorEdge=mat('#b07a4e');
+ for(const side of [-1,1]){
+  box(g,.48,1.48,.045,doorFrame,side*.25,.84,1.645);
+  for(let plank=0;plank<3;plank++){
+   box(g,.125,1.34,.035,plank%2?doorBoard:wood,side*.25+(plank-1)*.14,.84,1.675);
+  }
+  for(const y of [.28,1.38]){
+   box(g,.52,.075,.055,doorEdge,side*.25,y,1.705);
+   box(g,.055,.12,.055,ironDark,side*.25-.2,y,1.735);
+   box(g,.055,.12,.055,ironDark,side*.25+.2,y,1.735);
+  }
+  const handle=new THREE.Mesh(new THREE.TorusGeometry(.075,.018,5,10),mat('#c4a66a'));
+  handle.position.set(side*.09,.82,1.73);handle.rotation.x=Math.PI/2;g.add(handle);
+ }
+ /* Loft awning receives visible knee braces and a pair of carved brackets. */
+ for(const side of [-1,1]){
+  const bracket=box(g,.09,.55,.09,woodLight,1.93+side*.43,1.72,-.15);
+  bracket.rotation.z=side*.58;
+  box(g,.16,.1,.16,doorEdge,1.93+side*.43,1.48,-.15);
+ }
+ /* Gable trim, exposed rafter ends and a layered ridge finial. */
+ for(const side of [-1,1]){
+  const rake=box(g,.13,1.48,.13,woodLight,side*1.15,3.25,1.15);
+  rake.rotation.z=side*.64;
+  for(let i=0;i<4;i++)box(g,.14,.11,.16,doorEdge,side*(1.72-i*.18),2.62+i*.27,1.35-i*.2);
+ }
 }
 function addCoop(x,z){
  const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
@@ -306,6 +333,32 @@ function addCoop(x,z){
  for(let i=0;i<4;i++)box(g,.48,.045,.06,woodLight,-1.24,.95+i*.15,-.15);
  const ramp=box(g,.78,.09,.72,woodLight,0,.12,1.52);ramp.rotation.x=-.18;
  const vent=box(g,.62,.32,.07,wood,0,1.57,1.03);box(g,.08,.34,.04,woodLight,0,1.57,1.08);
+ /* Compact framed side windows with warm glass and timber shutters. */
+ const coopGlass=new THREE.MeshStandardMaterial({color:'#e7d6a0',emissive:'#8c7040',emissiveIntensity:.16,roughness:.32});
+ for(const side of [-1,1]){
+  box(g,.07,.48,.62,wood,side*1.215,1.15,-.12);
+  box(g,.045,.31,.43,coopGlass,side*1.26,1.15,-.12);
+  box(g,.035,.34,.045,woodLight,side*1.29,1.15,-.12);
+  box(g,.035,.045,.46,woodLight,side*1.29,1.15,-.12);
+  for(let slat=0;slat<3;slat++)box(g,.07,.065,.5,woodLight,side*1.3,.96+slat*.19,-.12);
+ }
+ /* Door hinges, latch and a small timber canopy over the chicken entrance. */
+ const coopIron=mat('#4c4940'),coopBrass=mat('#c3a15b');
+ for(const side of [-1,1]){
+  for(const y of [.25,.72])box(g,.045,.18,.035,coopIron,side*.39,y,1.17);
+ }
+ box(g,.055,.24,.045,coopIron,.27,.49,1.19);
+ sphere(g,.035,coopBrass,.3,.49,1.225,.8,1,1);
+ const doorCanopy=box(g,1.02,.09,.55,wood,0,1.58,1.34);doorCanopy.rotation.x=-.12;
+ for(const side of [-1,1]){
+  const support=box(g,.065,.36,.065,woodLight,side*.43,1.39,1.43);
+  support.rotation.x=-.35;
+ }
+ /* Small ridge finials and carved end caps soften the roof outline. */
+ for(const side of [-1,1]){
+  sphere(g,.095,coopRidge,side*1.08,2.38,0,1.3,.8,1.3);
+  box(g,.12,.1,.18,woodLight,side*1.12,1.74,1.02);
+ }
 }
 /* Lightweight timber chicken run:/* Lightweight timber chicken run: an open-front enclosure behind the coop. */
 function addFenceLine(x1,z1,x2,z2){
@@ -702,6 +755,25 @@ function addFarmhouse(x,z){
  for(let i=0;i<8;i++){dummy.position.set(-.15-i*.13,.045,2.85+i*.62);dummy.rotation.y=(i%2?-.08:.06);dummy.scale.set(1,1,1);dummy.updateMatrix();walk.setMatrixAt(i,dummy.matrix)}
  walk.instanceMatrix.needsUpdate=true;scene.add(walk);
  addFenceLine(x-2.7,z-1.65,x+2.7,z-1.65);addFenceLine(x-2.7,z-1.65,x-2.7,z+.5);addFenceLine(x+2.7,z-1.65,x+2.7,z+.5);
+ /* Fine individual roof shingles: one instanced batch follows both roof pitches. */
+ const shingleMat=mat('#a85f49'),shingleEdge=mat('#874b3d');
+ const shingleGeometry=new THREE.BoxGeometry(.39,.055,.31);
+ const shingles=new THREE.InstancedMesh(shingleGeometry,shingleMat,2*5*10);
+ const shingleDummy=new THREE.Object3D();let shingleIndex=0;
+ for(const side of [-1,1])for(let row=0;row<5;row++)for(let col=0;col<10;col++){
+  shingleDummy.position.set(-1.92+col*.425,3.62-row*.285,side*(.17+row*.39));
+  shingleDummy.rotation.set(side*.48,0,(col%2?-.018:.018));
+  shingleDummy.scale.set(1,1,1);shingleDummy.updateMatrix();shingles.setMatrixAt(shingleIndex++,shingleDummy.matrix);
+ }
+ shingles.instanceMatrix.needsUpdate=true;shingles.castShadow=true;shingles.receiveShadow=true;g.add(shingles);
+ /* A layered ridge roll and shaped verge caps finish the roof silhouette. */
+ for(const side of [-1,1]){
+  const verge=box(g,.12,.16,2.22,shingleEdge,side*2.08,3.03,side*.82);verge.rotation.x=side*.48;
+  for(let i=0;i<5;i++){
+   const cap=box(g,.16,.09,.19,shingleEdge,side*(2.08-i*.01),2.5+i*.285,side*(1.55-i*.34));
+   cap.rotation.x=side*.48;
+  }
+ }
 }
 addBarn(-9,-6.3);addChickenRun();addFarmSupplies();addCoop(8,-6.2);
 addFarmhouse(-16,2.8);
