@@ -1,6 +1,6 @@
 {
   "name": "terra-verde",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "private": true,
   "description": "Terra Verde - Arabic cozy farming desktop game",
   "author": "Terra Verde",
@@ -48,7 +48,8 @@
       "installerIcon": "build/icon.ico",
       "uninstallerIcon": "build/icon.ico",
       "createDesktopShortcut": true,
-      "createStartMenuShortcut": true
+      "createStartMenuShortcut": true,
+      "artifactName": "Terra-Verde-Setup-${version}.${ext}"
     }
   }
 }
