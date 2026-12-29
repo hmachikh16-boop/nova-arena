@@ -13592,6 +13592,126 @@
       return this;
     }
   };
+  var CapsuleGeometry = class _CapsuleGeometry extends BufferGeometry {
+    /**
+     * Constructs a new capsule geometry.
+     *
+     * @param {number} [radius=1] - Radius of the capsule.
+     * @param {number} [height=1] - Height of the middle section.
+     * @param {number} [capSegments=4] - Number of curve segments used to build each cap.
+     * @param {number} [radialSegments=8] - Number of segmented faces around the circumference of the capsule. Must be an integer >= 3.
+     * @param {number} [heightSegments=1] - Number of rows of faces along the height of the middle section. Must be an integer >= 1.
+     */
+    constructor(radius = 1, height = 1, capSegments = 4, radialSegments = 8, heightSegments = 1) {
+      super();
+      this.type = "CapsuleGeometry";
+      this.parameters = {
+        radius,
+        height,
+        capSegments,
+        radialSegments,
+        heightSegments
+      };
+      height = Math.max(0, height);
+      capSegments = Math.max(1, Math.floor(capSegments));
+      radialSegments = Math.max(3, Math.floor(radialSegments));
+      heightSegments = Math.max(1, Math.floor(heightSegments));
+      const indices = [];
+      const vertices = [];
+      const normals = [];
+      const uvs = [];
+      const halfHeight = height / 2;
+      const capArcLength = Math.PI / 2 * radius;
+      const cylinderPartLength = height;
+      const totalArcLength = 2 * capArcLength + cylinderPartLength;
+      const numVerticalSegments = capSegments * 2 + heightSegments;
+      const verticesPerRow = radialSegments + 1;
+      const normal = new Vector3();
+      const vertex2 = new Vector3();
+      for (let iy = 0; iy <= numVerticalSegments; iy++) {
+        let currentArcLength = 0;
+        let profileY = 0;
+        let profileRadius = 0;
+        let normalYComponent = 0;
+        if (iy <= capSegments) {
+          const segmentProgress = iy / capSegments;
+          const angle = segmentProgress * Math.PI / 2;
+          profileY = -halfHeight - radius * Math.cos(angle);
+          profileRadius = radius * Math.sin(angle);
+          normalYComponent = -radius * Math.cos(angle);
+          currentArcLength = segmentProgress * capArcLength;
+        } else if (iy <= capSegments + heightSegments) {
+          const segmentProgress = (iy - capSegments) / heightSegments;
+          profileY = -halfHeight + segmentProgress * height;
+          profileRadius = radius;
+          normalYComponent = 0;
+          currentArcLength = capArcLength + segmentProgress * cylinderPartLength;
+        } else {
+          const segmentProgress = (iy - capSegments - heightSegments) / capSegments;
+          const angle = segmentProgress * Math.PI / 2;
+          profileY = halfHeight + radius * Math.sin(angle);
+          profileRadius = radius * Math.cos(angle);
+          normalYComponent = radius * Math.sin(angle);
+          currentArcLength = capArcLength + cylinderPartLength + segmentProgress * capArcLength;
+        }
+        const v = Math.max(0, Math.min(1, currentArcLength / totalArcLength));
+        let uOffset = 0;
+        if (iy === 0) {
+          uOffset = 0.5 / radialSegments;
+        } else if (iy === numVerticalSegments) {
+          uOffset = -0.5 / radialSegments;
+        }
+        for (let ix = 0; ix <= radialSegments; ix++) {
+          const u = ix / radialSegments;
+          const theta = u * Math.PI * 2;
+          const sinTheta = Math.sin(theta);
+          const cosTheta = Math.cos(theta);
+          vertex2.x = -profileRadius * cosTheta;
+          vertex2.y = profileY;
+          vertex2.z = profileRadius * sinTheta;
+          vertices.push(vertex2.x, vertex2.y, vertex2.z);
+          normal.set(
+            -profileRadius * cosTheta,
+            normalYComponent,
+            profileRadius * sinTheta
+          );
+          normal.normalize();
+          normals.push(normal.x, normal.y, normal.z);
+          uvs.push(u + uOffset, v);
+        }
+        if (iy > 0) {
+          const prevIndexRow = (iy - 1) * verticesPerRow;
+          for (let ix = 0; ix < radialSegments; ix++) {
+            const i1 = prevIndexRow + ix;
+            const i2 = prevIndexRow + ix + 1;
+            const i3 = iy * verticesPerRow + ix;
+            const i4 = iy * verticesPerRow + ix + 1;
+            indices.push(i1, i2, i3);
+            indices.push(i2, i4, i3);
+          }
+        }
+      }
+      this.setIndex(indices);
+      this.setAttribute("position", new Float32BufferAttribute(vertices, 3));
+      this.setAttribute("normal", new Float32BufferAttribute(normals, 3));
+      this.setAttribute("uv", new Float32BufferAttribute(uvs, 2));
+    }
+    copy(source) {
+      super.copy(source);
+      this.parameters = Object.assign({}, source.parameters);
+      return this;
+    }
+    /**
+     * Factory method for creating an instance of this class from the given
+     * JSON object.
+     *
+     * @param {Object} data - A JSON object representing the serialized geometry.
+     * @return {CapsuleGeometry} A new instance.
+     */
+    static fromJSON(data) {
+      return new _CapsuleGeometry(data.radius, data.height, data.capSegments, data.radialSegments, data.heightSegments);
+    }
+  };
   var CircleGeometry = class _CircleGeometry extends BufferGeometry {
     /**
      * Constructs a new circle geometry.
@@ -30636,7 +30756,7 @@ void main() {
     farmer.position.set(-12.75, 0, 6.25);
     farmer.rotation.y = -0.18;
     scene.add(farmer);
-    const shirt = mat("#789b9a"), overalls = mat("#426779"), denimLight = mat("#7596a0"), skin = mat("#d9a477"), skinShade = mat("#b97955"), boots = mat("#594333"), hair = mat("#59402e"), hat = mat("#c49a52"), hatBand = mat("#805638"), dark = mat("#342d28"), eye = mat("#29231f"), scarf = mat("#a94f3f");
+    const shirt = mat("#6f9990"), shirtLight = mat("#9bb9a9"), overalls = mat("#345b70"), denimLight = mat("#66899a"), denimDark = mat("#294858"), skin = mat("#dca77e"), skinShade = mat("#b87958"), boots = mat("#49372b"), bootLight = mat("#70513a"), hair = mat("#493326"), hairLight = mat("#765039"), hat = mat("#c89b52"), hatLight = mat("#e0b96e"), hatBand = mat("#795039"), dark = mat("#302923"), eye = mat("#29231f"), scarf = mat("#b65342"), brass = mat("#d4ad5c"), stitch = mat("#9bb2a8"), canvas = mat("#b99564");
     const makePart = (parent, geometry, material, x, y, z) => {
       const mesh = new Mesh(geometry, material);
       mesh.position.set(x, y, z);
@@ -30650,54 +30770,83 @@ void main() {
     const legs = [];
     for (const side of [-1, 1]) {
       const pivot = new Group();
-      pivot.position.set(side * 0.19, 0.66, 0);
+      pivot.position.set(side * 0.19, 0.68, 0);
       root.add(pivot);
-      makePart(pivot, new BoxGeometry(0.28, 0.2, 0.42), boots, 0, -0.52, 0.055);
-      const leg = makePart(pivot, new CylinderGeometry(0.105, 0.13, 0.48, 8), overalls, 0, -0.23, 0);
-      leg.rotation.z = side * -0.035;
-      makePart(pivot, new BoxGeometry(0.12, 0.055, 0.13), denimLight, 0, -0.03, 0.09);
+      const trouser = makePart(pivot, new CapsuleGeometry(0.115, 0.31, 3, 7), overalls, 0, -0.25, 0);
+      trouser.scale.set(1, 1, 0.92);
+      makePart(pivot, new BoxGeometry(0.29, 0.14, 0.43), boots, 0, -0.52, 0.075);
+      makePart(pivot, new BoxGeometry(0.3, 0.055, 0.44), bootLight, 0, -0.58, 0.075);
+      makePart(pivot, new BoxGeometry(0.24, 0.045, 0.018), dark, 0, -0.43, 0.292);
+      makePart(pivot, new BoxGeometry(0.19, 0.12, 0.035), denimLight, 0, -0.08, 0.105);
       legs.push({ pivot, side });
     }
-    makePart(root, new CylinderGeometry(0.27, 0.34, 0.58, 10), shirt, 0, 0.91, 0);
-    makePart(root, new BoxGeometry(0.48, 0.36, 0.12), overalls, 0, 0.91, 0.205);
-    makePart(root, new BoxGeometry(0.34, 0.31, 0.1), overalls, 0, 1.13, 0.205);
+    makePart(root, new CylinderGeometry(0.255, 0.32, 0.61, 12), shirt, 0, 0.99, 0);
+    makePart(root, new SphereGeometry(0.255, 12, 9), shirt, 0, 0.78, 0).scale.set(1, 0.45, 0.95);
+    makePart(root, new BoxGeometry(0.48, 0.38, 0.13), overalls, 0, 0.94, 0.205);
+    makePart(root, new BoxGeometry(0.36, 0.34, 0.13), overalls, 0, 1.19, 0.205);
+    makePart(root, new BoxGeometry(0.39, 0.045, 0.025), denimDark, 0, 0.76, 0.276);
+    makePart(root, new BoxGeometry(0.2, 0.16, 0.025), denimLight, 0, 1.17, 0.285);
+    makePart(root, new BoxGeometry(0.15, 0.018, 0.012), stitch, 0, 1.23, 0.302);
     for (const side of [-1, 1]) {
-      const strap = makePart(root, new BoxGeometry(0.085, 0.42, 0.075), denimLight, side * 0.145, 1.16, 0.255);
-      strap.rotation.z = side * -0.12;
-      makePart(root, new SphereGeometry(0.035, 8, 6), hatBand, side * 0.145, 1.31, 0.3);
+      const strap = makePart(root, new BoxGeometry(0.082, 0.43, 0.07), denimLight, side * 0.145, 1.22, 0.265);
+      strap.rotation.z = side * -0.1;
+      makePart(root, new SphereGeometry(0.035, 8, 6), brass, side * 0.145, 1.38, 0.307);
+      makePart(root, new SphereGeometry(0.012, 6, 5), dark, side * 0.145, 1.38, 0.327);
     }
-    makePart(root, new CylinderGeometry(0.09, 0.1, 0.16, 8), skin, 0, 1.27, 0);
+    makePart(root, new CylinderGeometry(0.09, 0.105, 0.16, 10), skin, 0, 1.36, 0);
     const head = new Group();
-    head.position.set(0, 1.55, 0.015);
+    head.position.set(0, 1.62, 0.015);
     root.add(head);
-    makePart(head, new SphereGeometry(0.245, 12, 10), skin, 0, 0, 0);
-    makePart(head, new SphereGeometry(0.19, 10, 8), hair, 0, 0.105, -0.055);
-    makePart(head, new SphereGeometry(0.085, 8, 6), hair, -0.19, -0.015, -0.015);
-    makePart(head, new SphereGeometry(0.085, 8, 6), hair, 0.19, -0.015, -0.015);
+    makePart(head, new SphereGeometry(0.25, 16, 12), skin, 0, 0, 0);
+    makePart(head, new SphereGeometry(0.205, 12, 9), hair, 0, 0.115, -0.055).scale.set(1.05, 0.72, 1);
     for (const side of [-1, 1]) {
-      makePart(head, new SphereGeometry(0.027, 7, 6), eye, side * 0.085, 0.015, 0.22);
-      makePart(head, new SphereGeometry(0.045, 8, 6), skinShade, side * 0.25, -0.025, 0);
+      makePart(head, new SphereGeometry(0.09, 9, 7), hair, side * 0.19, -0.015, -5e-3);
+      makePart(head, new CapsuleGeometry(0.045, 0.12, 3, 6), hairLight, side * 0.19, -0.09, 0.035).rotation.z = side * 0.18;
+      makePart(head, new SphereGeometry(0.052, 8, 7), skinShade, side * 0.245, -0.015, 5e-3);
+      makePart(head, new SphereGeometry(0.026, 8, 6), skin, side * 0.252, -0.015, 0.035);
+      makePart(head, new SphereGeometry(0.027, 8, 7), eye, side * 0.087, 0.015, 0.22);
+      makePart(head, new SphereGeometry(9e-3, 6, 5), mat("#fff0d7"), side * 0.079, 0.027, 0.242);
+      const brow = makePart(head, new BoxGeometry(0.075, 0.018, 0.025), hair, side * 0.087, 0.066, 0.218);
+      brow.rotation.z = side * -0.12;
+      makePart(head, new SphereGeometry(0.038, 8, 6), skinShade, side * 0.16, -0.07, 0.19).scale.set(1, 0.5, 0.35);
     }
-    makePart(head, new SphereGeometry(0.045, 8, 6), skin, 0, -0.065, 0.235);
-    const smile = makePart(head, new TorusGeometry(0.065, 0.012, 5, 12, Math.PI), skinShade, 0, -0.105, 0.211);
+    makePart(head, new SphereGeometry(0.045, 8, 7), skin, 0, -0.055, 0.235);
+    const smile = makePart(head, new TorusGeometry(0.052, 9e-3, 5, 12, Math.PI), skinShade, 0, -0.112, 0.218);
     smile.rotation.z = Math.PI;
-    makePart(head, new CylinderGeometry(0.34, 0.34, 0.065, 12), hat, 0, 0.205, 0);
-    makePart(head, new CylinderGeometry(0.205, 0.24, 0.27, 10), hat, 0, 0.36, -0.015);
-    makePart(head, new CylinderGeometry(0.21, 0.21, 0.045, 10), hatBand, 0, 0.275, -0.015);
-    makePart(root, new ConeGeometry(0.16, 0.2, 4), scarf, 0, 1.25, 0.17);
+    const brim = makePart(head, new CylinderGeometry(0.37, 0.37, 0.055, 20), hat, 0, 0.205, 0);
+    brim.scale.set(1, 0.8, 0.9);
+    makePart(head, new CylinderGeometry(0.205, 0.235, 0.26, 14), hatLight, 0, 0.345, -0.015);
+    makePart(head, new CylinderGeometry(0.212, 0.212, 0.045, 16), hatBand, 0, 0.285, -0.015);
+    for (let n = 0; n < 12; n++) {
+      const a = n * Math.PI / 6;
+      const rib = makePart(head, new BoxGeometry(0.012, 0.012, 0.31), hat, Math.cos(a) * 0.12, 0.36, Math.sin(a) * 0.12);
+      rib.rotation.y = -a;
+    }
+    makePart(head, new SphereGeometry(0.035, 8, 6), brass, 0.14, 0.29, 0.15);
+    makePart(root, new ConeGeometry(0.16, 0.2, 5), scarf, 0, 1.34, 0.17);
+    makePart(root, new BoxGeometry(0.09, 0.2, 0.055), scarf, 0.105, 1.23, 0.17).rotation.z = -0.25;
     const arms = [];
     for (const side of [-1, 1]) {
       const pivot = new Group();
-      pivot.position.set(side * 0.31, 1.13, 0);
+      pivot.position.set(side * 0.31, 1.19, 0);
       root.add(pivot);
-      const sleeve = makePart(pivot, new CylinderGeometry(0.105, 0.12, 0.37, 8), shirt, side * 0.035, -0.2, 0);
+      const sleeve = makePart(pivot, new CapsuleGeometry(0.105, 0.22, 3, 7), shirt, side * 0.035, -0.19, 0);
       sleeve.rotation.z = side * -0.16;
-      makePart(pivot, new SphereGeometry(0.105, 8, 7), skin, side * 0.065, -0.42, 0.015);
+      const cuff = makePart(pivot, new CylinderGeometry(0.095, 0.1, 0.07, 8), shirtLight, side * 0.06, -0.34, 0.015);
+      cuff.rotation.z = side * -0.16;
+      makePart(pivot, new SphereGeometry(0.095, 9, 7), skin, side * 0.07, -0.43, 0.025);
+      for (let finger = 0; finger < 3; finger++) makePart(pivot, new CapsuleGeometry(0.018, 0.055, 2, 5), skin, side * (0.035 + finger * 0.035), -0.49, 0.075);
       arms.push({ pivot, side });
     }
-    makePart(root, new BoxGeometry(0.19, 0.2, 0.1), boots, -0.24, 0.78, 0.2);
-    makePart(root, new BoxGeometry(0.21, 0.045, 0.12), hatBand, -0.24, 0.89, 0.22);
-    const shadow = new Mesh(new CircleGeometry(0.43, 16), new MeshBasicMaterial({ color: "#33402c", transparent: true, opacity: 0.2, depthWrite: false }));
+    makePart(root, new BoxGeometry(0.56, 0.075, 0.32), boots, 0, 0.73, 0.015);
+    makePart(root, new BoxGeometry(0.11, 0.09, 0.035), brass, 0, 0.73, 0.19);
+    makePart(root, new BoxGeometry(0.2, 0.22, 0.12), canvas, -0.29, 0.82, 0.13);
+    makePart(root, new BoxGeometry(0.22, 0.035, 0.13), hatBand, -0.29, 0.94, 0.13);
+    makePart(root, new BoxGeometry(0.12, 0.06, 0.02), brass, -0.29, 0.82, 0.2);
+    const bedroll = makePart(root, new CylinderGeometry(0.07, 0.07, 0.42, 8), canvas, -0.29, 1.02, -0.19);
+    bedroll.rotation.z = Math.PI / 2;
+    makePart(root, new BoxGeometry(0.055, 0.27, 0.055), hatBand, 0.29, 1, -0.18).rotation.z = -0.22;
+    const shadow = new Mesh(new CircleGeometry(0.48, 20), new MeshBasicMaterial({ color: "#263727", transparent: true, opacity: 0.24, depthWrite: false }));
     shadow.rotation.x = -Math.PI / 2;
     shadow.position.y = 0.018;
     farmer.add(shadow);
