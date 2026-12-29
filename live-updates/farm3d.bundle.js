@@ -30647,11 +30647,16 @@ void main() {
     };
     const root = new Group();
     farmer.add(root);
+    const legs = [];
     for (const side of [-1, 1]) {
-      makePart(root, new BoxGeometry(0.28, 0.2, 0.42), boots, side * 0.19, 0.12, 0.055);
-      const leg = makePart(root, new CylinderGeometry(0.105, 0.13, 0.48, 8), overalls, side * 0.19, 0.43, 0);
+      const pivot = new Group();
+      pivot.position.set(side * 0.19, 0.66, 0);
+      root.add(pivot);
+      makePart(pivot, new BoxGeometry(0.28, 0.2, 0.42), boots, 0, -0.52, 0.055);
+      const leg = makePart(pivot, new CylinderGeometry(0.105, 0.13, 0.48, 8), overalls, 0, -0.23, 0);
       leg.rotation.z = side * -0.035;
-      makePart(root, new BoxGeometry(0.12, 0.055, 0.13), denimLight, side * 0.19, 0.63, 0.09);
+      makePart(pivot, new BoxGeometry(0.12, 0.055, 0.13), denimLight, 0, -0.03, 0.09);
+      legs.push({ pivot, side });
     }
     makePart(root, new CylinderGeometry(0.27, 0.34, 0.58, 10), shirt, 0, 0.91, 0);
     makePart(root, new BoxGeometry(0.48, 0.36, 0.12), overalls, 0, 0.91, 0.205);
@@ -30696,7 +30701,7 @@ void main() {
     shadow.rotation.x = -Math.PI / 2;
     shadow.position.y = 0.018;
     farmer.add(shadow);
-    return { group: farmer, root, head, arms };
+    return { group: farmer, root, head, arms, legs };
   }
   function addFarmhouse(x, z) {
     const g = new Group();
@@ -31570,14 +31575,47 @@ void main() {
   renderAnimalList();
   updateHud();
   var clock = new Clock();
+  var farmerRoute = [
+    { x: -12.75, z: 6.25, pause: 1.1 },
+    { x: -13.65, z: 7.15, pause: 0.7 },
+    { x: -15.05, z: 7.85, pause: 1.8 },
+    { x: -16.9, z: 8.05, pause: 0.8 },
+    { x: -18.15, z: 7.35, pause: 2.2 },
+    { x: -18.35, z: 5.85, pause: 0.7 },
+    { x: -17.25, z: 4.65, pause: 1.4 },
+    { x: -15.55, z: 4.75, pause: 0.8 },
+    { x: -14.05, z: 5.25, pause: 1.6 }
+  ];
+  var farmerRouteIndex = 0;
+  var farmerPause = 0;
+  var farmerWalkPhase = 0;
   function animate() {
     requestAnimationFrame(animate);
-    const t = clock.getElapsedTime();
-    farmerActor.root.position.y = 0.018 + Math.sin(t * 1.8) * 0.012;
-    farmerActor.head.rotation.z = Math.sin(t * 0.8) * 0.025;
+    const delta = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
+    const target = farmerRoute[farmerRouteIndex], fx = target.x - farmerActor.group.position.x, fz = target.z - farmerActor.group.position.z, distance = Math.hypot(fx, fz);
+    const walking = farmerPause <= 0 && distance > 0.12;
+    if (farmerPause > 0) {
+      farmerPause = Math.max(0, farmerPause - delta);
+    } else if (distance <= 0.12) {
+      farmerRouteIndex = (farmerRouteIndex + 1) % farmerRoute.length;
+      farmerPause = target.pause || 0.8;
+    } else {
+      const speed = 0.92, step = Math.min(distance, speed * delta);
+      farmerActor.group.position.x += fx / distance * step;
+      farmerActor.group.position.z += fz / distance * step;
+      farmerActor.group.rotation.y = Math.atan2(fx, fz);
+      farmerWalkPhase += delta * 7.2;
+    }
+    farmerActor.root.position.y = walking ? 0.025 + Math.abs(Math.sin(farmerWalkPhase * 2)) * 0.025 : 0.018 + Math.sin(t * 1.8) * 0.012;
+    farmerActor.head.rotation.z = walking ? Math.sin(farmerWalkPhase) * 0.035 : Math.sin(t * 0.8) * 0.025;
+    farmerActor.head.rotation.x = farmerPause > 0 ? Math.sin(t * 1.7) * 0.045 : 0;
+    farmerActor.legs.forEach((l) => {
+      l.pivot.rotation.x = walking ? Math.sin(farmerWalkPhase + (l.side > 0 ? Math.PI : 0)) * 0.48 : 0;
+    });
     farmerActor.arms.forEach((a) => {
-      a.pivot.rotation.x = Math.sin(t * 1.15 + a.side) * 0.035;
-      a.pivot.rotation.z = a.side * (0.045 + Math.sin(t * 0.9 + a.side) * 0.018);
+      a.pivot.rotation.x = walking ? Math.sin(farmerWalkPhase + (a.side < 0 ? Math.PI : 0)) * 0.34 : Math.sin(t * 1.15 + a.side) * 0.035;
+      a.pivot.rotation.z = walking ? a.side * (0.08 + Math.sin(farmerWalkPhase + (a.side > 0 ? Math.PI : 0)) * 0.12) : a.side * (0.045 + Math.sin(t * 0.9 + a.side) * 0.018);
+      if (farmerPause > 0 && a.side < 0) a.pivot.rotation.z = -0.24 + Math.sin(t * 2) * 0.035;
     });
     bladeMesh.rotation.z = Math.sin(t * 0.55) * 0.018;
     flowerMesh.rotation.y = Math.sin(t * 0.22) * 0.025;
