@@ -6,49 +6,57 @@ let mode='hoe';
 const CROPS={wheat:{name:'القمح',emoji:'🌾',value:8,days:2,color:'#e7c45d'},carrot:{name:'الجزر',emoji:'🥕',value:14,days:3,color:'#e68b45'},pumpkin:{name:'القرع',emoji:'🎃',value:24,days:4,color:'#e98d3d'}};
 function isRipe(plot){const crop=CROPS[plot.kind]||CROPS.wheat;return !!plot.crop&&plot.age>=crop.days}
 function updateCropButtons(){document.querySelectorAll('[data-crop]').forEach(button=>{const crop=CROPS[button.dataset.crop];if(!crop)return;const name=button.querySelector('b'),details=button.querySelector('small');if(name)name.textContent=crop.name;if(details)details.textContent=crop.value+' ذهب · '+(crop.days===2?'يومان':crop.days+' أيام')})}
-function spawnPlotEffect(index,color,count=14){const x=165+(index%10)*67+29,y=91+Math.floor(index/10)*67+29;for(let i=0;i<count;i++){const life=.65+Math.random()*.45;particles.push({x,y,vx:(Math.random()-.5)*145,vy:-45-Math.random()*125,life,max:life,color,r:1.5+Math.random()*2.5})}}
-function spawnFloatingText(index,text){floatingTexts.push({x:165+(index%10)*67+29,y:91+Math.floor(index/10)*67+10,text,life:1.1})}
+function spawnPlotEffect(index,color,count=14){const r=plotGeometry(index),x=r.x+r.w/2,y=r.y+r.h/2;for(let i=0;i<count;i++){const life=.65+Math.random()*.45;particles.push({x,y,vx:(Math.random()-.5)*145,vy:-45-Math.random()*125,life,max:life,color,r:1.5+Math.random()*2.5})}}
+function spawnFloatingText(index,text){const r=plotGeometry(index);floatingTexts.push({x:r.x+r.w/2,y:r.y+12,text,life:1.1})}
 let liveContentVersion='محلي';
 async function applyLiveContent(){try{if(!window.terraDesktop)return;const data=await window.terraDesktop.getLiveContent();if(!data)return;if(data.crops&&typeof data.crops==='object'){for(const [key,value] of Object.entries(data.crops)){if(CROPS[key]&&value&&typeof value==='object'){Object.assign(CROPS[key],value);if(!Number.isInteger(CROPS[key].days)||CROPS[key].days<1)CROPS[key].days=({wheat:2,carrot:3,pumpkin:4})[key]}}}if(data.farmTitle)document.querySelector('.panel-heading h2').textContent=data.farmTitle;if(data.welcomeMessage)say(data.welcomeMessage);liveContentVersion=data.version||'محدث';const footer= document.querySelector('footer span:last-child');if(footer)footer.textContent='محتوى '+liveContentVersion;updateCropButtons();draw()}catch(error){console.warn('Live content could not be applied:',error)}}
 const fresh=()=>({money:100,seeds:10,stock:0,stockValue:0,activeCrop:'wheat',day:1,seasonIndex:0,weather:'sunny',animals:[],feed:0,animalGoods:{eggs:0,milk:0,wool:0},plots:Array.from({length:80},()=>({tilled:false,crop:false,water:0,age:0,kind:'wheat'}))});
 let game=fresh();
 try{const saved=JSON.parse(localStorage.getItem('terra-verde-save'));if(saved&&Array.isArray(saved.plots)&&saved.plots.length===80)game={...fresh(),...saved,stockValue:Number.isFinite(saved.stockValue)?saved.stockValue:(saved.stock||0)*8,plots:saved.plots.map(p=>({...{tilled:false,crop:false,water:0,age:0,kind:'wheat'},...p,water:p.water?1:0,age:Number.isFinite(p.age)?(p.kind==='pumpkin'&&p.crop&&p.age>=3?4:p.age):0,kind:CROPS[p.kind]?p.kind:'wheat'}))}}catch{}
 const rand=(n)=>{const v=Math.sin(n*127.1+311.7)*43758.5453;return v-Math.floor(v)};
+function plotGeometry(index){const col=index%COLS,row=Math.floor(index/COLS);return{x:145+col*64+(col>=5?28:0),y:78+row*58+(row>=4?26:0),w:61,h:55}};
 function rounded(x,y,w,h,r,color){ctx.fillStyle=color;ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill()}
 function drawBackground(){
- ctx.fillStyle='#78975b';ctx.fillRect(0,0,W,H);
- for(let i=0;i<260;i++){let x=rand(i+1)*W,y=rand(i+511)*H;ctx.fillStyle=i%3?'#a4b97822':'#344f3425';ctx.beginPath();ctx.ellipse(x,y,2+rand(i+77)*5,1.5+rand(i+99)*3,0,0,Math.PI*2);ctx.fill()}
- // soft forest edge
- for(let i=0;i<25;i++){let x=i*44-10,y=rand(i+80)*24;ctx.fillStyle=i%2?'#456c43':'#537d49';ctx.beginPath();ctx.arc(x,y+8,18+rand(i)*13,0,Math.PI*2);ctx.fill()}
- // winding footpath
- ctx.strokeStyle='#b99b69';ctx.lineWidth=78;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(-20,540);ctx.bezierCurveTo(130,520,130,590,265,570);ctx.bezierCurveTo(410,550,420,610,540,650);ctx.stroke();
- ctx.strokeStyle='#d0b987';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-20,501);ctx.bezierCurveTo(130,481,130,551,265,531);ctx.stroke();
- // pond
- ctx.fillStyle='#4c7452';ctx.beginPath();ctx.ellipse(905,105,90,57,-.2,0,Math.PI*2);ctx.fill();
- const g=ctx.createRadialGradient(895,90,5,905,105,90);g.addColorStop(0,'#8dc4b0');g.addColorStop(1,'#477f82');ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(905,101,77,44,-.2,0,Math.PI*2);ctx.fill();
- ctx.strokeStyle='#c1d5a0';ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(905,101,77,44,-.2,0,Math.PI*2);ctx.stroke();
- for(let i=0;i<8;i++){let x=rand(i+900)*W,y=rand(i+990)*H;if((x>790&&y<175)||(x<5)||(x>W-5))continue;drawFlower(x,y,i)}
+ const grass=ctx.createLinearGradient(0,0,0,H);grass.addColorStop(0,'#78965d');grass.addColorStop(.58,'#6e8d53');grass.addColorStop(1,'#58784a');ctx.fillStyle=grass;ctx.fillRect(0,0,W,H);
+ for(let i=0;i<430;i++){const x=rand(i+1)*W,y=rand(i+511)*H;ctx.strokeStyle=i%4?'#d0d89a28':'#304d342b';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+2+rand(i+71)*4,y-1-rand(i+91)*3);ctx.stroke();if(i%7===0){ctx.fillStyle='#e0d29a55';ctx.beginPath();ctx.arc(x,y,1.2,0,Math.PI*2);ctx.fill()}}
+ ctx.lineCap='round';ctx.lineJoin='round';
+ ctx.strokeStyle='#94764f';ctx.lineWidth=36;ctx.beginPath();ctx.moveTo(-20,602);ctx.bezierCurveTo(100,600,118,574,145,574);ctx.stroke();
+ ctx.strokeStyle='#c4a777';ctx.lineWidth=25;ctx.beginPath();ctx.moveTo(-20,598);ctx.bezierCurveTo(100,596,118,570,145,570);ctx.stroke();
+ ctx.fillStyle='#8f7551';ctx.fillRect(466,62,34,520);ctx.fillRect(130,306,690,30);
+ ctx.fillStyle='#c4a777';ctx.fillRect(471,62,24,520);ctx.fillRect(130,311,690,20);
+ for(let i=0;i<52;i++){const x=rand(i+1200)*W,y=rand(i+1300)*H;if((x>460&&x<505)||(y>304&&y<339)){ctx.fillStyle=i%2?'#e0c99b88':'#6e5a4088';ctx.beginPath();ctx.ellipse(x,y,2+rand(i+1400)*2,1.2,rand(i)*2,0,Math.PI*2);ctx.fill()}}
+ ctx.strokeStyle='#4b3828';ctx.lineWidth=10;ctx.strokeRect(128,62,694,518);
+ ctx.strokeStyle='#b58b59';ctx.lineWidth=5;ctx.strokeRect(128,62,694,518);
+ for(let x=140;x<818;x+=42){ctx.fillStyle='#765536';ctx.fillRect(x-3,55,6,17);ctx.fillRect(x-3,572,6,17)}
+ for(let y=78;y<575;y+=43){ctx.fillStyle='#765536';ctx.fillRect(121,y-3,17,6);ctx.fillRect(814,y-3,17,6)}
+ ctx.fillStyle='#4c6945';ctx.beginPath();ctx.ellipse(905,105,91,59,-.2,0,Math.PI*2);ctx.fill();
+ const pond=ctx.createRadialGradient(890,86,4,905,105,92);pond.addColorStop(0,'#a4d2bd');pond.addColorStop(.55,'#6fa5a0');pond.addColorStop(1,'#3f7777');ctx.fillStyle=pond;ctx.beginPath();ctx.ellipse(905,101,77,44,-.2,0,Math.PI*2);ctx.fill();
+ ctx.strokeStyle='#c4d9b0';ctx.lineWidth=2.5;ctx.beginPath();ctx.ellipse(905,101,77,44,-.2,0,Math.PI*2);ctx.stroke();
+ for(let i=0;i<9;i++){const x=830+i*18,y=95+Math.sin(i*1.7)*37;ctx.strokeStyle='#52734a';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,y+8);ctx.lineTo(x-3,y-5);ctx.stroke();ctx.fillStyle='#a4b978';ctx.beginPath();ctx.ellipse(x-5,y-4,5,2,-.5,0,Math.PI*2);ctx.fill()}
+ for(let i=0;i<14;i++){const x=rand(i+900)*W,y=rand(i+990)*H;if((x>790&&y<175)||(x>125&&x<830&&y>55&&y<585)||(x<5)||(x>W-5))continue;drawFlower(x,y,i)}
  drawTree(66,96,1.1);drawTree(945,500,.9);drawTree(70,420,.7);drawTree(835,580,.8);
- // fence
- ctx.strokeStyle='#72563a';ctx.lineWidth=8;ctx.beginPath();ctx.moveTo(135,40);ctx.lineTo(850,40);ctx.moveTo(135,40);ctx.lineTo(135,650);ctx.moveTo(850,40);ctx.lineTo(850,650);ctx.stroke();
- ctx.strokeStyle='#c09a66';ctx.lineWidth=3;for(let x=140;x<850;x+=48){ctx.beginPath();ctx.moveTo(x,31);ctx.lineTo(x,50);ctx.stroke()}
+ for(let i=0;i<18;i++){const x=rand(i+1700)*W,y=rand(i+1800)*H;if(x>125&&x<830&&y>55&&y<590)continue;ctx.fillStyle=i%2?'#416641':'#527b49';ctx.beginPath();ctx.arc(x,y,8+rand(i+1900)*7,0,Math.PI*2);ctx.fill()}
+ for(let i=0;i<7;i++){const x=35+i*17,y=360+Math.sin(i*.7)*5;ctx.fillStyle='#b9a17a';ctx.beginPath();ctx.ellipse(x,y,6,3,0,0,Math.PI*2);ctx.fill()}
 }
 function drawFlower(x,y,i){ctx.fillStyle=i%2?'#e9d28a':'#e7a7a0';for(let k=0;k<5;k++){ctx.beginPath();ctx.arc(x+Math.cos(k*1.256)*4,y+Math.sin(k*1.256)*4,2.5,0,7);ctx.fill()}ctx.fillStyle='#f4df91';ctx.beginPath();ctx.arc(x,y,2.2,0,7);ctx.fill()}
 function drawTree(x,y,scale){ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);ctx.fillStyle='#6d5036';ctx.fillRect(-6,0,12,36);const sway=Math.sin(visualTime*1.35+x*.018)*2.1;for(let i=0;i<3;i++){ctx.fillStyle=['#355b3b','#426d42','#527b49'][i];ctx.beginPath();ctx.arc((i-1)*14+sway,-8-i*8,25-i*3,0,7);ctx.fill()}ctx.restore()}
 function drawPlot(p,i){
- const col=i%COLS,row=Math.floor(i/COLS),x=165+col*67,y=91+row*67;
- // ground shadow and raised border
- rounded(x-2,y+3,63,61,9,'#304c35aa');rounded(x,y,59,58,8,'#a0b878');
- rounded(x+3,y+3,53,52,6,p.tilled?'#8a6340':'#6f9857');
- if(p.tilled){
-  rounded(x+5,y+5,49,48,5,p.water?'#70583e':'#79583a');
-  ctx.strokeStyle='#b78a59';ctx.lineWidth=2;
-  for(let r=0;r<4;r++){ctx.beginPath();ctx.moveTo(x+9,y+10+r*11);ctx.quadraticCurveTo(x+28,y+7+r*11,x+50,y+10+r*11);ctx.stroke()}
-  if(p.water){ctx.fillStyle='#78b4c0aa';for(let k=0;k<4;k++){ctx.beginPath();ctx.ellipse(x+13+k*11,y+15+(k%2)*19,5,2,0,0,7);ctx.fill()}}
- }
- if(p.crop)drawCrop(x+29,y+29,p.age,p.water,p.kind);
- if(i===hoverPlot){ctx.strokeStyle='#fff3b0';ctx.lineWidth=2.5;ctx.strokeRect(x+1,y+1,57,56)}
- else if(!p.tilled){for(let k=0;k<3;k++){ctx.fillStyle='#c4d58a77';ctx.beginPath();ctx.arc(x+12+k*16,y+12+(k%2)*29,2,0,7);ctx.fill()}}
+ const r=plotGeometry(i),x=r.x,y=r.y,w=r.w,h=r.h;
+ rounded(x-1,y+3,w+2,h+2,5,'#31472e88');
+ const soil=ctx.createLinearGradient(x,y,x,y+h);
+ if(p.water){soil.addColorStop(0,'#59452f');soil.addColorStop(1,'#493a2b')}
+ else if(p.tilled){soil.addColorStop(0,'#936c45');soil.addColorStop(1,'#765337')}
+ else{soil.addColorStop(0,'#866342');soil.addColorStop(1,'#6e5038')}
+ rounded(x,y,w,h,4,soil);
+ for(let k=0;k<9;k++){const sx=x+5+rand(i*31+k)*(w-10),sy=y+5+rand(i*47+k)*(h-10);ctx.fillStyle=p.water?'#b7a17a55':k%3?'#d1a16b55':'#4c382b55';ctx.beginPath();ctx.ellipse(sx,sy,1.2+rand(k+i)*1.3,.8,rand(k)*2,0,Math.PI*2);ctx.fill()}
+ ctx.lineCap='round';
+ for(let line=0;line<4;line++){const yy=y+8+line*12;ctx.strokeStyle=p.tilled?(p.water?'#a68a65':'#c0925f'):'#a77e55';ctx.globalAlpha=p.tilled?.78:.34;ctx.lineWidth=p.tilled?2.2:1.1;ctx.beginPath();ctx.moveTo(x+5,yy+1);ctx.quadraticCurveTo(x+w*.48,yy-2,x+w-5,yy+1);ctx.stroke();if(p.tilled){ctx.strokeStyle='#4d392a';ctx.globalAlpha=.28;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x+6,yy+4);ctx.quadraticCurveTo(x+w*.5,yy+1,x+w-6,yy+4);ctx.stroke()}}
+ ctx.globalAlpha=1;
+ if(!p.tilled&&!p.crop){for(let k=0;k<3;k++){const wx=x+10+rand(i*13+k)*(w-20),wy=y+9+rand(i*19+k)*(h-18);ctx.strokeStyle='#a8c078';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(wx,wy+3);ctx.lineTo(wx-2,wy-2);ctx.moveTo(wx,wy+3);ctx.lineTo(wx+3,wy-1);ctx.stroke()}}
+ if(p.water){ctx.fillStyle='#91c7c477';ctx.beginPath();ctx.ellipse(x+13,y+h-10,7,2.2,-.2,0,Math.PI*2);ctx.fill();ctx.fillStyle='#d8eee477';ctx.beginPath();ctx.ellipse(x+13,y+h-10,3,1,0,0,Math.PI*2);ctx.fill()}
+ if(p.crop){ctx.fillStyle='#4f3a2b66';ctx.beginPath();ctx.ellipse(x+w/2,y+h*.62,13,4,0,0,Math.PI*2);ctx.fill();drawCrop(x+w/2,y+h/2,p.age,p.water,p.kind)}
+ ctx.strokeStyle='#d0a57499';ctx.lineWidth=1;ctx.strokeRect(x+.5,y+.5,w-1,h-1);
+ if(i===hoverPlot){ctx.strokeStyle='#fff0b0';ctx.lineWidth=3;ctx.strokeRect(x+1.5,y+1.5,w-3,h-3);ctx.fillStyle='#fff0b0';ctx.beginPath();ctx.arc(x+w-5,y+5,2.2,0,Math.PI*2);ctx.fill()}
 }
 function drawCrop(x,y,age,water,kind='wheat'){
  const crop=CROPS[kind]||CROPS.wheat,mature=age>=crop.days;
@@ -73,7 +81,7 @@ function draw(){
 function updateStats(){document.querySelector('#money').textContent=game.money;document.querySelector('#seeds').textContent=game.seeds;document.querySelector('#stock').textContent=game.stock;document.querySelector('#planted').textContent=game.plots.filter(p=>p.crop).length+'/80'}
 function say(t){msg.innerHTML='<span>✦</span> '+t}
 document.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',()=>{mode=b.dataset.mode;document.querySelectorAll('[data-mode]').forEach(v=>v.classList.toggle('active',v===b));say(({hoe:'اختر أرضاً لتهيئة التربة وحرثها.',plant:'ازرع البذور في التربة المحروثة.',water:'اسقِ نباتاتك حتى تنضج.',harvest:'اجمع المحاصيل الذهبية الناضجة.'})[mode])}));
-function plotIndexFromPointer(e){const rect=canvas.getBoundingClientRect(),px=(e.clientX-rect.left)*W/rect.width,py=(e.clientY-rect.top)*H/rect.height,col=Math.floor((px-165)/67),row=Math.floor((py-91)/67);return col>=0&&col<10&&row>=0&&row<8?row*10+col:-1}
+function plotIndexFromPointer(e){const rect=canvas.getBoundingClientRect(),px=(e.clientX-rect.left)*W/rect.width,py=(e.clientY-rect.top)*H/rect.height;for(let i=0;i<80;i++){const r=plotGeometry(i);if(px>=r.x&&px<=r.x+r.w&&py>=r.y&&py<=r.y+r.h)return i}return -1}
 function performPlotAction(index){
  if(index<0){say('اختر إحدى قطع الأرض داخل الحقل.');return}
  lastDraggedPlot=index;
