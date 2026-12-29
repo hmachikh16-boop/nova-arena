@@ -31,7 +31,7 @@ game.day=Number.isInteger(game.day)&&game.day>0?game.day:1;
 game.seasonIndex=Number.isInteger(game.seasonIndex)?((game.seasonIndex%4)+4)%4:0;
 game.compost=Number.isFinite(game.compost)?Math.max(0,game.compost):2;
 game.feed=Number.isFinite(game.feed)?Math.max(0,game.feed):0;
-let mode='hoe',toastTimer=0,selectedCrop=game.activeCrop||'wheat';
+let mode='hoe',toastTimer=0,selectedCrop=crops[game.activeCrop]?game.activeCrop:'wheat';
 const save=()=>{try{localStorage.setItem('terra-verde-save',JSON.stringify(game))}catch(e){console.warn('Save failed',e)}};
 const say=message=>{const el=$('#toast');if(!el)return;el.textContent=message;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),3400)};
 const currentWeather=()=>weatherTypes[(game.day*7+game.seasonIndex*3)%weatherTypes.length];
