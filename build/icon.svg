@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+<defs>
+ <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#4b4ac4"/><stop offset=".52" stop-color="#f18a76"/><stop offset="1" stop-color="#f7c66d"/></linearGradient>
+ <linearGradient id="field" x2="0" y2="1"><stop stop-color="#a7d85b"/><stop offset="1" stop-color="#286b43"/></linearGradient>
+ <linearGradient id="wood" x2="0" y2="1"><stop stop-color="#a65d32"/><stop offset="1" stop-color="#4d2b24"/></linearGradient>
+ <linearGradient id="hat" x2="0" y2="1"><stop stop-color="#ffdf91"/><stop offset="1" stop-color="#b86b35"/></linearGradient>
+ <filter id="shadow"><feGaussianBlur stdDeviation="7"/></filter>
+ <clipPath id="clip"><rect x="18" y="18" width="476" height="476" rx="112"/></clipPath>
+</defs>
+<g clip-path="url(#clip)">
+ <rect width="512" height="512" fill="url(#sky)"/>
+ <circle cx="365" cy="183" r="67" fill="#ffe9a4" opacity=".95"/>
+ <path d="M0 270 Q90 205 177 260 T350 248 T540 230 V512 H0Z" fill="#637e79"/>
+ <path d="M0 315 Q100 245 220 304 T512 278 V512 H0Z" fill="#477b55"/>
+ <path d="M0 370 Q125 295 250 357 T512 333 V512 H0Z" fill="url(#field)"/>
+ <path d="M330 295 L375 247 L420 295 V361 H330Z" fill="#8d3e35" stroke="#512b2c" stroke-width="9"/>
+ <path d="M318 292 L375 235 L433 292" fill="none" stroke="#4a2c2b" stroke-width="16" stroke-linejoin="round"/>
+ <rect x="365" y="315" width="24" height="46" fill="#f4d08b" stroke="#512b2c" stroke-width="6"/>
+ <path d="M0 423 Q95 365 190 423 T390 408 T540 396 V512 H0Z" fill="#2e7044"/>
+ <g fill="#ffd45c" stroke="#6b4a2b" stroke-width="5"><path d="M75 382 Q52 345 79 326 Q106 345 89 380Z"/><path d="M100 400 Q80 364 108 350 Q133 372 115 400Z"/></g>
+ <ellipse cx="220" cy="442" rx="128" ry="26" fill="#172d27" opacity=".3" filter="url(#shadow)"/>
+ <!-- farmer -->
+ <path d="M126 470 Q128 360 185 336 Q246 311 295 362 Q324 405 322 512 H112Z" fill="#f2e6ce" stroke="#382d2c" stroke-width="13"/>
+ <path d="M150 385 Q214 350 288 392 L306 512 H124Z" fill="#244e42" stroke="#382d2c" stroke-width="12"/>
+ <path d="M171 295 Q170 226 232 215 Q294 219 303 290 L290 357 Q246 394 190 350Z" fill="#f5b17f" stroke="#392c2a" stroke-width="12"/>
+ <path d="M166 278 Q155 211 223 185 Q285 174 315 239 Q278 226 250 248 Q215 265 166 278Z" fill="#35272a"/>
+ <path d="M128 226 Q151 144 246 143 Q337 145 360 232 Q290 209 238 220 Q183 235 128 226Z" fill="url(#hat)" stroke="#58372a" stroke-width="12"/>
+ <path d="M111 233 Q239 198 379 238 Q323 278 177 265 Q132 259 111 233Z" fill="#d88c4a" stroke="#58372a" stroke-width="12"/>
+ <path d="M188 293 Q202 280 219 292" fill="none" stroke="#49302b" stroke-width="8" stroke-linecap="round"/>
+ <ellipse cx="268" cy="294" rx="9" ry="13" fill="#38272a"/>
+ <path d="M247 327 Q270 340 288 324" fill="none" stroke="#a34d42" stroke-width="7" stroke-linecap="round"/>
+ <path d="M148 207 Q170 167 213 158" fill="none" stroke="#fff0b4" stroke-width="10" stroke-linecap="round" opacity=".7"/>
+ <!-- scarf -->
+ <path d="M163 354 Q228 384 294 348 L317 398 Q247 429 177 395Z" fill="#b83f3c" stroke="#542b2a" stroke-width="10"/>
+ <path d="M188 390 Q138 424 120 478 Q173 457 211 414Z" fill="#d64d43" stroke="#542b2a" stroke-width="9"/>
+ <!-- seedling crest -->
+ <path d="M251 151 Q226 116 242 85 Q276 105 265 143 Q285 99 322 102 Q318 143 267 157" fill="#6fb34f" stroke="#2f653e" stroke-width="8" stroke-linejoin="round"/>
+ <path d="M263 154 Q263 128 280 113" fill="none" stroke="#e1f2a0" stroke-width="6"/>
+ <!-- foreground carrots -->
+ <g transform="translate(40 420)"><path d="M18 2 Q2 -23 18 -33 Q40 -22 30 3" fill="#65a64b" stroke="#315d39" stroke-width="5"/><path d="M18 0 Q-5 32 18 74 Q43 33 18 0Z" fill="#ef8b32" stroke="#8d4b2c" stroke-width="6"/></g>
+ <g transform="translate(430 421)"><path d="M18 2 Q2 -23 18 -33 Q40 -22 30 3" fill="#65a64b" stroke="#315d39" stroke-width="5"/><path d="M18 0 Q-5 32 18 74 Q43 33 18 0Z" fill="#ef8b32" stroke="#8d4b2c" stroke-width="6"/></g>
+</g>
+<rect x="18" y="18" width="476" height="476" rx="112" fill="none" stroke="#ffe5a0" stroke-width="12"/>
+</svg>
