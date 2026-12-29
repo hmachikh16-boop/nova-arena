@@ -27881,11 +27881,11 @@ void main() {
   };
   var seasons = [{ name: "\u0627\u0644\u0631\u0628\u064A\u0639", icon: "\u{1F337}" }, { name: "\u0627\u0644\u0635\u064A\u0641", icon: "\u2600\uFE0F" }, { name: "\u0627\u0644\u062E\u0631\u064A\u0641", icon: "\u{1F342}" }, { name: "\u0627\u0644\u0634\u062A\u0627\u0621", icon: "\u2744\uFE0F" }];
   var weatherTypes = [{ key: "sunny", name: "\u0645\u0634\u0645\u0633", icon: "\u2600\uFE0F", temp: 24 }, { key: "cloudy", name: "\u063A\u0627\u0626\u0645", icon: "\u26C5", temp: 19 }, { key: "rainy", name: "\u0645\u0645\u0637\u0631", icon: "\u{1F327}\uFE0F", temp: 16 }, { key: "windy", name: "\u0639\u0627\u0635\u0641", icon: "\u{1F32C}\uFE0F", temp: 21 }];
-  var fresh = () => ({ money: 100, seeds: 10, stock: 0, stockValue: 0, activeCrop: "wheat", day: 1, seasonIndex: 0, weather: "sunny", animals: [], feed: 0, compost: 2, animalGoods: { eggs: 0, milk: 0, wool: 0 }, plots: Array.from({ length: 80 }, () => ({ tilled: false, crop: false, water: 0, age: 0, kind: "wheat", fertility: 100, weed: false })) });
+  var fresh = () => ({ money: 100, seeds: 10, stock: 0, stockValue: 0, activeCrop: "wheat", day: 1, seasonIndex: 0, weather: "sunny", animals: [], feed: 0, compost: 2, animalGoods: { eggs: 0, milk: 0, wool: 0 }, plots: Array.from({ length: 120 }, () => ({ tilled: false, crop: false, water: 0, age: 0, kind: "wheat", fertility: 100, weed: false })) });
   var game = fresh();
   try {
     const saved = JSON.parse(localStorage.getItem("terra-verde-save") || "null");
-    if (saved && Array.isArray(saved.plots) && saved.plots.length === 80) {
+    if (saved && Array.isArray(saved.plots) && (saved.plots.length === 80 || saved.plots.length === 120)) {
       game = {
         ...fresh(),
         ...saved,
@@ -27905,6 +27905,7 @@ void main() {
   } catch (error) {
     console.warn("Could not migrate farm save:", error);
   }
+  while (game.plots.length < 120) game.plots.push({ tilled: false, crop: false, water: 0, age: 0, kind: "wheat", fertility: 100, weed: false });
   game.animals = Array.isArray(game.animals) ? game.animals.filter((a) => animalTypes[a.type]).map((a) => ({ ...a, fedToday: !!a.fedToday })) : [];
   game.day = Number.isInteger(game.day) && game.day > 0 ? game.day : 1;
   game.seasonIndex = Number.isInteger(game.seasonIndex) ? (game.seasonIndex % 4 + 4) % 4 : 0;
@@ -27933,7 +27934,7 @@ void main() {
   var mat = (color, roughness = 0.92) => new MeshStandardMaterial({ color, roughness });
   var scene = new Scene();
   scene.background = new Color("#b9c9b0");
-  scene.fog = new Fog("#b9c9b0", 30, 65);
+  scene.fog = new Fog("#b9c9b0", 40, 80);
   var camera = new OrthographicCamera(-16, 16, 12, -12, 0.1, 140);
   camera.position.set(18, 22, 20);
   camera.lookAt(0, 0, 0);
@@ -27966,10 +27967,10 @@ void main() {
   sun.position.set(-12, 22, 10);
   sun.castShadow = true;
   sun.shadow.mapSize.set(1024, 1024);
-  sun.shadow.camera.left = -23;
-  sun.shadow.camera.right = 23;
-  sun.shadow.camera.top = 23;
-  sun.shadow.camera.bottom = -23;
+  sun.shadow.camera.left = -28;
+  sun.shadow.camera.right = 28;
+  sun.shadow.camera.top = 25;
+  sun.shadow.camera.bottom = -25;
   sun.shadow.bias = -25e-5;
   scene.add(sun);
   function makeFarmTexture(base, tones, seed, style = "speckle") {
@@ -28025,7 +28026,7 @@ void main() {
   var pathMaterial = mat("#ffffff");
   pathMaterial.map = pathTexture;
   pathMaterial.map.repeat.set(3, 1);
-  var ground = new Mesh(new BoxGeometry(30, 0.65, 25), grass);
+  var ground = new Mesh(new BoxGeometry(42, 0.65, 36), grass);
   ground.position.y = -0.36;
   ground.receiveShadow = true;
   scene.add(ground);
@@ -28514,11 +28515,11 @@ void main() {
     const fieldSoil = mat("#ffffff");
     fieldSoil.map = soilTexture;
     fieldSoil.map.repeat.set(4, 3);
-    const fieldBase = new Mesh(new BoxGeometry(15.05, 0.04, 13.05), fieldSoil);
-    fieldBase.position.set(0, -0.015, 0);
+    const fieldBase = new Mesh(new BoxGeometry(15.05, 0.04, 15.45), fieldSoil);
+    fieldBase.position.set(0, -0.015, 1.28);
     fieldBase.receiveShadow = true;
     grid.add(fieldBase);
-    for (let i = 0; i < 80; i++) {
+    for (let i = 0; i < 120; i++) {
       const col = i % 10, row = Math.floor(i / 10), x = (col - 4.5) * 1.45, z = (row - 4.5) * 1.28;
       const group = new Group();
       group.position.set(x, 0, z);
@@ -29154,7 +29155,7 @@ void main() {
   }
   animate();
   var resize = new ResizeObserver(() => {
-    const w = Math.max(1, host.clientWidth), h = Math.max(1, host.clientHeight), aspect2 = w / h, frustum = 13.5;
+    const w = Math.max(1, host.clientWidth), h = Math.max(1, host.clientHeight), aspect2 = w / h, frustum = 17;
     renderer.setSize(w, h);
     camera.left = -frustum * aspect2 / 1.35;
     camera.right = frustum * aspect2 / 1.35;
