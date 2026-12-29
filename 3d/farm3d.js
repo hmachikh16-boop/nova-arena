@@ -256,6 +256,23 @@ for(const side of [-1,1]){
  const edge=new THREE.Mesh(new THREE.BoxGeometry(22.8,.045,.11),pathEdgeMat);
  edge.position.set(0,.025,-3.9+side*1.12);edge.receiveShadow=true;scene.add(edge);
 }
+/* Short dirt spurs connect the main road to the livestock entrances. */
+const spurGeometry=new THREE.BoxGeometry(1.05,.04,2.65);
+const spurStoneGeometry=new THREE.BoxGeometry(.34,.055,.27);
+const spurStones=new THREE.InstancedMesh(spurStoneGeometry,stone,12);
+const spurDummy=new THREE.Object3D();
+let spurIndex=0;
+for(const x of [-8.75,8]){
+ const spur=new THREE.Mesh(spurGeometry,pathMaterial);
+ spur.position.set(x,.012,-5.2);spur.receiveShadow=true;scene.add(spur);
+ for(let i=0;i<6;i++){
+  spurDummy.position.set(x+Math.sin(i*2.1)*.17,.055,-4.08-i*.39);
+  spurDummy.rotation.set(0,(i%3-1)*.18,0);
+  spurDummy.scale.set(.85+(i%2)*.2,1,.85+(i%3)*.08);
+  spurDummy.updateMatrix();spurStones.setMatrixAt(spurIndex++,spurDummy.matrix);
+ }
+}
+spurStones.instanceMatrix.needsUpdate=true;scene.add(spurStones);
 const pond=new THREE.Mesh(new THREE.CylinderGeometry(2.3,2.6,.18,32),water);pond.scale.z=.75;pond.position.set(10,.04,1.7);pond.receiveShadow=true;scene.add(pond);
 for(let i=0;i<13;i++){const a=i/13*Math.PI*2;const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.24+(i%3)*.045,0),stone);rock.position.set(10+Math.cos(a)*2.15,.13,1.7+Math.sin(a)*1.7);rock.scale.y=.55;rock.castShadow=true;scene.add(rock)}
 /* Pond vegetation: floating lily pads and a few swaying reeds. */
