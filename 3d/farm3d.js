@@ -223,6 +223,23 @@ function addBarn(x,z){
   box(g,.12,.12,.22,woodLight,side*1.82,.12,1.62);
  }
  box(g,1.3,.12,.22,stone,0,.08,1.62);
+ /* Barn rain gutters, drain pipes and heavy sliding-door hardware. */
+ const gutter=mat('#4d493f'),ironDark=mat('#393a36');
+ for(const side of [-1,1]){
+  box(g,3.82,.075,.12,gutter,0,2.57,side*1.49);
+  for(const end of [-1,1]){
+   box(g,.075,1.65,.075,gutter,end*1.84,1.35,side*1.48);
+   box(g,.14,.07,.13,gutter,end*1.84,.5,side*1.48);
+  }
+ }
+ for(const side of [-1,1]){
+  for(let hinge=0;hinge<2;hinge++){
+   box(g,.34,.065,.055,ironDark,side*.34,.48+hinge*.76,1.66);
+   box(g,.075,.075,.07,mat('#b79a61'),side*.48,.48+hinge*.76,1.69);
+  }
+ }
+ /* Reinforced threshold stones and corner timber caps. */
+ for(let i=0;i<5;i++)box(g,.72,.07,.12,stone,-1.44+i*.72,.18,1.54);
  /* Small hay loft awning on the barn side. */
  box(g,1.1,.12,.72,woodLight,1.93,1.9,-.15);
 }
@@ -273,6 +290,18 @@ function addCoop(x,z){
   box(g,.16,.16,.16,woodLight,side*1.13,1.72,.98);
  }
  box(g,.96,.09,.82,stone,0,.055,1.62);
+ /* Rain chain and compact water butt beside the coop. */
+ const rainMetal=mat('#5b574a'),barrelWood=mat('#876044');
+ box(g,.07,.78,.07,rainMetal,1.18,1.22,-.78);
+ for(let link=0;link<5;link++)sphere(g,.045,rainMetal,1.18,1.0-link*.13,-.78,.8,1.1,.8);
+ const barrel=new THREE.Mesh(new THREE.CylinderGeometry(.28,.32,.68,9),barrelWood);
+ barrel.position.set(1.55,.38,-.65);barrel.castShadow=true;g.add(barrel);
+ for(const y of [.16,.58]) {
+  const hoop=new THREE.Mesh(new THREE.TorusGeometry(.29,.025,5,12),rainMetal);
+  hoop.rotation.x=Math.PI/2;hoop.position.set(1.55,y,-.65);g.add(hoop);
+ }
+ const barrelTop=new THREE.Mesh(new THREE.CircleGeometry(.25,9),woodLight);
+ barrelTop.rotation.x=-Math.PI/2;barrelTop.position.set(1.55,.73,-.65);g.add(barrelTop);
  /* Side ventilation slats and a small entrance ramp. */
  for(let i=0;i<4;i++)box(g,.48,.045,.06,woodLight,-1.24,.95+i*.15,-.15);
  const ramp=box(g,.78,.09,.72,woodLight,0,.12,1.52);ramp.rotation.x=-.18;
@@ -622,6 +651,52 @@ function addFarmhouse(x,z){
   box(g,.54,.035,.018,cornerStone,1.3,3.02+row*.27,-.445);
  }
  box(g,.72,.1,.72,trim,1.3,4.3,-.72);
+ /* Second detailing pass: roof drainage, masonry courses, door craftsmanship and attic glazing. */
+ const gutterMat=mat('#514d43'),brickMat=mat('#ad9475'),doorInset=mat('#68452f');
+ /* Continuous stone/plinth band visually anchors the farmhouse walls. */
+ for(const zSide of [-1,1]){
+  box(g,3.82,.16,.075,cornerStone,0,.36,zSide*1.655);
+  for(let i=0;i<9;i++){
+   const seam=box(g,.018,.12,.012,trim,-1.82+i*.455,.36,zSide*1.704);
+  }
+ }
+ for(const side of [-1,1]){
+  box(g,.075,.16,3.22,cornerStone,side*1.94,.36,0);
+  /* Metal gutter, end caps and downpipe follow the roof eaves. */
+  box(g,4.32,.075,.11,gutterMat,0,2.48,side*1.67);
+  for(const end of [-1,1]){
+   sphere(g,.065,gutterMat,end*2.16,2.48,side*1.67,1,.7,1);
+   box(g,.075,1.82,.075,gutterMat,end*2.08,1.55,side*1.69);
+   box(g,.16,.08,.12,gutterMat,end*2.08,.64,side*1.69);
+   /* Downpipe collars and rainwater outlet. */
+   for(let band=0;band<3;band++)box(g,.105,.045,.105,iron,end*2.08,.95+band*.52,side*1.69);
+  }
+ }
+ /* Recessed door panels, upper glazing and a proper brass handle. */
+ box(g,.58,.78,.025,doorInset,0,.96,1.79);
+ for(const y of [.62,1.28])box(g,.62,.045,.035,woodLight,0,y,1.82);
+ box(g,.58,.045,.035,woodLight,0,.96,1.82);
+ box(g,.035,.55,.035,woodLight,-.29,.96,1.82);
+ box(g,.035,.55,.035,woodLight,.29,.96,1.82);
+ const doorGlass=new THREE.MeshStandardMaterial({color:'#9eb8b0',roughness:.25,metalness:.05});
+ box(g,.32,.25,.025,doorGlass,0,1.58,1.8);
+ sphere(g,.045,mat('#d7b66d'),.27,.95,1.86,.8,1,1);
+ /* A small attic vent with timber louvers and a stone sill. */
+ const atticFrame=mat('#674b39');
+ box(g,.72,.52,.08,atticFrame,0,3.22,1.76);
+ box(g,.54,.34,.045,doorGlass,0,3.22,1.81);
+ for(let l=0;l<4;l++)box(g,.48,.035,.035,woodLight,0,3.1+l*.08,1.84);
+ box(g,.82,.075,.13,cornerStone,0,2.94,1.82);
+ /* Decorative brick headers and sills make both front windows feel built-in. */
+ for(const side of [-1,1]){
+  for(let brick=0;brick<4;brick++){
+   box(g,.18,.075,.09,brickMat,side*1.22-.27+brick*.18,2.08,1.82);
+   box(g,.18,.075,.09,brickMat,side*1.22-.27+brick*.18,1.12,1.82);
+  }
+ }
+ /* Porch ceiling beams, end grain and layered step nosings. */
+ for(let beam=0;beam<4;beam++)box(g,.07,.08,1.08,woodLight,-.82+beam*.55,2.38,2.12);
+ for(let step=0;step<2;step++)box(g,1.34,.045,.08,woodLight,0,.13+step*.1,2.12+step*.2);
  /* Garden path and a small picket fence to frame the home. */
  const walk=new THREE.InstancedMesh(new THREE.BoxGeometry(.62,.07,.42),stone,8),dummy=new THREE.Object3D();
  for(let i=0;i<8;i++){dummy.position.set(-.15-i*.13,.045,2.85+i*.62);dummy.rotation.y=(i%2?-.08:.06);dummy.scale.set(1,1,1);dummy.updateMatrix();walk.setMatrixAt(i,dummy.matrix)}
