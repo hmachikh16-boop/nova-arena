@@ -30478,6 +30478,93 @@ void main() {
     entryStones.instanceMatrix.needsUpdate = true;
     scene.add(entryStones);
   }
+  function addFarmhouseYard() {
+    const yard = new Group();
+    yard.position.set(-16, 0, 2.8);
+    scene.add(yard);
+    const darkWood = mat("#65452f"), logMat = mat("#9a7049"), metal = mat("#59605a"), yardRoof = mat("#70443a"), yardTrim = mat("#75523b");
+    const dummy = new Object3D();
+    const wellStone = new InstancedMesh(new BoxGeometry(0.42, 0.34, 0.42), stone, 12);
+    for (let i = 0; i < 12; i++) {
+      const a = i * Math.PI * 2 / 12;
+      dummy.position.set(-2.8 + Math.cos(a) * 0.62, 0.45, 4.35 + Math.sin(a) * 0.62);
+      dummy.rotation.set(0, -a, 0);
+      dummy.scale.set(1, 1, 1);
+      dummy.updateMatrix();
+      wellStone.setMatrixAt(i, dummy.matrix);
+    }
+    wellStone.instanceMatrix.needsUpdate = true;
+    wellStone.castShadow = true;
+    yard.add(wellStone);
+    const waterDisk = new Mesh(new CylinderGeometry(0.43, 0.43, 0.045, 16), water);
+    waterDisk.position.set(-2.8, 0.58, 4.35);
+    yard.add(waterDisk);
+    for (const side of [-1, 1]) box(yard, 0.13, 1.65, 0.13, wood, -2.8 + side * 0.78, 1.25, 4.35);
+    const wellRoof = box(yard, 1.95, 0.14, 1.25, yardRoof, -2.8, 2.12, 4.35);
+    wellRoof.rotation.x = -0.12;
+    for (const side of [-1, 1]) box(yard, 0.08, 0.18, 1.3, yardTrim, -2.8 + side * 0.94, 2, 4.35);
+    const axle = new Mesh(new CylinderGeometry(0.055, 0.055, 1.75, 8), darkWood);
+    axle.rotation.z = Math.PI / 2;
+    axle.position.set(-2.8, 1.58, 4.35);
+    yard.add(axle);
+    const logs = new InstancedMesh(new CylinderGeometry(0.105, 0.105, 0.82, 7), logMat, 10);
+    for (let i = 0; i < 10; i++) {
+      const row = Math.floor(i / 5), col = i % 5;
+      dummy.position.set(2.25 + (col - 2) * 0.2, 0.22 + row * 0.22, 3.9 + row % 2 * 0.12);
+      dummy.rotation.set(0, 0, Math.PI / 2);
+      dummy.scale.set(1, 1, 1);
+      dummy.updateMatrix();
+      logs.setMatrixAt(i, dummy.matrix);
+    }
+    logs.instanceMatrix.needsUpdate = true;
+    logs.castShadow = true;
+    yard.add(logs);
+    for (const side of [-1, 1]) box(yard, 0.12, 0.48, 0.13, darkWood, 2.25 + side * 0.48, 0.25, 3.85);
+    const barrow = new Group();
+    barrow.position.set(2.65, 0, 5.65);
+    barrow.rotation.y = -0.28;
+    yard.add(barrow);
+    const tub = new Mesh(new BoxGeometry(0.72, 0.22, 0.9), mat("#9a6843"));
+    tub.position.y = 0.48;
+    tub.rotation.x = -0.08;
+    tub.castShadow = true;
+    barrow.add(tub);
+    for (const side of [-1, 1]) {
+      const handle = box(barrow, 0.075, 0.075, 0.95, woodLight, side * 0.28, 0.37, -0.72);
+      handle.rotation.x = -0.08;
+      const leg = box(barrow, 0.07, 0.34, 0.07, metal, side * 0.23, 0.18, 0.28);
+      leg.rotation.x = -0.18;
+    }
+    const wheel = new Mesh(new TorusGeometry(0.22, 0.055, 7, 14), metal);
+    wheel.position.set(0, 0.24, -0.82);
+    wheel.rotation.y = Math.PI / 2;
+    barrow.add(wheel);
+    const hub = new Mesh(new CylinderGeometry(0.07, 0.07, 0.16, 8), stone);
+    hub.rotation.z = Math.PI / 2;
+    hub.position.copy(wheel.position);
+    barrow.add(hub);
+    const soilMat = mat("#594b34"), bedWood = mat("#806044"), cropMats = [mat("#668e43"), mat("#86a94e"), mat("#4e783b")];
+    for (let bed = 0; bed < 3; bed++) {
+      const bx = -1.85 + bed * 1.25, bz = 7.25;
+      box(yard, 1.02, 0.16, 1.35, bedWood, bx, 0.2, bz);
+      box(yard, 0.88, 0.055, 1.2, soilMat, bx, 0.3, bz);
+      for (let row = 0; row < 3; row++) for (let col = 0; col < 3; col++) {
+        const px2 = bx - 0.28 + col * 0.28, pz2 = bz - 0.42 + row * 0.42;
+        const stem = new Mesh(new ConeGeometry(0.075, 0.32, 5), cropMats[(bed + row + col) % 3]);
+        stem.position.set(px2, 0.49, pz2);
+        stem.scale.set(0.8, 1, 0.8);
+        stem.castShadow = false;
+        yard.add(stem);
+      }
+    }
+    const glow = new MeshStandardMaterial({ color: "#ffe3a5", emissive: "#d99a42", emissiveIntensity: 0.9 });
+    for (const lx of [-2.35, 2.35]) {
+      box(yard, 0.1, 1.45, 0.1, yardTrim, lx, 0.73, 2.55);
+      box(yard, 0.36, 0.08, 0.36, woodLight, lx, 1.5, 2.55);
+      sphere(yard, 0.13, glow, lx, 1.34, 2.55, 1, 1.15, 1);
+      box(yard, 0.42, 0.07, 0.42, yardTrim, lx, 1.62, 2.55);
+    }
+  }
   function addFarmhouse(x, z) {
     const g = new Group();
     g.position.set(x, 0, z);
@@ -30551,6 +30638,7 @@ void main() {
   addFarmSupplies();
   addCoop(8, -6.2);
   addFarmhouse(-16, 2.8);
+  addFarmhouseYard();
   addGardenPatch(-11.15, -5.15, 1.2);
   addGardenPatch(-6.55, -6.65, 2.4);
   addGardenPatch(6.35, -5.55, 3.1);
