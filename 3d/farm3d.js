@@ -40,7 +40,7 @@ const say=message=>{const el=$('#toast');if(!el)return;el.textContent=message;el
 const currentWeather=()=>weatherTypes[(game.day*7+game.seasonIndex*3)%weatherTypes.length];
 const isRipe=p=>!!p.crop&&p.age>=(crops[p.kind]||crops.wheat).days;
 const mat=(color,roughness=.92)=>new THREE.MeshStandardMaterial({color,roughness});
-const scene=new THREE.Scene();scene.background=new THREE.Color('#b9c9b0');scene.fog=new THREE.Fog('#b9c9b0',40,80);
+const scene=new THREE.Scene();scene.background=new THREE.Color('#b9c9b0');scene.fog=new THREE.Fog('#b9c9b0',145,280);
 const camera=new THREE.OrthographicCamera(-16,16,12,-12,.1,140);camera.position.set(18,22,20);camera.lookAt(0,0,0);
 let renderer;
 try{
@@ -52,7 +52,7 @@ try{
 }catch(error){host.innerHTML='<div class="webgl-error"><b>تعذر تشغيل الرسوم ثلاثية الأبعاد</b><p>تأكد من تفعيل تسريع الرسوميات في Windows وتحديث تعريف بطاقة العرض.</p><small>'+String(error.message||error)+'</small></div>';throw error}
 const controls=new OrbitControls(camera,renderer.domElement);controls.target.set(0,0,0);controls.enableDamping=true;controls.dampingFactor=.075;controls.minPolarAngle=.78;controls.maxPolarAngle=1.23;controls.minZoom=.72;controls.maxZoom=1.75;controls.update();
 scene.add(new THREE.HemisphereLight(0xeaf4d9,0x65734e,1.85));
-const sun=new THREE.DirectionalLight(0xffe5bd,2.25);sun.position.set(-12,22,10);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-28;sun.shadow.camera.right=28;sun.shadow.camera.top=25;sun.shadow.camera.bottom=-25;sun.shadow.bias=-.00025;scene.add(sun);
+const sun=new THREE.DirectionalLight(0xffe5bd,2.25);sun.position.set(-12,22,10);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-72;sun.shadow.camera.right=72;sun.shadow.camera.top=62;sun.shadow.camera.bottom=-62;sun.shadow.bias=-.00025;scene.add(sun);
 function makeFarmTexture(base,tones,seed,style='speckle'){
  const canvas=document.createElement('canvas');canvas.width=256;canvas.height=256;
  const ctx=canvas.getContext('2d');ctx.fillStyle=base;ctx.fillRect(0,0,256,256);
@@ -77,7 +77,7 @@ const grassLight=mat('#91aa69'),soil=mat('#ffffff');soil.map=soilTexture;
 soil.map.repeat.set(1.2,1.2);
 const soilDark=mat('#533a2d'),wood=mat('#93633e'),woodLight=mat('#bd8b54'),leaf=mat('#4f7e43'),leafLight=mat('#7fa85a'),stone=mat('#8b9180'),water=mat('#6da9b4',.28),weedMat=mat('#8d9e4d');
 const pathMaterial=mat('#ffffff');pathMaterial.map=pathTexture;pathMaterial.map.repeat.set(3,1);
-const ground=new THREE.Mesh(new THREE.BoxGeometry(42,.65,36),grass);ground.position.y=-.36;ground.receiveShadow=true;scene.add(ground);
+const ground=new THREE.Mesh(new THREE.BoxGeometry(132.8,.65,113.8),grass);ground.position.y=-.36;ground.receiveShadow=true;scene.add(ground);
 const grid=new THREE.Group();scene.add(grid);
 const plotViews=[],cropViews=[],waterViews=[];
 // Separate shared textures preserve the field's existing ground texture.
@@ -1309,6 +1309,52 @@ for(let i=0;i<240&&pebbleCount<76;i++){
  pebbleDummy.updateMatrix();pebbleMesh.setMatrixAt(pebbleCount++,pebbleDummy.matrix);
 }
 pebbleMesh.count=pebbleCount;pebbleMesh.instanceMatrix.needsUpdate=true;scene.add(pebbleMesh);
+/* Expanded island meadow: the walkable land is ten times the former surface area.
+   Instanced decoration keeps the much larger terrain lightweight. */
+const outerMeadow=new THREE.Group();scene.add(outerMeadow);
+let outerSeed=20261230;
+const outerRand=()=>{outerSeed=(outerSeed*1664525+1013904223)>>>0;return outerSeed/4294967296};
+const outerGrass=new THREE.InstancedMesh(new THREE.ConeGeometry(.055,.42,5),grassLight,1500);
+const outerGrassDummy=new THREE.Object3D();let outerGrassCount=0;
+for(let i=0;i<1500;i++){
+ const x=-64+outerRand()*128,z=-55+outerRand()*110;
+ if(Math.abs(x)<22&&Math.abs(z)<18)continue;
+ outerGrassDummy.position.set(x,.2,z);
+ outerGrassDummy.rotation.set(0,outerRand()*Math.PI*2,(outerRand()-.5)*.28);
+ const scale=.55+outerRand()*.9;outerGrassDummy.scale.set(scale,scale,scale);
+ outerGrassDummy.updateMatrix();outerGrass.setMatrixAt(outerGrassCount++,outerGrassDummy.matrix);
+ if(outerGrassCount>=1500)break;
+}
+outerGrass.count=outerGrassCount;outerGrass.instanceMatrix.needsUpdate=true;outerMeadow.add(outerGrass);
+const outerFlowerMaterials=[mat('#e8d6a0'),mat('#d99a91'),mat('#d7c5e8')];
+const outerFlowers=new THREE.InstancedMesh(new THREE.SphereGeometry(.085,6,5),outerFlowerMaterials[0],260);
+let outerFlowerCount=0;
+for(let i=0;i<260;i++){
+ const x=-63+outerRand()*126,z=-54+outerRand()*108;
+ if(Math.abs(x)<23&&Math.abs(z)<19)continue;
+ outerGrassDummy.position.set(x,.16,z);outerGrassDummy.rotation.set(0,outerRand()*Math.PI*2,0);
+ const scale=.65+outerRand()*.7;outerGrassDummy.scale.set(scale,scale*1.2,scale);
+ outerGrassDummy.updateMatrix();outerFlowers.setMatrixAt(outerFlowerCount,outerGrassDummy.matrix);
+ outerFlowers.setColorAt(outerFlowerCount, new THREE.Color(['#e8d6a0','#d99a91','#d7c5e8'][i%3]));
+ outerFlowerCount++;
+}
+outerFlowers.count=outerFlowerCount;outerFlowers.instanceMatrix.needsUpdate=true;if(outerFlowers.instanceColor)outerFlowers.instanceColor.needsUpdate=true;
+outerMeadow.add(outerFlowers);
+/* A broken natural stone rim makes the enlarged island edge readable from afar. */
+const islandRim=new THREE.InstancedMesh(new THREE.DodecahedronGeometry(.72,0),stone,240);
+let rimCount=0;
+for(let i=0;i<240;i++){
+ const perimeter=i/240*4,edge=perimeter<1?'north':perimeter<2?'east':perimeter<3?'south':'west';
+ const t=perimeter%1;
+ const x=edge==='north'?-64+t*128:edge==='south'?64-t*128:edge==='east'?64:-64;
+ const z=edge==='east'?-55+t*110:edge==='west'?55-t*110:edge==='north'?-55:55;
+ outerGrassDummy.position.set(x,.08+(i%4)*.025,z);
+ outerGrassDummy.rotation.set(outerRand()*.2,outerRand()*Math.PI*2,outerRand()*.2);
+ const scale=.75+outerRand()*.85;outerGrassDummy.scale.set(scale,.5+outerRand()*.45,scale);
+ outerGrassDummy.updateMatrix();islandRim.setMatrixAt(rimCount++,outerGrassDummy.matrix);
+}
+islandRim.instanceMatrix.needsUpdate=true;outerMeadow.add(islandRim);
+
 const pondRipples=[];
 for(let i=0;i<3;i++){
  const ring=new THREE.Mesh(new THREE.TorusGeometry(.34+i*.28,.018,5,32),new THREE.MeshBasicMaterial({color:'#d1edf0',transparent:true,opacity:.36,depthWrite:false}));
@@ -1478,7 +1524,7 @@ const farmerBlocked=[
  {minX:6.35,maxX:9.65,minZ:-7.55,maxZ:-4.65}
 ];
 const farmerCanStand=(x,z)=>{
- if(x< -20||x>20||z< -16||z>16)return false;
+ if(x< -64||x>64||z< -55||z>55)return false;
  return !farmerBlocked.some(r=>x>r.minX&&x<r.maxX&&z>r.minZ&&z<r.maxZ);
 };
 const farmerHint=document.createElement('div');
