@@ -441,6 +441,7 @@ if(window.terraDesktop){
    p.weed=false;spawnPlotEffect(index,'#a6c96b',12);
    say('أزلت الأعشاب الضارة وحميت المحصول.');draw();persistGame();refreshSoilPanel();return;
   }
+  if(mode==='plant'&&p.weed){say('أزل الأعشاب الضارة قبل زراعة هذا الحوض.');return}
   const wasCrop=p.crop;
   basePlotAction(index);
   if(wasCrop&&!p.crop&&mode==='harvest'){
@@ -451,12 +452,12 @@ if(window.terraDesktop){
  };
  const dayButton=document.querySelector('#nextDay');
  dayButton?.addEventListener('click',()=>{
-  if(!game.__soilDaySnapshot)game.__soilDaySnapshot={day:game.day,ages:game.plots.map(p=>p.age)};
+  if(!game.__soilDaySnapshot)game.__soilDaySnapshot={day:game.day,ages:game.plots.map(p=>p.age),fed:Array.isArray(window.__tvFedBefore)?window.__tvFedBefore.slice():game.animals.map(a=>!!a.fedToday)};
  },true);
  dayButton?.addEventListener('click',()=>{
   const snap=game.__soilDaySnapshot;game.__soilDaySnapshot=null;
   if(!snap||game.day===snap.day)return;
-  let weakened=0,newWeeds=0,manure=0;
+  let weakened=0,newWeeds=0,manure=(snap.fed||[]).filter(Boolean).length;
   game.plots.forEach((p,i)=>{
    if(p.crop){
     const grew=p.age>(snap.ages[i]??p.age);
@@ -464,7 +465,6 @@ if(window.terraDesktop){
     else if(grew)p.fertility=clampSoil(p.fertility-2,0,100);
    }else if(p.tilled&&!p.weed&&Math.random()<.075){p.weed=true;newWeeds++}
   });
-  game.animals.forEach(a=>{if(a.fedToday)manure++});
   if(manure)game.compost=Math.min(30,game.compost+Math.max(1,Math.ceil(manure/2)));
   if(weakened)say('التربة فقيرة! '+weakened+' نبتة لم تنمُ. أضف السماد لتحسين الخصوبة.');
   else if(newWeeds)say('ظهرت '+newWeeds+' بقعة من الأعشاب الضارة. أزلها قبل أن تنتشر.');
