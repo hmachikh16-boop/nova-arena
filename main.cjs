@@ -88,7 +88,7 @@ async function checkRuntimeUpdates() {
     }
     const root = RUNTIME_DIR(), folder = path.join(root, manifest.version);
     await fs.mkdir(folder, { recursive: true });
-    for (const name of required) {
+    for (const name of filesToDownload) {
       const temp = path.join(folder, name + '.tmp');
       await fs.writeFile(temp, downloaded[name]);
       await fs.rename(temp, path.join(folder, name));
