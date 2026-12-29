@@ -192,7 +192,43 @@ function addChickenRun(){
  box(trough,.82,.08,.22,mat('#b7a27b'),0,.3,0);
  for(const x of [-.39,.39])box(trough,.08,.28,.08,woodLight,x,.12,0);
 }
-addBarn(-9,-6.3);addChickenRun();addCoop(8,-6.2);
+/* Small farm supply props: hay bales, a rain-water trough, and a feed barrel. */
+function addFarmSupplies(){
+ const hayMat=mat('#c9a65d'),hayLight=mat('#dfc17b'),ropeMat=mat('#8d7148');
+ const balePositions=[[-11.45,-8.25],[-10.55,-8.25],[-11.0,-7.48]];
+ const baleGeometry=new THREE.CylinderGeometry(.39,.39,.78,9,1);
+ const bales=new THREE.InstancedMesh(baleGeometry,hayMat,balePositions.length);
+ const dummy=new THREE.Object3D();
+ balePositions.forEach(([x,z],i)=>{
+  dummy.position.set(x,.42,z);dummy.rotation.set(0,0,Math.PI/2);
+  dummy.scale.set(1,1,1);dummy.updateMatrix();bales.setMatrixAt(i,dummy.matrix);
+ });
+ bales.instanceMatrix.needsUpdate=true;bales.castShadow=true;scene.add(bales);
+ const ropeGeometry=new THREE.TorusGeometry(.395,.018,5,12);
+ const ropes=new THREE.InstancedMesh(ropeGeometry,ropeMat,balePositions.length*2);
+ let ri=0;
+ balePositions.forEach(([x,z])=>[-.22,.22].forEach(offset=>{
+  dummy.position.set(x+offset,.42,z);dummy.rotation.set(0,Math.PI/2,Math.PI/2);
+  dummy.scale.set(1,1,1);dummy.updateMatrix();ropes.setMatrixAt(ri++,dummy.matrix);
+ }));
+ ropes.instanceMatrix.needsUpdate=true;scene.add(ropes);
+ /* A small barrel beside the barn for feed storage. */
+ const barrel=new THREE.Group();barrel.position.set(-6.65,0,-8.05);scene.add(barrel);
+ const barrelBody=new THREE.Mesh(new THREE.CylinderGeometry(.34,.3,.82,10),wood);
+ barrelBody.position.y=.41;barrelBody.castShadow=true;barrel.add(barrelBody);
+ for(const y of [.2,.62]){
+  const hoop=new THREE.Mesh(new THREE.TorusGeometry(.32,.025,5,12),stone);
+  hoop.rotation.x=Math.PI/2;hoop.position.y=y;barrel.add(hoop);
+ }
+ const lid=new THREE.Mesh(new THREE.CylinderGeometry(.31,.31,.055,10),woodLight);
+ lid.position.y=.84;barrel.add(lid);
+ /* A separate clean-water basin inside the chicken run. */
+ const basin=new THREE.Group();basin.position.set(9.25,0,-7.55);scene.add(basin);
+ box(basin,.72,.17,.48,wood,0,.24,0);
+ box(basin,.62,.07,.37,water,0,.34,0);
+ for(const x of [-.29,.29])for(const z of [-.17,.17])box(basin,.07,.28,.07,woodLight,x,.14,z);
+}
+addBarn(-9,-6.3);addChickenRun();addFarmSupplies();addCoop(8,-6.2);
 addGardenPatch(-11.15,-5.15,1.2);
 addGardenPatch(-6.55,-6.65,2.4);
 addGardenPatch(6.35,-5.55,3.1);
