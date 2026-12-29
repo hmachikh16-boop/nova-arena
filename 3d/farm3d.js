@@ -273,6 +273,20 @@ for(const x of [-8.75,8]){
  }
 }
 spurStones.instanceMatrix.needsUpdate=true;scene.add(spurStones);
+/* Repeated edge pebbles give the road a worn rural outline. */
+const roadEdgeStones=new THREE.InstancedMesh(spurStoneGeometry,stone,36);
+const edgeDummy=new THREE.Object3D();
+let edgeIndex=0;
+for(const side of [-1,1]){
+ for(let i=0;i<18;i++){
+  edgeDummy.position.set(-11.15+i*1.3,.052,-3.9+side*(.92+(i%3)*.07));
+  edgeDummy.rotation.set(0,(i*1.7)%3,0);
+  edgeDummy.scale.set(.65+(i%4)*.12,.55,.55+(i%3)*.1);
+  edgeDummy.updateMatrix();roadEdgeStones.setMatrixAt(edgeIndex++,edgeDummy.matrix);
+ }
+}
+roadEdgeStones.instanceMatrix.needsUpdate=true;
+scene.add(roadEdgeStones);
 const pond=new THREE.Mesh(new THREE.CylinderGeometry(2.3,2.6,.18,32),water);pond.scale.z=.75;pond.position.set(10,.04,1.7);pond.receiveShadow=true;scene.add(pond);
 for(let i=0;i<13;i++){const a=i/13*Math.PI*2;const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.24+(i%3)*.045,0),stone);rock.position.set(10+Math.cos(a)*2.15,.13,1.7+Math.sin(a)*1.7);rock.scale.y=.55;rock.castShadow=true;scene.add(rock)}
 /* Pond vegetation: floating lily pads and a few swaying reeds. */
