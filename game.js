@@ -2,7 +2,7 @@ const canvas=document.querySelector('#farm'),ctx=canvas.getContext('2d'),msg=doc
 const W=1000,H=650,COLS=10,ROWS=8,CW=100,CH=81.25;
 let mode='hoe';
 const CROPS={wheat:{name:'القمح',emoji:'🌾',value:8,color:'#e7c45d'},carrot:{name:'الجزر',emoji:'🥕',value:14,color:'#e68b45'},pumpkin:{name:'القرع',emoji:'🎃',value:24,color:'#e98d3d'}};\nlet liveContentVersion='محلي';\nasync function applyLiveContent(){try{if(!window.terraDesktop)return;const data=await window.terraDesktop.getLiveContent();if(!data)return;if(data.crops&&typeof data.crops==='object'){for(const [key,value] of Object.entries(data.crops)){if(CROPS[key]&&value&&typeof value==='object')Object.assign(CROPS[key],value)}}if(data.farmTitle)document.querySelector('.panel-heading h2').textContent=data.farmTitle;if(data.welcomeMessage)say(data.welcomeMessage);liveContentVersion=data.version||'محدث';const footer= document.querySelector('footer span:last-child');if(footer)footer.textContent='محتوى '+liveContentVersion;document.querySelectorAll('[data-crop]').forEach(button=>{const crop=CROPS[button.dataset.crop];if(crop){button.querySelector('b').textContent=crop.name;button.querySelector('small').textContent=crop.value+' ذهب'}});draw()}catch(error){console.warn('Live content could not be applied:',error)}}
-const fresh=()=>({money:100,seeds:10,stock:0,stockValue:0,activeCrop:'wheat',plots:Array.from({length:80},()=>({tilled:false,crop:false,water:0,age:0,kind:'wheat'}))});
+const fresh=()=>({money:100,seeds:10,stock:0,stockValue:0,activeCrop:'wheat',day:1,seasonIndex:0,weather:'sunny',animals:[],feed:0,animalGoods:{eggs:0,milk:0,wool:0},plots:Array.from({length:80},()=>({tilled:false,crop:false,water:0,age:0,kind:'wheat'}))});
 let game=fresh();
 try{const saved=JSON.parse(localStorage.getItem('terra-verde-save'));if(saved&&Array.isArray(saved.plots)&&saved.plots.length===80)game={...fresh(),...saved,stockValue:Number.isFinite(saved.stockValue)?saved.stockValue:(saved.stock||0)*8,plots:saved.plots.map(p=>({...{tilled:false,crop:false,water:0,age:0,kind:'wheat'},...p,kind:CROPS[p.kind]?p.kind:'wheat'}))}}catch{}
 const rand=(n)=>{const v=Math.sin(n*127.1+311.7)*43758.5453;return v-Math.floor(v)};
@@ -76,6 +76,87 @@ document.querySelectorAll('[data-crop]').forEach(button=>button.addEventListener
 document.querySelector('#buySeeds').onclick=()=>{if(game.money<15){say('تحتاج إلى 15 قطعة ذهبية لشراء حزمة البذور.');return}game.money-=15;game.seeds+=5;say('اشتريت 5 بذور جديدة. اختر المحصول وابدأ الزراعة.');draw()};
 document.querySelector('#save').onclick=()=>{try{localStorage.setItem('terra-verde-save',JSON.stringify(game));say('تم حفظ تقدم مزرعتك على هذا الحاسوب بنجاح.')}catch{say('تعذر الحفظ على هذا الجهاز.')}};
 draw();
+
+
+// Livestock, calendar and weather systems (backward-compatible with older saves).
+const SEASONS=[{name:'الربيع',icon:'🌷'},{name:'الصيف',icon:'☀️'},{name:'الخريف',icon:'🍂'},{name:'الشتاء',icon:'❄️'}];
+const WEATHER=[{key:'sunny',name:'مشمس',icon:'☀️',temp:24},{key:'cloudy',name:'غائم',icon:'⛅',temp:19},{key:'rainy',name:'ممطر',icon:'🌧️',temp:16},{key:'windy',name:'عاصف',icon:'🌬️',temp:21}];
+const ANIMAL_TYPES={
+ chicken:{name:'دجاجة',icon:'🐔',cost:60,product:'eggs',productName:'بيض',price:12,feed:1},
+ cow:{name:'بقرة',icon:'🐄',cost:180,product:'milk',productName:'حليب',price:28,feed:2},
+ sheep:{name:'خروف',icon:'🐑',cost:130,product:'wool',productName:'صوف',price:20,feed:1}
+};
+game.day=Number.isInteger(game.day)&&game.day>0?game.day:1;
+game.seasonIndex=Number.isInteger(game.seasonIndex)?((game.seasonIndex%4)+4)%4:0;
+game.animals=Array.isArray(game.animals)?game.animals:[];
+game.feed=Number.isFinite(game.feed)?game.feed:0;
+game.animalGoods=game.animalGoods&&typeof game.animalGoods==='object'?{eggs:0,milk:0,wool:0,...game.animalGoods}:{eggs:0,milk:0,wool:0};
+game.animals=game.animals.filter(a=>ANIMAL_TYPES[a.type]).map(a=>({...a,fedToday:!!a.fedToday}));
+function persistGame(){try{localStorage.setItem('terra-verde-save',JSON.stringify(game))}catch(error){console.warn('Save failed',error)}}
+function currentWeather(){return WEATHER[(game.day*7+game.seasonIndex*3)%WEATHER.length]}
+function renderFarmLife(){
+ const season=SEASONS[game.seasonIndex],weather=currentWeather();
+ const seasonBox=document.querySelector('.season');
+ if(seasonBox){seasonBox.querySelector('span').textContent=season.icon;seasonBox.querySelector('b').textContent=season.name;seasonBox.querySelector('small').textContent='اليوم '+game.day+' · السنة '+(Math.floor((game.day-1)/28)+1)}
+ const weatherBox=document.querySelector('.weather');
+ if(weatherBox){weatherBox.querySelector('span').textContent=weather.icon;weatherBox.querySelector('b').textContent=weather.temp+'°';weatherBox.querySelector('small').textContent=weather.name}
+ const dayLabel=document.querySelector('#farmDay');if(dayLabel)dayLabel.textContent='اليوم '+game.day+' · '+season.name;
+ const animalList=document.querySelector('#animalList');
+ if(animalList){
+  animalList.innerHTML='';
+  if(!game.animals.length)animalList.innerHTML='<p class="empty-animals">لم تشترِ حيوانات بعد. ابدأ بدجاجة صغيرة!</p>';
+  game.animals.forEach((animal,index)=>{
+   const type=ANIMAL_TYPES[animal.type],card=document.createElement('div');card.className='animal-card';
+   const status=animal.fedToday?'تم إطعامها اليوم ✓':'تنتظر الطعام';
+   card.innerHTML='<span class="animal-icon">'+type.icon+'</span><div class="animal-info"><b>'+type.name+' #'+(index+1)+'</b><small>'+status+'</small></div>';
+   animalList.appendChild(card);
+  });
+ }
+ const animalCount=document.querySelector('#animalCount');if(animalCount)animalCount.textContent=game.animals.length;
+ const feedCount=document.querySelector('#feedCount');if(feedCount)feedCount.textContent=game.feed;
+ const goods=document.querySelector('#animalGoods');if(goods)goods.textContent='🥚 '+game.animalGoods.eggs+'　🥛 '+game.animalGoods.milk+'　🧶 '+game.animalGoods.wool;
+ const dayButton=document.querySelector('#nextDay');if(dayButton)dayButton.textContent='🌅 إنهاء اليوم والانتقال لليوم التالي';
+}
+function buyAnimal(type){
+ const animal=ANIMAL_TYPES[type];if(!animal)return;
+ if(game.money<animal.cost){say('تحتاج إلى '+animal.cost+' قطعة ذهبية لشراء '+animal.name+'.');return}
+ game.money-=animal.cost;game.animals.push({type,fedToday:false});say('أصبحت '+animal.name+' جزءاً من مزرعتك! اشترِ العلف واعتنِ بها.');draw();renderFarmLife();persistGame();
+}
+document.querySelectorAll('[data-buy-animal]').forEach(button=>button.addEventListener('click',()=>buyAnimal(button.dataset.buyAnimal)));
+document.querySelector('#buyFeed')?.addEventListener('click',()=>{
+ if(game.money<20){say('تحتاج إلى 20 قطعة ذهبية لشراء العلف.');return}
+ game.money-=20;game.feed+=5;say('اشتريت 5 وحدات من العلف.');draw();renderFarmLife();persistGame();
+});
+document.querySelector('#feedAnimals')?.addEventListener('click',()=>{
+ const hungry=game.animals.filter(a=>!a.fedToday);
+ if(!hungry.length){say(game.animals.length?'حيواناتك أكلت بالفعل اليوم.':'اشترِ حيواناً أولاً.');return}
+ let fed=0;
+ for(const animal of hungry){const cost=ANIMAL_TYPES[animal.type].feed;if(game.feed>=cost){game.feed-=cost;animal.fedToday=true;fed++}}
+ if(fed){say('أطعمت '+fed+' من الحيوانات. ستنتج مواردها عند الانتقال إلى اليوم التالي.');}
+ else say('العلف غير كافٍ. البقرة تحتاج وحدتين وبقية الحيوانات وحدة واحدة.');
+ renderFarmLife();persistGame();
+});
+document.querySelector('#nextDay')?.addEventListener('click',()=>{
+ if(!game.animals.length&&!game.plots.some(p=>p.crop)){say('ازرع أو اشترِ حيواناً قبل الانتقال إلى يوم جديد.');return}
+ let produced=0;
+ for(const animal of game.animals){if(animal.fedToday){const type=ANIMAL_TYPES[animal.type];game.animalGoods[type.product]=(game.animalGoods[type.product]||0)+1;animal.fedToday=false;produced++}}
+ game.day++;
+ if((game.day-1)%7===0)game.seasonIndex=(game.seasonIndex+1)%4;
+ const weather=currentWeather();
+ say('بدأ اليوم '+game.day+'! الطقس '+weather.name+'. '+(produced?'حصلت على '+produced+' منتج حيواني من حيواناتك.':'أطعم حيواناتك اليوم لتحصل على منتجات غداً.'));
+ draw();renderFarmLife();persistGame();
+});
+document.querySelector('#sellAnimalGoods')?.addEventListener('click',()=>{
+ const prices={eggs:12,milk:28,wool:20},labels={eggs:'البيض',milk:'الحليب',wool:'الصوف'};
+ let total=0,units=0;
+ for(const key of Object.keys(prices)){total+=game.animalGoods[key]*prices[key];units+=game.animalGoods[key];game.animalGoods[key]=0}
+ if(!units){say('لا توجد منتجات حيوانية للبيع حالياً.');return}
+ game.money+=total;say('بعت '+units+' من المنتجات الحيوانية مقابل '+total+' قطعة ذهبية.');draw();renderFarmLife();persistGame();
+});
+renderFarmLife();
+const lifeSaveButton=document.querySelector('#save');lifeSaveButton?.addEventListener('click',()=>{persistGame();renderFarmLife()});
+setInterval(persistGame,15000);
+window.addEventListener('beforeunload',persistGame);
 
 // Desktop updater: only available in the installed Electron application.
 const toast=document.querySelector('#updateToast'),updateText=document.querySelector('#updateText'),installButton=document.querySelector('#installUpdate');
