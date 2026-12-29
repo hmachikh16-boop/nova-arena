@@ -30054,7 +30054,7 @@ void main() {
   };
   var seasons = [{ name: "\u0627\u0644\u0631\u0628\u064A\u0639", icon: "\u{1F337}" }, { name: "\u0627\u0644\u0635\u064A\u0641", icon: "\u2600\uFE0F" }, { name: "\u0627\u0644\u062E\u0631\u064A\u0641", icon: "\u{1F342}" }, { name: "\u0627\u0644\u0634\u062A\u0627\u0621", icon: "\u2744\uFE0F" }];
   var weatherTypes = [{ key: "sunny", name: "\u0645\u0634\u0645\u0633", icon: "\u2600\uFE0F", temp: 24 }, { key: "cloudy", name: "\u063A\u0627\u0626\u0645", icon: "\u26C5", temp: 19 }, { key: "rainy", name: "\u0645\u0645\u0637\u0631", icon: "\u{1F327}\uFE0F", temp: 16 }, { key: "windy", name: "\u0639\u0627\u0635\u0641", icon: "\u{1F32C}\uFE0F", temp: 21 }];
-  var fresh = () => ({ money: 100, seeds: 10, stock: 0, stockValue: 0, activeCrop: "wheat", day: 1, seasonIndex: 0, weather: "sunny", animals: [], feed: 0, compost: 2, animalGoods: { eggs: 0, milk: 0, wool: 0 }, plots: Array.from({ length: 120 }, () => ({ tilled: false, crop: false, water: 0, age: 0, kind: "wheat", fertility: 100, weed: false })) });
+  var fresh = () => ({ money: 100, seeds: 10, stock: 0, stockValue: 0, activeCrop: "wheat", day: 1, seasonIndex: 0, weather: "sunny", animals: [], feed: 0, compost: 2, animalGoods: { eggs: 0, milk: 0, wool: 0 }, pomegranateOrchardOwned: false, plots: Array.from({ length: 120 }, () => ({ tilled: false, crop: false, water: 0, age: 0, kind: "wheat", fertility: 100, weed: false })) });
   var game = fresh();
   try {
     const saved = JSON.parse(localStorage.getItem("terra-verde-save") || "null");
@@ -30080,6 +30080,7 @@ void main() {
   }
   while (game.plots.length < 120) game.plots.push({ tilled: false, crop: false, water: 0, age: 0, kind: "wheat", fertility: 100, weed: false });
   game.animals = Array.isArray(game.animals) ? game.animals.filter((a) => animalTypes[a.type]).map((a) => ({ ...a, fedToday: !!a.fedToday })) : [];
+  game.pomegranateOrchardOwned = !!game.pomegranateOrchardOwned;
   game.day = Number.isInteger(game.day) && game.day > 0 ? game.day : 1;
   game.seasonIndex = Number.isInteger(game.seasonIndex) ? (game.seasonIndex % 4 + 4) % 4 : 0;
   game.compost = Number.isFinite(game.compost) ? Math.max(0, game.compost) : 2;
@@ -31149,6 +31150,244 @@ void main() {
     entryStones.instanceMatrix.needsUpdate = true;
     scene.add(entryStones);
   }
+  var POMEGRANATE_ORCHARD_COST = 450;
+  var pomegranatePurchasePoint = new Vector3(25.9, 0, 0);
+  function addPomegranateOrchard() {
+    const estate = new Group();
+    scene.add(estate);
+    const land = new Mesh(new BoxGeometry(16.2, 0.07, 18.8), makeFarmTexture("#8c9c68", ["#a8b87e", "#718654", "#b7b985"], 207));
+    land.position.set(35.5, -5e-3, 0.4);
+    land.receiveShadow = true;
+    estate.add(land);
+    const path = new Mesh(new BoxGeometry(2.1, 0.045, 17.4), pathMaterial);
+    path.position.set(28.8, 0.045, 0.2);
+    path.receiveShadow = true;
+    estate.add(path);
+    const pathStones = new InstancedMesh(new BoxGeometry(0.62, 0.06, 0.42), stone, 22);
+    const d = new Object3D();
+    for (let i = 0; i < 22; i++) {
+      d.position.set(28.8, 0.085, -7.8 + i * 0.76);
+      d.rotation.set(0, (i % 3 - 1) * 0.08, 0);
+      d.scale.set(0.9 + i % 4 * 0.07, 1, 0.85 + i % 3 * 0.08);
+      d.updateMatrix();
+      pathStones.setMatrixAt(i, d.matrix);
+    }
+    pathStones.instanceMatrix.needsUpdate = true;
+    estate.add(pathStones);
+    const fenceMat = wood, fenceRail = woodLight;
+    const fence = (x1, z1, x2, z2) => {
+      const dx = x2 - x1, dz = z2 - z1, len = Math.hypot(dx, dz), n = Math.ceil(len / 1.25), step = len / n, angle = Math.atan2(-dz, dx);
+      const posts = new InstancedMesh(new BoxGeometry(0.16, 1.02, 0.16), fenceMat, n + 1);
+      const rails = new InstancedMesh(new BoxGeometry(1, 0.11, 0.11), fenceRail, n * 2);
+      for (let i = 0; i <= n; i++) {
+        d.position.set(x1 + dx * i / n, 0.51, z1 + dz * i / n);
+        d.rotation.set(0, angle, 0);
+        d.scale.set(1, 1, 1);
+        d.updateMatrix();
+        posts.setMatrixAt(i, d.matrix);
+      }
+      let k = 0;
+      for (let i = 0; i < n; i++) for (const y of [0.34, 0.72]) {
+        d.position.set(x1 + dx * (i + 0.5) / n, y, z1 + dz * (i + 0.5) / n);
+        d.rotation.set(0, angle, 0);
+        d.scale.set(step, 1, 1);
+        d.updateMatrix();
+        rails.setMatrixAt(k++, d.matrix);
+      }
+      posts.instanceMatrix.needsUpdate = true;
+      rails.instanceMatrix.needsUpdate = true;
+      posts.castShadow = true;
+      rails.castShadow = true;
+      estate.add(posts, rails);
+    };
+    fence(27.2, -9, 43.8, -9);
+    fence(27.2, 9.8, 43.8, 9.8);
+    fence(43.8, -9, 43.8, 9.8);
+    fence(27.2, -9, 27.2, -1.25);
+    fence(27.2, 1.25, 27.2, 9.8);
+    const gate = new Group();
+    gate.position.set(27.2, 0, 0);
+    estate.add(gate);
+    for (const side of [-1, 1]) {
+      box(gate, 0.12, 1.18, 0.12, wood, 0, 0.58, side * 0.72);
+      box(gate, 0.1, 0.12, 1.48, woodLight, 0, 1.02, side * 0.72);
+      box(gate, 0.1, 0.12, 1.48, woodLight, 0, 0.28, side * 0.72);
+      const brace = box(gate, 0.075, 0.86, 0.075, woodLight, 0, 0.62, side * 0.72);
+      brace.rotation.x = side * 0.72;
+    }
+    const gateSign = box(gate, 1.15, 0.42, 0.09, wood, 0, 1.42, 0);
+    const signText = document.createElement("canvas");
+    signText.width = 512;
+    signText.height = 180;
+    const signCtx = signText.getContext("2d");
+    signCtx.fillStyle = "#75462d";
+    signCtx.fillRect(0, 0, 512, 180);
+    signCtx.strokeStyle = "#d7b779";
+    signCtx.lineWidth = 10;
+    signCtx.strokeRect(9, 9, 494, 162);
+    signCtx.fillStyle = "#fff0c9";
+    signCtx.font = "bold 62px sans-serif";
+    signCtx.textAlign = "center";
+    signCtx.textBaseline = "middle";
+    signCtx.fillText("\u0628\u0633\u062A\u0627\u0646 \u0627\u0644\u0631\u0645\u0627\u0646", 256, 88);
+    const signTexture = new CanvasTexture(signText);
+    signTexture.colorSpace = SRGBColorSpace;
+    const signFace = new Mesh(new PlaneGeometry(1.08, 0.36), new MeshBasicMaterial({ map: signTexture, transparent: false }));
+    signFace.position.set(0, 1.42, 0.052);
+    gate.add(signFace);
+    const trunkMat = mat("#765039"), trunkLight = mat("#a27a50"), crownMat = mat("#477d45"), crownLight = mat("#66994f");
+    const fruitMats = ["#b92f3b", "#d44743", "#e46a50"].map((c) => mat(c, 0.72));
+    const trunkMesh = new InstancedMesh(new CylinderGeometry(0.14, 0.22, 1.75, 8), trunkMat, 9);
+    const canopy = new InstancedMesh(new SphereGeometry(0.9, 10, 8), crownMat, 36);
+    const fruit = new InstancedMesh(new SphereGeometry(0.13, 8, 6), fruitMats[0], 90);
+    const rootRings = new InstancedMesh(new CylinderGeometry(0.72, 0.84, 0.055, 12), soil, 9);
+    let ti = 0, ci = 0, fi = 0;
+    const rows = [-1, 4, 8], cols = [31.5, 36.5, 41.2];
+    rows.forEach((z, ri) => cols.forEach((x, ciRow) => {
+      d.position.set(x, 0.88, z);
+      d.rotation.set(0, (ri + ciRow) * 0.37, 0);
+      d.scale.set(1, 1, 1);
+      d.updateMatrix();
+      trunkMesh.setMatrixAt(ti, d.matrix);
+      d.position.set(x, 0.045, z);
+      d.rotation.set(0, 0, 0);
+      d.updateMatrix();
+      rootRings.setMatrixAt(ti, d.matrix);
+      const offsets = [[-0.38, 1.75, 0], [0.38, 1.82, 0.06], [0, 2.28, -0.12], [0, 1.95, 0.43]];
+      offsets.forEach((p, j) => {
+        d.position.set(x + p[0], p[1], z + p[2]);
+        d.rotation.set(j * 0.11, ri + ciRow + j * 0.7, 0);
+        d.scale.set(1.05, j === 2 ? 1.12 : 0.92, 1);
+        d.updateMatrix();
+        canopy.setMatrixAt(ci, d.matrix);
+        canopy.setColorAt(ci, new Color(j % 2 ? "#477d45" : "#66994f"));
+        ci++;
+      });
+      for (let f = 0; f < 10; f++) {
+        const a = f * 2.399 + (ri + ciRow) * 0.6, r = 0.48 + f % 3 * 0.22;
+        d.position.set(x + Math.cos(a) * r, 1.62 + f % 4 * 0.2, z + Math.sin(a) * r * 0.8);
+        d.rotation.set(0, a, 0);
+        d.scale.set(0.9, 1.08, 0.9);
+        d.updateMatrix();
+        fruit.setMatrixAt(fi, d.matrix);
+        fruit.setColorAt(fi, new Color(fruitMats[(f + ri) % 3].color));
+        fi++;
+      }
+      ti++;
+    }));
+    [trunkMesh, canopy, fruit, rootRings].forEach((m) => {
+      m.instanceMatrix.needsUpdate = true;
+      if (m.instanceColor) m.instanceColor.needsUpdate = true;
+      m.castShadow = true;
+      estate.add(m);
+    });
+    const shed = new Group();
+    shed.position.set(39.6, 0, -6.65);
+    estate.add(shed);
+    box(shed, 4.15, 0.22, 3.15, stone, 0, 0.12, 0);
+    box(shed, 3.85, 2.35, 2.85, wood, 0, 1.36, 0);
+    for (let y = 0.38; y < 2.48; y += 0.32) box(shed, 3.78, 0.045, 0.055, y % 0.64 < 0.32 ? woodLight : trunkLight, 0, y, 1.45);
+    for (const side of [-1, 1]) {
+      const roof = box(shed, 2.2, 0.16, 3.35, mat("#8d4d38"), side * 0.98, 2.72, 0);
+      roof.rotation.z = side * 0.58;
+      box(shed, 0.12, 0.18, 3.45, woodLight, side * 2.02, 2.13, 0);
+    }
+    box(shed, 1.05, 1.75, 0.09, soilDark, 0, 1, 1.48);
+    for (const side of [-1, 1]) box(shed, 0.09, 1.72, 0.09, woodLight, side * 0.55, 1, 1.55);
+    box(shed, 0.55, 0.72, 0.08, mat("#9fb8a0"), 1.22, 1.63, 1.48);
+    for (const y of [1.4, 1.68, 1.96]) box(shed, 0.64, 0.045, 0.06, woodLight, 1.22, y, 1.55);
+    const rack = new Group();
+    rack.position.set(-1.12, 0.1, -0.75);
+    shed.add(rack);
+    box(rack, 1.15, 0.09, 0.1, woodLight, 0, 1.55, 0);
+    for (const x of [-0.5, 0, 0.5]) box(rack, 0.07, 1.65, 0.07, wood, x, 0.82, 0);
+    for (let i = 0; i < 3; i++) {
+      const handle = box(rack, 0.055, 1.18, 0.055, woodLight, -0.36 + i * 0.36, 0.92, 0.12);
+      handle.rotation.z = (i - 1) * -0.09;
+      box(rack, 0.42, 0.09, 0.09, stone, -0.36 + i * 0.36, 1.48, 0.12);
+    }
+    const shelf = box(shed, 1.35, 0.09, 0.62, woodLight, -1.22, 1.12, 1.62);
+    for (let i = 0; i < 3; i++) {
+      const pot = new Mesh(new CylinderGeometry(0.14, 0.11, 0.25, 8), mat("#b47a4e"));
+      pot.position.set(-1.62 + i * 0.4, 1.29, 1.65);
+      shed.add(pot);
+    }
+    const barrel = new Group();
+    barrel.position.set(42.3, 0, -5.2);
+    estate.add(barrel);
+    const barrelBody = new Mesh(new CylinderGeometry(0.42, 0.48, 0.9, 10), wood);
+    barrelBody.position.y = 0.45;
+    barrel.add(barrelBody);
+    for (const y of [0.18, 0.68]) {
+      const hoop = new Mesh(new TorusGeometry(0.45, 0.025, 5, 12), stone);
+      hoop.rotation.x = Math.PI / 2;
+      hoop.position.y = y;
+      barrel.add(hoop);
+    }
+    const barrelTop = new Mesh(new CylinderGeometry(0.4, 0.4, 0.06, 10), woodLight);
+    barrelTop.position.y = 0.92;
+    barrel.add(barrelTop);
+    const wheelbarrow = new Group();
+    wheelbarrow.position.set(33.2, 0, 7.4);
+    estate.add(wheelbarrow);
+    const tray = box(wheelbarrow, 0.92, 0.22, 1.22, woodLight, 0, 0.58, 0);
+    tray.rotation.x = -0.08;
+    const wheel = new Mesh(new TorusGeometry(0.24, 0.075, 7, 14), soilDark);
+    wheel.rotation.y = Math.PI / 2;
+    wheel.position.set(0, 0.28, 0.78);
+    wheelbarrow.add(wheel);
+    for (const side of [-1, 1]) {
+      box(wheelbarrow, 0.07, 0.07, 1.25, wood, side * 0.38, 0.42, 0.35);
+      box(wheelbarrow, 0.07, 0.07, 0.9, wood, side * 0.48, 0.28, -0.65);
+    }
+    const crates = new Group();
+    crates.position.set(35.5, 0, -7.1);
+    estate.add(crates);
+    for (let i = 0; i < 4; i++) {
+      const x = i % 2 * 0.9, z = Math.floor(i / 2) * 0.82;
+      box(crates, 0.78, 0.48, 0.68, wood, x, 0.25, z);
+      for (let sl = 0; sl < 3; sl++) box(crates, 0.72, 0.055, 0.045, woodLight, x, 0.1 + sl * 0.14, z + 0.35);
+      for (let f = 0; f < 3; f++) sphere(crates, 0.105, fruitMats[f], x - 0.2 + f * 0.2, 0.55, z);
+    }
+    const pipeMat = mat("#526b63");
+    for (const z of [-2.5, 2.5]) {
+      const pipe = box(estate, 13.1, 0.075, 0.075, pipeMat, 35.2, 0.12, z);
+      for (let x = 30; x <= 41; x += 2.5) {
+        const tap = box(estate, 0.055, 0.34, 0.055, stone, x, 0.25, z);
+      }
+    }
+    const sale = new Group();
+    sale.position.set(25.8, 0, 0);
+    scene.add(sale);
+    const post = box(sale, 0.13, 1.75, 0.13, wood, 0, 0.87, 0);
+    const board = box(sale, 1.55, 0.9, 0.12, woodLight, 0, 1.5, 0);
+    const saleCanvas = document.createElement("canvas");
+    saleCanvas.width = 512;
+    saleCanvas.height = 280;
+    const ctx = saleCanvas.getContext("2d");
+    ctx.fillStyle = "#75462d";
+    ctx.fillRect(0, 0, 512, 280);
+    ctx.strokeStyle = "#e4c58c";
+    ctx.lineWidth = 12;
+    ctx.strokeRect(12, 12, 488, 256);
+    ctx.fillStyle = "#fff2d3";
+    ctx.textAlign = "center";
+    ctx.font = "bold 64px sans-serif";
+    ctx.fillText("\u0628\u0633\u062A\u0627\u0646 \u0644\u0644\u0628\u064A\u0639", 256, 105);
+    ctx.font = "bold 46px sans-serif";
+    ctx.fillText("450 \u0630\u0647\u0628", 256, 190);
+    const saleTexture = new CanvasTexture(saleCanvas);
+    saleTexture.colorSpace = SRGBColorSpace;
+    const saleFace = new Mesh(new PlaneGeometry(1.42, 0.78), new MeshBasicMaterial({ map: saleTexture }));
+    saleFace.position.set(0, 1.5, 0.075);
+    sale.add(saleFace);
+    sale.userData.farmBuilding = { name: "\u0628\u0633\u062A\u0627\u0646 \u0627\u0644\u0631\u0645\u0627\u0646 \u0644\u0644\u0628\u064A\u0639", subtitle: "9 \u0623\u0634\u062C\u0627\u0631 \u0645\u062B\u0645\u0631\u0629\u060C \u0633\u064A\u0627\u062C \u0643\u0627\u0645\u0644\u060C \u0643\u0648\u062E \u0623\u062F\u0648\u0627\u062A \u0648\u0645\u0639\u062F\u0627\u062A \u0648\u062A\u062C\u0647\u064A\u0632\u0627\u062A \u0631\u064A. \u0627\u0636\u063A\u0637 E \u0642\u0631\u0628 \u0627\u0644\u0644\u0648\u062D\u0629 \u0644\u0644\u0634\u0631\u0627\u0621 \u0645\u0642\u0627\u0628\u0644 450 \u0630\u0647\u0628\u0627\u064B.", "icon": "\u{1F34E}" };
+    farmBuildings.push(sale);
+    registerFarmBuilding(estate, "\u0628\u0633\u062A\u0627\u0646 \u0627\u0644\u0631\u0645\u0627\u0646", "\u0628\u0633\u062A\u0627\u0646 \u062E\u0627\u0635 \u0645\u0633\u0648\u0651\u0631 \u0645\u0639 \u0643\u0648\u062E \u062A\u0639\u0628\u0626\u0629 \u0648\u0645\u0639\u062F\u0627\u062A \u0631\u064A \u0648\u0623\u062F\u0648\u0627\u062A \u062D\u0635\u0627\u062F", "\u{1F34E}");
+    estate.visible = !!game.pomegranateOrchardOwned;
+    sale.visible = !game.pomegranateOrchardOwned;
+    return { estate, sale };
+  }
   function addFarmhouseYard() {
     const yard = new Group();
     yard.position.set(-16, 0, 2.8);
@@ -31623,6 +31862,7 @@ void main() {
   addGardenPatch(9.65, -7.15, 4.6);
   for (const [x, z, s, k] of [[-12, 6, 1.2, "oak"], [-11, 2, 0.9, "golden"], [11, 5, 1.1, "pine"], [12, -1, 0.8, "oak"], [-8, 8, 0.7, "pine"], [8, 8, 0.8, "golden"], [-13, -4, 0.8, "oak"], [13, -6, 0.7, "pine"], [-15, 11, 1.15, "golden"], [15, 11, 1.05, "oak"], [-15, -9, 0.9, "pine"], [15, -9, 1.1, "oak"]]) addTree(x, z, s, k);
   addFruitOrchard();
+  var pomegranateOrchard = addPomegranateOrchard();
   var pathMesh = new Mesh(new BoxGeometry(23, 0.055, 1.65), pathMaterial);
   pathMesh.position.set(0, 0.015, 10.35);
   pathMesh.receiveShadow = true;
@@ -32519,6 +32759,7 @@ void main() {
   var farmerVelocity = new Vector3();
   var cameraTarget = new Vector3();
   var farmerBlocked = [
+    { minX: 37.2, maxX: 42.1, minZ: -8.5, maxZ: -4.75 },
     { minX: -7.85, maxX: 7.85, minZ: -6.55, maxZ: 8.05 },
     { minX: -18.25, maxX: -13.75, minZ: 0.55, maxZ: 5.05 },
     { minX: -11.75, maxX: -6.25, minZ: -8.75, maxZ: -3.85 },
@@ -32556,6 +32797,19 @@ void main() {
   window.addEventListener("blur", () => Object.keys(farmerKeys).forEach((k) => farmerKeys[k] = false));
   function farmerInteract() {
     const pos = farmerActor.group.position;
+    if (!game.pomegranateOrchardOwned && Math.hypot(pos.x - pomegranatePurchasePoint.x, pos.z - pomegranatePurchasePoint.z) < 3.8) {
+      if (game.money < POMEGRANATE_ORCHARD_COST) {
+        say("\u0628\u0633\u062A\u0627\u0646 \u0627\u0644\u0631\u0645\u0627\u0646 \u0644\u0644\u0628\u064A\u0639 \u0645\u0642\u0627\u0628\u0644 450 \u0630\u0647\u0628\u0627\u064B. \u062A\u062D\u062A\u0627\u062C \u0625\u0644\u0649 " + (POMEGRANATE_ORCHARD_COST - game.money) + " \u0630\u0647\u0628 \u0625\u0636\u0627\u0641\u064A.");
+        return;
+      }
+      game.money -= POMEGRANATE_ORCHARD_COST;
+      game.pomegranateOrchardOwned = true;
+      pomegranateOrchard.estate.visible = true;
+      pomegranateOrchard.sale.visible = false;
+      updateHud();
+      say("\u0645\u0628\u0631\u0648\u0643! \u0623\u0635\u0628\u062D \u0628\u0633\u062A\u0627\u0646 \u0627\u0644\u0631\u0645\u0627\u0646 \u0645\u0644\u0643\u0643. \u0641\u064F\u062A\u062D \u0627\u0644\u0633\u064A\u0627\u062C \u0648\u0627\u0644\u0643\u0648\u062E \u0648\u0627\u0644\u0645\u0639\u062F\u0627\u062A \u062C\u0627\u0647\u0632\u0629 \u0644\u0644\u0639\u0645\u0644.");
+      return;
+    }
     let nearestPlot = -1, plotDistance = 2.05;
     const worldPos = new Vector3();
     for (let i = 0; i < plotViews.length; i++) {
