@@ -30439,6 +30439,32 @@ void main() {
     }
     for (let i = 0; i < 5; i++) box(g, 0.72, 0.07, 0.12, stone, -1.44 + i * 0.72, 0.18, 1.54);
     box(g, 1.1, 0.12, 0.72, woodLight, 1.93, 1.9, -0.15);
+    const doorFrame = mat("#51382a"), doorBoard = mat("#85583a"), doorEdge = mat("#b07a4e");
+    for (const side of [-1, 1]) {
+      box(g, 0.48, 1.48, 0.045, doorFrame, side * 0.25, 0.84, 1.645);
+      for (let plank = 0; plank < 3; plank++) {
+        box(g, 0.125, 1.34, 0.035, plank % 2 ? doorBoard : wood, side * 0.25 + (plank - 1) * 0.14, 0.84, 1.675);
+      }
+      for (const y of [0.28, 1.38]) {
+        box(g, 0.52, 0.075, 0.055, doorEdge, side * 0.25, y, 1.705);
+        box(g, 0.055, 0.12, 0.055, ironDark, side * 0.25 - 0.2, y, 1.735);
+        box(g, 0.055, 0.12, 0.055, ironDark, side * 0.25 + 0.2, y, 1.735);
+      }
+      const handle = new Mesh(new TorusGeometry(0.075, 0.018, 5, 10), mat("#c4a66a"));
+      handle.position.set(side * 0.09, 0.82, 1.73);
+      handle.rotation.x = Math.PI / 2;
+      g.add(handle);
+    }
+    for (const side of [-1, 1]) {
+      const bracket = box(g, 0.09, 0.55, 0.09, woodLight, 1.93 + side * 0.43, 1.72, -0.15);
+      bracket.rotation.z = side * 0.58;
+      box(g, 0.16, 0.1, 0.16, doorEdge, 1.93 + side * 0.43, 1.48, -0.15);
+    }
+    for (const side of [-1, 1]) {
+      const rake = box(g, 0.13, 1.48, 0.13, woodLight, side * 1.15, 3.25, 1.15);
+      rake.rotation.z = side * 0.64;
+      for (let i = 0; i < 4; i++) box(g, 0.14, 0.11, 0.16, doorEdge, side * (1.72 - i * 0.18), 2.62 + i * 0.27, 1.35 - i * 0.2);
+    }
   }
   function addCoop(x, z) {
     const g = new Group();
@@ -30509,6 +30535,30 @@ void main() {
     ramp.rotation.x = -0.18;
     const vent = box(g, 0.62, 0.32, 0.07, wood, 0, 1.57, 1.03);
     box(g, 0.08, 0.34, 0.04, woodLight, 0, 1.57, 1.08);
+    const coopGlass = new MeshStandardMaterial({ color: "#e7d6a0", emissive: "#8c7040", emissiveIntensity: 0.16, roughness: 0.32 });
+    for (const side of [-1, 1]) {
+      box(g, 0.07, 0.48, 0.62, wood, side * 1.215, 1.15, -0.12);
+      box(g, 0.045, 0.31, 0.43, coopGlass, side * 1.26, 1.15, -0.12);
+      box(g, 0.035, 0.34, 0.045, woodLight, side * 1.29, 1.15, -0.12);
+      box(g, 0.035, 0.045, 0.46, woodLight, side * 1.29, 1.15, -0.12);
+      for (let slat = 0; slat < 3; slat++) box(g, 0.07, 0.065, 0.5, woodLight, side * 1.3, 0.96 + slat * 0.19, -0.12);
+    }
+    const coopIron = mat("#4c4940"), coopBrass = mat("#c3a15b");
+    for (const side of [-1, 1]) {
+      for (const y of [0.25, 0.72]) box(g, 0.045, 0.18, 0.035, coopIron, side * 0.39, y, 1.17);
+    }
+    box(g, 0.055, 0.24, 0.045, coopIron, 0.27, 0.49, 1.19);
+    sphere(g, 0.035, coopBrass, 0.3, 0.49, 1.225, 0.8, 1, 1);
+    const doorCanopy = box(g, 1.02, 0.09, 0.55, wood, 0, 1.58, 1.34);
+    doorCanopy.rotation.x = -0.12;
+    for (const side of [-1, 1]) {
+      const support = box(g, 0.065, 0.36, 0.065, woodLight, side * 0.43, 1.39, 1.43);
+      support.rotation.x = -0.35;
+    }
+    for (const side of [-1, 1]) {
+      sphere(g, 0.095, coopRidge, side * 1.08, 2.38, 0, 1.3, 0.8, 1.3);
+      box(g, 0.12, 0.1, 0.18, woodLight, side * 1.12, 1.74, 1.02);
+    }
   }
   function addFenceLine(x1, z1, x2, z2) {
     const dx = x2 - x1, dz = z2 - z1, length = Math.hypot(dx, dz), segments = Math.max(1, Math.ceil(length / 1.15)), step = length / segments;
@@ -31077,6 +31127,30 @@ void main() {
     addFenceLine(x - 2.7, z - 1.65, x + 2.7, z - 1.65);
     addFenceLine(x - 2.7, z - 1.65, x - 2.7, z + 0.5);
     addFenceLine(x + 2.7, z - 1.65, x + 2.7, z + 0.5);
+    const shingleMat = mat("#a85f49"), shingleEdge = mat("#874b3d");
+    const shingleGeometry = new BoxGeometry(0.39, 0.055, 0.31);
+    const shingles = new InstancedMesh(shingleGeometry, shingleMat, 2 * 5 * 10);
+    const shingleDummy = new Object3D();
+    let shingleIndex = 0;
+    for (const side of [-1, 1]) for (let row = 0; row < 5; row++) for (let col = 0; col < 10; col++) {
+      shingleDummy.position.set(-1.92 + col * 0.425, 3.62 - row * 0.285, side * (0.17 + row * 0.39));
+      shingleDummy.rotation.set(side * 0.48, 0, col % 2 ? -0.018 : 0.018);
+      shingleDummy.scale.set(1, 1, 1);
+      shingleDummy.updateMatrix();
+      shingles.setMatrixAt(shingleIndex++, shingleDummy.matrix);
+    }
+    shingles.instanceMatrix.needsUpdate = true;
+    shingles.castShadow = true;
+    shingles.receiveShadow = true;
+    g.add(shingles);
+    for (const side of [-1, 1]) {
+      const verge = box(g, 0.12, 0.16, 2.22, shingleEdge, side * 2.08, 3.03, side * 0.82);
+      verge.rotation.x = side * 0.48;
+      for (let i = 0; i < 5; i++) {
+        const cap = box(g, 0.16, 0.09, 0.19, shingleEdge, side * (2.08 - i * 0.01), 2.5 + i * 0.285, side * (1.55 - i * 0.34));
+        cap.rotation.x = side * 0.48;
+      }
+    }
   }
   addBarn(-9, -6.3);
   addChickenRun();
