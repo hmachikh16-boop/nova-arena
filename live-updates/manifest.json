@@ -1,13 +1,13 @@
 {
-  "version": "1.0.4",
+  "version": "1.0.5",
   "files": {
     "game.js": {
       "file": "game.js",
-      "sha256": "080a1da614e2e048f4c0a718c2062ff857c08a9ad25b7b796e3cac3727287f3a"
+      "sha256": "b52454aff990f922054f9e55fba55eafba92020083d4a77fd60c84fb136b9476"
     },
     "style.css": {
       "file": "style.css",
-      "sha256": "6c0f15257e9916bc9f68b1ede2ca55a0bf805196b289ed1ff67fc208f261a034"
+      "sha256": "1bfaef34b9e943041759d0b37245e0cef0b3a300079831a199b924bec43c417a"
     }
   }
 }

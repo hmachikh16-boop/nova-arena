@@ -410,3 +410,99 @@ if(window.terraDesktop){
   refreshFarmDashboard();decorateAnimalCards();
   console.info('Terra Verde farm-life visual upgrade 1.0.2 active');
 })();
+
+
+/* Terra Verde 1.0.5 — soil fertility, compost and weeds */
+(function installSoilSystems105(){
+ 'use strict';
+ if(window.__terraSoilSystems105)return;
+ window.__terraSoilSystems105=true;
+ const clampSoil=(v,min,max)=>Math.max(min,Math.min(max,v));
+ game.compost=Number.isFinite(game.compost)?Math.max(0,game.compost):2;
+ game.plots.forEach(p=>{
+  p.fertility=Number.isFinite(p.fertility)?clampSoil(p.fertility,0,100):100;
+  p.weed=!!p.weed;
+ });
+ const basePlotAction=performPlotAction;
+ performPlotAction=function(index){
+  if(index<0){basePlotAction(index);return}
+  const p=game.plots[index];
+  if(mode==='compost'){
+   if(!p.tilled||p.crop){say('ضع السماد على حوض محروث وفارغ.');return}
+   if(game.compost<1){say('لا يوجد سماد كافٍ. أطعم الحيوانات لتحصل على سماد طبيعي.');return}
+   if(p.fertility>=100){say('هذه التربة غنية بالفعل ولا تحتاج إلى المزيد من السماد.');return}
+   game.compost--;p.fertility=clampSoil(p.fertility+35,0,100);
+   spawnPlotEffect(index,'#9bc66c',18);spawnFloatingText(index,'+35 خصوبة');
+   say('أضفت السماد الطبيعي. خصوبة التربة الآن '+p.fertility+'%.');
+   draw();persistGame();refreshSoilPanel();return;
+  }
+  if(mode==='weed'){
+   if(!p.weed){say('لا توجد أعشاب ضارة في هذا الحوض.');return}
+   p.weed=false;spawnPlotEffect(index,'#a6c96b',12);
+   say('أزلت الأعشاب الضارة وحميت المحصول.');draw();persistGame();refreshSoilPanel();return;
+  }
+  if(mode==='plant'&&p.weed){say('أزل الأعشاب الضارة قبل زراعة هذا الحوض.');return}
+  const wasCrop=p.crop;
+  basePlotAction(index);
+  if(wasCrop&&!p.crop&&mode==='harvest'){
+   p.fertility=clampSoil(p.fertility-15,0,100);
+   if(Math.random()<.22)p.weed=true;
+   persistGame();refreshSoilPanel();
+  }
+ };
+ const dayButton=document.querySelector('#nextDay');
+ dayButton?.addEventListener('click',()=>{
+  if(!game.__soilDaySnapshot)game.__soilDaySnapshot={day:game.day,ages:game.plots.map(p=>p.age),fed:Array.isArray(window.__tvFedBefore)?window.__tvFedBefore.slice():game.animals.map(a=>!!a.fedToday)};
+ },true);
+ dayButton?.addEventListener('click',()=>{
+  const snap=game.__soilDaySnapshot;game.__soilDaySnapshot=null;
+  if(!snap||game.day===snap.day)return;
+  let weakened=0,newWeeds=0,manure=(snap.fed||[]).filter(Boolean).length;
+  game.plots.forEach((p,i)=>{
+   if(p.crop){
+    const grew=p.age>(snap.ages[i]??p.age);
+    if(p.fertility<30&&grew){p.age=snap.ages[i];weakened++}
+    else if(grew)p.fertility=clampSoil(p.fertility-2,0,100);
+   }else if(p.tilled&&!p.weed&&Math.random()<.075){p.weed=true;newWeeds++}
+  });
+  if(manure)game.compost=Math.min(30,game.compost+Math.max(1,Math.ceil(manure/2)));
+  if(weakened)say('التربة فقيرة! '+weakened+' نبتة لم تنمُ. أضف السماد لتحسين الخصوبة.');
+  else if(newWeeds)say('ظهرت '+newWeeds+' بقعة من الأعشاب الضارة. أزلها قبل أن تنتشر.');
+  persistGame();refreshSoilPanel();draw();
+ });
+ function refreshSoilPanel(){
+  const root=document.querySelector('#soilManagement');if(!root)return;
+  const beds=game.plots.filter(p=>p.tilled);
+  const avg=beds.length?Math.round(beds.reduce((n,p)=>n+p.fertility,0)/beds.length):100;
+  const weeds=game.plots.filter(p=>p.weed).length;
+  root.querySelector('[data-soil="fertility"]').textContent=avg+'%';
+  root.querySelector('[data-soil="weeds"]').textContent=weeds;
+  root.querySelector('[data-soil="compost"]').textContent=game.compost;
+  const level=root.querySelector('.soil-quality');
+  level.dataset.level=avg<30?'low':avg<65?'medium':'high';
+  level.textContent=avg<30?'التربة مرهقة وتحتاج إلى سماد':avg<65?'خصوبة متوسطة':'تربة صحية وغنية';
+ }
+ const panel=document.createElement('section');
+ panel.id='soilManagement';panel.className='soil-management';
+ panel.innerHTML='<div class="soil-head"><div><small>إدارة الأرض</small><h3>صحة التربة</h3><p>حافظ على خصوبة أحواضك وأزل الأعشاب لتحصل على محصول أفضل.</p></div><span class="soil-quality" data-level="high">تربة صحية وغنية</span></div><div class="soil-metrics"><article><small>متوسط الخصوبة</small><b data-soil="fertility">100%</b></article><article><small>الأعشاب الضارة</small><b data-soil="weeds">0</b></article><article><small>السماد الطبيعي</small><b data-soil="compost">2</b></article></div><p class="soil-note">ينتج السماد من رعاية الحيوانات. الحصاد يستهلك جزءاً من خصوبة الأرض، والسماد يعيدها.</p>';
+ const insights=document.querySelector('#farmInsights');
+ if(insights)insights.insertAdjacentElement('afterend',panel);
+ const toolGroup=document.querySelector('.tool-group');
+ function addSoilTool(id,label,icon,description){
+  if(!toolGroup||toolGroup.querySelector('[data-mode="'+id+'"]'))return;
+  const b=document.createElement('button');b.type='button';b.className='tool soil-tool';b.dataset.mode=id;
+  b.innerHTML='<span>'+icon+'</span><b>'+label+'</b><small>'+description+'</small>';
+  b.addEventListener('click',()=>{
+   mode=id;document.querySelectorAll('[data-mode]').forEach(v=>v.classList.toggle('active',v===b));
+   say(id==='compost'?'اختر حوضاً محروثاً وفارغاً لإضافة السماد.':'اختر حوضاً لإزالة الأعشاب الضارة.');
+  });
+  toolGroup.appendChild(b);
+ }
+ addSoilTool('compost','تسميد','♻️','تحسين التربة');
+ addSoilTool('weed','إزالة الأعشاب','🌿','تنظيف الأحواض');
+ const oldDraw=draw;
+ draw=function(){oldDraw();if(visualTime-(window.__tvSoilRefresh||-1)>.5){window.__tvSoilRefresh=visualTime;refreshSoilPanel()}};
+ refreshSoilPanel();
+ persistGame();
+ console.info('Terra Verde soil systems 1.0.5 active');
+})();
