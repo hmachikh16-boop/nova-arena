@@ -28204,6 +28204,26 @@ void main() {
     const center = sphere(meadow, 0.055, i % 3 === 0 ? mat("#d98c82") : mat("#e8c96e"), x, 0.24, z, 1, 1, 1);
     flowerCenters.push(center);
   }
+  var butterflyMat = [new MeshBasicMaterial({ color: "#f3d28b", side: DoubleSide }), new MeshBasicMaterial({ color: "#d8c4ec", side: DoubleSide }), new MeshBasicMaterial({ color: "#e8a9a0", side: DoubleSide })];
+  var butterflyBodyMat = new MeshBasicMaterial({ color: "#514b3b" });
+  var butterflyGeometry = new SphereGeometry(0.095, 8, 6);
+  var butterflyBodyGeometry = new SphereGeometry(0.035, 7, 5);
+  var butterflies = [];
+  for (let i = 0; i < 5; i++) {
+    const group = new Group(), wings = [];
+    for (const side of [-1, 1]) {
+      const wing = new Mesh(butterflyGeometry, butterflyMat[i % butterflyMat.length]);
+      wing.scale.set(0.9, 0.13, 1);
+      wing.position.set(side * 0.075, 0, 0);
+      group.add(wing);
+      wings.push({ mesh: wing, side });
+    }
+    const body = new Mesh(butterflyBodyGeometry, butterflyBodyMat);
+    body.scale.set(0.7, 1.5, 0.7);
+    group.add(body);
+    scene.add(group);
+    butterflies.push({ group, wings, phase: i * 1.71, centerX: Math.cos(i * 2.4) * 8.8, centerZ: Math.sin(i * 2.4) * 6.8 });
+  }
   var pebbleMesh = new InstancedMesh(new DodecahedronGeometry(0.13, 0), stone, 76);
   var pebbleDummy = new Object3D();
   var pebbleCount = 0;
@@ -28818,6 +28838,16 @@ void main() {
     const t = clock.getElapsedTime();
     bladeMesh.rotation.z = Math.sin(t * 0.55) * 0.018;
     flowerMesh.rotation.y = Math.sin(t * 0.22) * 0.025;
+    butterflies.forEach((b, i) => {
+      const p = t * 0.42 + b.phase;
+      b.group.position.set(b.centerX + Math.sin(p) * 1.15, 0.72 + Math.sin(t * 2.4 + b.phase) * 0.18, b.centerZ + Math.cos(p * 0.83) * 0.78);
+      b.group.rotation.y = -p * 0.65;
+      b.group.rotation.z = Math.sin(p * 1.6) * 0.12;
+      const flap = Math.sin(t * 13 + b.phase) * 0.72;
+      b.wings.forEach((w) => {
+        w.mesh.rotation.z = w.side * flap;
+      });
+    });
     cropViews.forEach((crop, i) => {
       if (crop) crop.rotation.z = Math.sin(t * 1.45 + i * 0.63) * 0.025;
     });
