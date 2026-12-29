@@ -966,6 +966,63 @@ function addCattleFarm(){
  }
  box(barn,1.35,.62,.1,mat('#8fb5a0'),0,3.25,3.1);
  for(let x=-.55;x<=.56;x+=.55)box(barn,.07,.66,.09,woodLight,x,3.25,3.17);
+
+ /* Interior cattle stalls, straw bedding, feed rack and warm barn lighting. */
+ const barnFloor=mat('#8b7655'),strawMat=mat('#c6a35e'),strawLight=mat('#dfc17a'),stallWood=mat('#745039');
+ box(barn,8.45,.09,5.72,barnFloor,0,.43,0);
+ for(const x of [-2.85,0,2.85]){
+  const bedding=box(barn,2.55,.055,4.55,strawMat,x,.51,-.05);
+  bedding.rotation.y=(x===0?.012:-.018);
+  for(let k=0;k<7;k++){
+   const straw=box(barn,.48,.025,.07,strawLight,x-1.02+(k%4)*.56,.56,-1.7+Math.floor(k/4)*.42);
+   straw.rotation.y=(k%2?-.28:.22);
+  }
+ }
+ /* Sturdy timber stall dividers with repeated posts and rails. */
+ const stallPosts=new THREE.InstancedMesh(new THREE.BoxGeometry(.13,1.45,.13),stallWood,12);
+ const stallRails=new THREE.InstancedMesh(new THREE.BoxGeometry(2.55,.105,.11),woodLight,12);
+ let postIndex=0,railIndex=0;
+ for(const x of [-1.42,1.42]){
+  for(const z of [-1.9,-.15,1.6]){
+   dummy.position.set(x,1.16,z);dummy.rotation.set(0,0,0);dummy.scale.set(1,1,1);dummy.updateMatrix();stallPosts.setMatrixAt(postIndex++,dummy.matrix);
+  }
+  for(const z of [-1.1,.72]){
+   for(const y of [.82,1.3]){
+    dummy.position.set(x,y,z);dummy.rotation.set(0,Math.PI/2,0);dummy.scale.set(1,1,1);dummy.updateMatrix();stallRails.setMatrixAt(railIndex++,dummy.matrix);
+   }
+  }
+ }
+ stallPosts.instanceMatrix.needsUpdate=true;stallRails.instanceMatrix.needsUpdate=true;
+ stallPosts.castShadow=true;stallRails.castShadow=true;barn.add(stallPosts,stallRails);
+ /* Long hay manger at the rear of the barn. */
+ box(barn,5.65,.2,.72,woodLight,0,.92,-2.42);
+ box(barn,5.4,.18,.48,strawMat,0,1.1,-2.42);
+ for(let x=-2.55;x<=2.56;x+=.42){
+  const slat=box(barn,.055,.75,.07,woodLight,x,1.38,-2.08);
+  slat.rotation.x=-.28;
+ }
+ /* Side windows bring daylight into the stable. */
+ for(const side of [-1,1]){
+  for(const z of [-1.55,1.45]){
+   box(barn,.09,.88,1.12,woodLight,side*4.43,2.55,z);
+   box(barn,.045,.66,.9,mat('#91b4b2'),side*4.49,2.55,z);
+   box(barn,.07,.08,1.18,wood,side*4.52,2.55,z);
+   box(barn,.07,.9,.08,wood,side*4.52,2.55,z);
+   box(barn,.07,.08,1.18,wood,side*4.52,2.55,z);
+   box(barn,.07,.9,.08,wood,side*4.52,2.55,z);
+  }
+ }
+ /* Warm hanging lanterns and roof support beams. */
+ const lanternGlow=new THREE.MeshBasicMaterial({color:'#ffd58a'});
+ for(const x of [-2.65,0,2.65]){
+  box(barn,.08,.08,.08,woodLight,x,3.68,-.1);
+  const cord=box(barn,.035,.48,.035,wood,x,3.43,-.1);
+  const lamp=box(barn,.24,.32,.24,lanternGlow,x,3.13,-.1);
+  box(barn,.32,.055,.32,wood,x,3.31,-.1);
+ }
+ for(const x of [-3.65,3.65]){
+  const beam=box(barn,.16,.16,5.55,woodLight,x,3.42,0);
+ }
  /* Attached feed-and-tool shed and visible equipment rack. */
  const toolShed=new THREE.Group();toolShed.position.set(4.9,0,-1.15);barn.add(toolShed);
  box(toolShed,2.55,.2,2.75,stone,0,.12,0);
