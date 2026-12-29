@@ -31155,18 +31155,18 @@ void main() {
   function addPomegranateOrchard() {
     const estate = new Group();
     scene.add(estate);
-    const land = new Mesh(new BoxGeometry(16.2, 0.07, 18.8), makeFarmTexture("#8c9c68", ["#a8b87e", "#718654", "#b7b985"], 207));
-    land.position.set(35.5, -5e-3, 0.4);
+    const land = new Mesh(new BoxGeometry(24.5, 0.07, 30.5), makeFarmTexture("#8c9c68", ["#a8b87e", "#718654", "#b7b985"], 207));
+    land.position.set(38, -5e-3, 2.25);
     land.receiveShadow = true;
     estate.add(land);
-    const path = new Mesh(new BoxGeometry(2.1, 0.045, 17.4), pathMaterial);
-    path.position.set(28.8, 0.045, 0.2);
+    const path = new Mesh(new BoxGeometry(2.1, 0.045, 25.2), pathMaterial);
+    path.position.set(28.8, 0.045, 2.25);
     path.receiveShadow = true;
     estate.add(path);
-    const pathStones = new InstancedMesh(new BoxGeometry(0.62, 0.06, 0.42), stone, 22);
+    const pathStones = new InstancedMesh(new BoxGeometry(0.62, 0.06, 0.42), stone, 30);
     const d = new Object3D();
-    for (let i = 0; i < 22; i++) {
-      d.position.set(28.8, 0.085, -7.8 + i * 0.76);
+    for (let i = 0; i < 30; i++) {
+      d.position.set(28.8, 0.085, -9.8 + i * 0.82);
       d.rotation.set(0, (i % 3 - 1) * 0.08, 0);
       d.scale.set(0.9 + i % 4 * 0.07, 1, 0.85 + i % 3 * 0.08);
       d.updateMatrix();
@@ -31200,13 +31200,13 @@ void main() {
       rails.castShadow = true;
       estate.add(posts, rails);
     };
-    fence(27.2, -9, 43.8, -9);
-    fence(27.2, 9.8, 43.8, 9.8);
-    fence(43.8, -9, 43.8, 9.8);
-    fence(27.2, -9, 27.2, -1.25);
-    fence(27.2, 1.25, 27.2, 9.8);
+    fence(26, -12, 50, -12);
+    fence(26, 16.5, 50, 16.5);
+    fence(50, -12, 50, 16.5);
+    fence(26, -12, 26, -1.5);
+    fence(26, 1.5, 26, 16.5);
     const gate = new Group();
-    gate.position.set(27.2, 0, 0);
+    gate.position.set(26, 0, 0);
     estate.add(gate);
     for (const side of [-1, 1]) {
       box(gate, 0.12, 1.18, 0.12, wood, 0, 0.58, side * 0.72);
@@ -31237,12 +31237,13 @@ void main() {
     gate.add(signFace);
     const trunkMat = mat("#765039"), trunkLight = mat("#a27a50"), crownMat = mat("#477d45"), crownLight = mat("#66994f");
     const fruitMats = ["#b92f3b", "#d44743", "#e46a50"].map((c) => mat(c, 0.72));
-    const trunkMesh = new InstancedMesh(new CylinderGeometry(0.14, 0.22, 1.75, 8), trunkMat, 9);
-    const canopy = new InstancedMesh(new SphereGeometry(0.9, 10, 8), crownMat, 36);
-    const fruit = new InstancedMesh(new SphereGeometry(0.13, 8, 6), fruitMats[0], 90);
-    const rootRings = new InstancedMesh(new CylinderGeometry(0.72, 0.84, 0.055, 12), soil, 9);
+    const TREE_COUNT = 30;
+    const trunkMesh = new InstancedMesh(new CylinderGeometry(0.14, 0.22, 1.75, 8), trunkMat, TREE_COUNT);
+    const canopy = new InstancedMesh(new SphereGeometry(0.9, 10, 8), crownMat, TREE_COUNT * 4);
+    const fruit = new InstancedMesh(new SphereGeometry(0.13, 8, 6), fruitMats[0], TREE_COUNT * 10);
+    const rootRings = new InstancedMesh(new CylinderGeometry(0.72, 0.84, 0.055, 12), soil, TREE_COUNT);
     let ti = 0, ci = 0, fi = 0;
-    const rows = [-1, 4, 8], cols = [31.5, 36.5, 41.2];
+    const rows = [-2, 1.2, 4.4, 7.6, 10.8, 14], cols = [31, 34.2, 37.4, 40.6, 43.8];
     rows.forEach((z, ri) => cols.forEach((x, ciRow) => {
       d.position.set(x, 0.88, z);
       d.rotation.set(0, (ri + ciRow) * 0.37, 0);
@@ -31381,10 +31382,10 @@ void main() {
     const saleFace = new Mesh(new PlaneGeometry(1.42, 0.78), new MeshBasicMaterial({ map: saleTexture }));
     saleFace.position.set(0, 1.5, 0.075);
     sale.add(saleFace);
-    sale.userData.farmBuilding = { name: "\u0628\u0633\u062A\u0627\u0646 \u0627\u0644\u0631\u0645\u0627\u0646 \u0644\u0644\u0628\u064A\u0639", subtitle: "9 \u0623\u0634\u062C\u0627\u0631 \u0645\u062B\u0645\u0631\u0629\u060C \u0633\u064A\u0627\u062C \u0643\u0627\u0645\u0644\u060C \u0643\u0648\u062E \u0623\u062F\u0648\u0627\u062A \u0648\u0645\u0639\u062F\u0627\u062A \u0648\u062A\u062C\u0647\u064A\u0632\u0627\u062A \u0631\u064A. \u0627\u0636\u063A\u0637 E \u0642\u0631\u0628 \u0627\u0644\u0644\u0648\u062D\u0629 \u0644\u0644\u0634\u0631\u0627\u0621 \u0645\u0642\u0627\u0628\u0644 450 \u0630\u0647\u0628\u0627\u064B.", "icon": "\u{1F34E}" };
+    sale.userData.farmBuilding = { name: "\u0628\u0633\u062A\u0627\u0646 \u0627\u0644\u0631\u0645\u0627\u0646 \u0644\u0644\u0628\u064A\u0639", subtitle: "30 \u0634\u062C\u0631\u0629 \u0631\u0645\u0627\u0646 \u0645\u062B\u0645\u0631\u0629 \u0648\u0645\u0646\u0638\u0645\u0629\u060C \u0623\u0631\u0636 \u0648\u0627\u0633\u0639\u0629\u060C \u0633\u064A\u0627\u062C \u0643\u0627\u0645\u0644\u060C \u0643\u0648\u062E \u0623\u062F\u0648\u0627\u062A \u0648\u062A\u062C\u0647\u064A\u0632\u0627\u062A \u0631\u064A. \u0627\u0636\u063A\u0637 E \u0642\u0631\u0628 \u0627\u0644\u0644\u0648\u062D\u0629 \u0644\u0644\u0634\u0631\u0627\u0621 \u0645\u0642\u0627\u0628\u0644 450 \u0630\u0647\u0628\u0627\u064B.", "icon": "\u{1F34E}" };
     farmBuildings.push(sale);
     registerFarmBuilding(estate, "\u0628\u0633\u062A\u0627\u0646 \u0627\u0644\u0631\u0645\u0627\u0646", "\u0628\u0633\u062A\u0627\u0646 \u062E\u0627\u0635 \u0645\u0633\u0648\u0651\u0631 \u0645\u0639 \u0643\u0648\u062E \u062A\u0639\u0628\u0626\u0629 \u0648\u0645\u0639\u062F\u0627\u062A \u0631\u064A \u0648\u0623\u062F\u0648\u0627\u062A \u062D\u0635\u0627\u062F", "\u{1F34E}");
-    estate.visible = !!game.pomegranateOrchardOwned;
+    estate.visible = true;
     sale.visible = !game.pomegranateOrchardOwned;
     return { estate, sale };
   }
@@ -32806,6 +32807,7 @@ void main() {
       game.pomegranateOrchardOwned = true;
       pomegranateOrchard.estate.visible = true;
       pomegranateOrchard.sale.visible = false;
+      save();
       updateHud();
       say("\u0645\u0628\u0631\u0648\u0643! \u0623\u0635\u0628\u062D \u0628\u0633\u062A\u0627\u0646 \u0627\u0644\u0631\u0645\u0627\u0646 \u0645\u0644\u0643\u0643. \u0641\u064F\u062A\u062D \u0627\u0644\u0633\u064A\u0627\u062C \u0648\u0627\u0644\u0643\u0648\u062E \u0648\u0627\u0644\u0645\u0639\u062F\u0627\u062A \u062C\u0627\u0647\u0632\u0629 \u0644\u0644\u0639\u0645\u0644.");
       return;
