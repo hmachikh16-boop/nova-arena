@@ -979,9 +979,9 @@ function addCattleFarm(){
  const cowSpots=mat('#51463c'),cowWhite=mat('#eee8d8'),cowCream=mat('#d7c7a5'),muzzle=mat('#c98979'),horn=mat('#d8c59c'),hoof=mat('#51443a'),pink=mat('#b97870');
  const makeCow=(x,z,scale,turn,index)=>{
   const cow=new THREE.Group();
-  const coatMaterial=[coatMaterial,cowCream,mat('#eadcc5'),mat('#f2eee3')][index%4];
-  const spotMaterial=[spotMaterial,mat('#8b5a38'),mat('#4c4037'),mat('#a58a70')][index%4];
-  const muzzleMaterial=[muzzleMaterial,mat('#b97970'),mat('#c58d80'),mat('#d09a8d')][index%4];cow.position.set(x,0,z);cow.rotation.y=turn;cow.scale.setScalar(scale);ranch.add(cow);
+  const coatMaterial=[cowWhite,cowCream,mat('#eadcc5'),mat('#f2eee3')][index%4];
+  const spotMaterial=[cowSpots,mat('#8b5a38'),mat('#4c4037'),mat('#a58a70')][index%4];
+  const muzzleMaterial=[muzzle,mat('#b97970'),mat('#c58d80'),mat('#d09a8d')][index%4];cow.position.set(x,0,z);cow.rotation.y=turn;cow.scale.setScalar(scale);ranch.add(cow);
   const part=(geo,material,px,py,pz,parent=cow)=>{const m=new THREE.Mesh(geo,material);m.position.set(px,py,pz);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m};
   const body=part(new THREE.SphereGeometry(.78,16,12),coatMaterial,0,1.08,0);body.scale.set(1.28,.78,.82);
   const shoulder=part(new THREE.SphereGeometry(.48,12,10),coatMaterial,0,1.18,.48);shoulder.scale.set(.92,.88,.82);
