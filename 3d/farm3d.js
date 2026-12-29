@@ -668,9 +668,9 @@ function addFarmhouse(x,z){
    sphere(g,.065,gutterMat,end*2.16,2.48,side*1.67,1,.7,1);
    box(g,.075,1.82,.075,gutterMat,end*2.08,1.55,side*1.69);
    box(g,.16,.08,.12,gutterMat,end*2.08,.64,side*1.69);
+   /* Downpipe collars and rainwater outlet. */
+   for(let band=0;band<3;band++)box(g,.105,.045,.105,iron,end*2.08,.95+band*.52,side*1.69);
   }
-  /* Downpipe collars and rainwater outlet. */
-  for(let band=0;band<3;band++)box(g,.105,.045,.105,iron,end*2.08,.95+band*.52,side*1.69);
  }
  /* Recessed door panels, upper glazing and a proper brass handle. */
  box(g,.58,.78,.025,doorInset,0,.96,1.79);
