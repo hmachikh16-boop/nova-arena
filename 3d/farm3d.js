@@ -77,6 +77,13 @@ const pathMaterial=mat('#ffffff');pathMaterial.map=pathTexture;pathMaterial.map.
 const ground=new THREE.Mesh(new THREE.BoxGeometry(30,.65,25),grass);ground.position.y=-.36;ground.receiveShadow=true;scene.add(ground);
 const grid=new THREE.Group();scene.add(grid);
 const plotViews=[],cropViews=[],waterViews=[];
+// Separate shared textures preserve the field's existing ground texture.
+const tilledTexture=makeFarmTexture('#68452f',['#875c3d','#4d3326','#a27550','#5b3928'],83,'soil');
+const wetTilledTexture=makeFarmTexture('#4b3428',['#674832','#39271e','#78543b','#54382a'],83,'soil');
+const tilledSoil=mat('#ffffff');tilledSoil.map=tilledTexture;
+const wetTilledSoil=mat('#ffffff');wetTilledSoil.map=wetTilledTexture;
+const ridgeMat=mat('#906345'),wetRidgeMat=mat('#654633');
+const ridgeGeometry=new THREE.BoxGeometry(.16,.035,.82);
 function box(parent,w,h,d,material,x,y,z){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
 function sphere(parent,r,material,x,y,z,sx=1,sy=1,sz=1){const m=new THREE.Mesh(new THREE.SphereGeometry(r,10,8),material);m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
 function addTree(x,z,size=1){
@@ -367,7 +374,11 @@ function buildBeds(){
   const border=box(group,1.31,.15,1.12,wood,0,.09,0);
   const dirt=box(group,1.18,.12,.98,soil,0,.19,0);
   const lines=new THREE.Group();
-  for(let k=-1;k<=1;k++)box(lines,.045,.025,.87,soilDark,k*.28,.27,0);
+  for(let k=-1;k<=1;k++){
+    box(lines,.045,.025,.87,soilDark,k*.28,.27,0);
+    const ridge=new THREE.Mesh(ridgeGeometry,ridgeMat);
+    ridge.position.set(k*.28+.105,.275,0);ridge.receiveShadow=true;lines.add(ridge);
+   }
   group.add(lines);
   const hit=new THREE.Mesh(new THREE.BoxGeometry(1.42,.6,1.28),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));
   hit.position.y=.27;hit.userData.plot=i;group.add(hit);
@@ -400,7 +411,7 @@ function makeCrop(kind,age){
  return g;
 }
 function clearGroup(group){group.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material&&!Array.isArray(o.material))o.material.dispose()})}
-function refreshPlots(){game.plots.forEach((p,i)=>{const v=plotViews[i];v.dirt.material=p.tilled?soilDark:soil;v.border.material=p.weed?weedMat:wood;v.lines.visible=p.tilled;if(cropViews[i]){v.group.remove(cropViews[i]);clearGroup(cropViews[i]);cropViews[i]=null}if(waterViews[i]){v.group.remove(waterViews[i]);clearGroup(waterViews[i]);waterViews[i]=null}if(p.crop){const cg=makeCrop(p.kind,p.age);v.group.add(cg);cropViews[i]=cg}if(p.water){const wet=new THREE.Mesh(new THREE.CircleGeometry(.24,16),new THREE.MeshBasicMaterial({color:'#72bac6',transparent:true,opacity:.48,depthWrite:false}));wet.rotation.x=-Math.PI/2;wet.position.set(.35,.27,.3);v.group.add(wet);waterViews[i]=wet}});updateHud()}
+function refreshPlots(){game.plots.forEach((p,i)=>{const v=plotViews[i];v.dirt.material=p.tilled?(p.water?wetTilledSoil:tilledSoil):soil;v.lines.children.forEach(o=>{if(o.geometry===ridgeGeometry)o.material=p.water?wetRidgeMat:ridgeMat});v.border.material=p.weed?weedMat:wood;v.lines.visible=p.tilled;if(cropViews[i]){v.group.remove(cropViews[i]);clearGroup(cropViews[i]);cropViews[i]=null}if(waterViews[i]){v.group.remove(waterViews[i]);clearGroup(waterViews[i]);waterViews[i]=null}if(p.crop){const cg=makeCrop(p.kind,p.age);v.group.add(cg);cropViews[i]=cg}if(p.water){const wet=new THREE.Mesh(new THREE.CircleGeometry(.24,16),new THREE.MeshBasicMaterial({color:'#72bac6',transparent:true,opacity:.48,depthWrite:false}));wet.rotation.x=-Math.PI/2;wet.position.set(.35,.27,.3);v.group.add(wet);waterViews[i]=wet}});updateHud()}
 function averageFertility(){const beds=game.plots.filter(p=>p.tilled);return beds.length?Math.round(beds.reduce((a,p)=>a+p.fertility,0)/beds.length):100}
 function updateHud(){const weather=currentWeather(),season=seasons[game.seasonIndex];const dayElement=$('#day');if(dayElement)dayElement.textContent=game.day;$('#gold').textContent=game.money;$('#seeds').textContent=game.seeds;$('#stock').textContent=game.stock;$('#planted').textContent=game.plots.filter(p=>p.crop).length;$('#ready').textContent=game.plots.filter(isRipe).length;$('#fertility').textContent=averageFertility()+'%';$('#fertilityBar').style.width=averageFertility()+'%';$('#compost').textContent=game.compost;$('#weeds').textContent=game.plots.filter(p=>p.weed).length;$('#season').textContent=season.icon+' '+season.name;$('#weather').textContent=weather.icon+' '+weather.name+' '+weather.temp+'°';$('#animalCount').textContent=game.animals.length;$('#feedCount').textContent=game.feed;$('#eggs').textContent=game.animalGoods.eggs;$('#milk').textContent=game.animalGoods.milk;$('#wool').textContent=game.animalGoods.wool;$('#dayLabel').textContent='اليوم '+game.day+' · '+season.name;$('#sellCrops').disabled=!game.stock;$('#sellGoods').disabled=!(game.animalGoods.eggs+game.animalGoods.milk+game.animalGoods.wool);$('#saveStatus').textContent='حفظ تلقائي';renderAnimalList();save()}
 function renderAnimalList(){const root=$('#animalList');root.replaceChildren();if(!game.animals.length){const p=document.createElement('p');p.className='empty';p.textContent='لا توجد حيوانات بعد. ابدأ بشراء دجاجة.';root.append(p);return}game.animals.forEach((a,i)=>{const row=document.createElement('div');row.className='animal-row';const icon=document.createElement('span');icon.textContent=animalTypes[a.type].icon;const info=document.createElement('div');const name=document.createElement('b');name.textContent=animalTypes[a.type].name+' #'+(i+1);const status=document.createElement('small');status.textContent=a.fedToday?'تم إطعامها اليوم ✓':'تحتاج إلى الطعام';info.append(name,status);row.append(icon,info);root.append(row)})}
