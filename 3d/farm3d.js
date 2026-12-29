@@ -15,7 +15,7 @@ const animalTypes={
 };
 const seasons=[{name:'الربيع',icon:'🌷'},{name:'الصيف',icon:'☀️'},{name:'الخريف',icon:'🍂'},{name:'الشتاء',icon:'❄️'}];
 const weatherTypes=[{key:'sunny',name:'مشمس',icon:'☀️',temp:24},{key:'cloudy',name:'غائم',icon:'⛅',temp:19},{key:'rainy',name:'ممطر',icon:'🌧️',temp:16},{key:'windy',name:'عاصف',icon:'🌬️',temp:21}];
-const fresh=()=>({money:100,seeds:10,stock:0,stockValue:0,activeCrop:'wheat',day:1,seasonIndex:0,weather:'sunny',animals:[],feed:0,compost:2,animalGoods:{eggs:0,milk:0,wool:0},plots:Array.from({length:120},()=>({tilled:false,crop:false,water:0,age:0,kind:'wheat',fertility:100,weed:false}))});
+const fresh=()=>({money:100,seeds:10,stock:0,stockValue:0,activeCrop:'wheat',day:1,seasonIndex:0,weather:'sunny',animals:[],feed:0,compost:2,animalGoods:{eggs:0,milk:0,wool:0},pomegranateOrchardOwned:false,plots:Array.from({length:120},()=>({tilled:false,crop:false,water:0,age:0,kind:'wheat',fertility:100,weed:false}))});
 let game=fresh();
 try{
  const saved=JSON.parse(localStorage.getItem('terra-verde-save')||'null');
@@ -28,6 +28,7 @@ try{
 }catch(error){console.warn('Could not migrate farm save:',error)}
 while(game.plots.length<120)game.plots.push({tilled:false,crop:false,water:0,age:0,kind:'wheat',fertility:100,weed:false});
 game.animals=Array.isArray(game.animals)?game.animals.filter(a=>animalTypes[a.type]).map(a=>({...a,fedToday:!!a.fedToday})):[];
+game.pomegranateOrchardOwned=!!game.pomegranateOrchardOwned;
 game.day=Number.isInteger(game.day)&&game.day>0?game.day:1;
 game.seasonIndex=Number.isInteger(game.seasonIndex)?((game.seasonIndex%4)+4)%4:0;
 game.compost=Number.isFinite(game.compost)?Math.max(0,game.compost):2;
@@ -791,6 +792,120 @@ function addFruitOrchard(){
  for(let i=0;i<5;i++){dummy.position.set(17.35+Math.sin(i*.8)*.12,.055,9+i*.29);dummy.rotation.set(0,i*.4,0);dummy.scale.set(1.35,.28,1);dummy.updateMatrix();entryStones.setMatrixAt(i,dummy.matrix)}
  entryStones.instanceMatrix.needsUpdate=true;scene.add(entryStones);
 }
+
+/* Premium pomegranate orchard estate: sold as a complete, fenced working property. */
+const POMEGRANATE_ORCHARD_COST=450;
+const pomegranatePurchasePoint=new THREE.Vector3(25.9,0,0);
+function addPomegranateOrchard(){
+ const estate=new THREE.Group();scene.add(estate);
+ const land= new THREE.Mesh(new THREE.BoxGeometry(16.2,.07,18.8),makeFarmTexture('#8c9c68',['#a8b87e','#718654','#b7b985'],207));
+ land.position.set(35.5,-.005,.4);land.receiveShadow=true;estate.add(land);
+ const path=new THREE.Mesh(new THREE.BoxGeometry(2.1,.045,17.4),pathMaterial);
+ path.position.set(28.8,.045,.2);path.receiveShadow=true;estate.add(path);
+ const pathStones=new THREE.InstancedMesh(new THREE.BoxGeometry(.62,.06,.42),stone,22);
+ const d=new THREE.Object3D();
+ for(let i=0;i<22;i++){d.position.set(28.8,.085,-7.8+i*.76);d.rotation.set(0,(i%3-1)*.08,0);d.scale.set(.9+(i%4)*.07,1,.85+(i%3)*.08);d.updateMatrix();pathStones.setMatrixAt(i,d.matrix)}
+ pathStones.instanceMatrix.needsUpdate=true;estate.add(pathStones);
+ /* A proper timber perimeter with a wide double-leaf entrance. */
+ const fenceMat=wood,fenceRail=woodLight;
+ const fence=(x1,z1,x2,z2)=>{
+  const dx=x2-x1,dz=z2-z1,len=Math.hypot(dx,dz),n=Math.ceil(len/1.25),step=len/n,angle=Math.atan2(-dz,dx);
+  const posts=new THREE.InstancedMesh(new THREE.BoxGeometry(.16,1.02,.16),fenceMat,n+1);
+  const rails=new THREE.InstancedMesh(new THREE.BoxGeometry(1,.11,.11),fenceRail,n*2);
+  for(let i=0;i<=n;i++){d.position.set(x1+dx*i/n,.51,z1+dz*i/n);d.rotation.set(0,angle,0);d.scale.set(1,1,1);d.updateMatrix();posts.setMatrixAt(i,d.matrix)}
+  let k=0;for(let i=0;i<n;i++)for(const y of [.34,.72]){d.position.set(x1+dx*(i+.5)/n,y,z1+dz*(i+.5)/n);d.rotation.set(0,angle,0);d.scale.set(step,1,1);d.updateMatrix();rails.setMatrixAt(k++,d.matrix)}
+  posts.instanceMatrix.needsUpdate=true;rails.instanceMatrix.needsUpdate=true;posts.castShadow=true;rails.castShadow=true;estate.add(posts,rails);
+ };
+ fence(27.2,-9,43.8,-9);fence(27.2,9.8,43.8,9.8);fence(43.8,-9,43.8,9.8);
+ fence(27.2,-9,27.2,-1.25);fence(27.2,1.25,27.2,9.8);
+ const gate=new THREE.Group();gate.position.set(27.2,0,0);estate.add(gate);
+ for(const side of [-1,1]){
+  box(gate,.12,1.18,.12,wood,0,.58,side*.72);
+  box(gate,.1,.12,1.48,woodLight,0,1.02,side*.72);
+  box(gate,.1,.12,1.48,woodLight,0,.28,side*.72);
+  const brace=box(gate,.075,.86,.075,woodLight,0,.62,side*.72);brace.rotation.x=side*.72;
+ }
+ const gateSign=box(gate,1.15,.42,.09,wood,0,1.42,0);
+ const signText=document.createElement('canvas');signText.width=512;signText.height=180;
+ const signCtx=signText.getContext('2d');signCtx.fillStyle='#75462d';signCtx.fillRect(0,0,512,180);
+ signCtx.strokeStyle='#d7b779';signCtx.lineWidth=10;signCtx.strokeRect(9,9,494,162);
+ signCtx.fillStyle='#fff0c9';signCtx.font='bold 62px sans-serif';signCtx.textAlign='center';signCtx.textBaseline='middle';signCtx.fillText('بستان الرمان',256,88);
+ const signTexture=new THREE.CanvasTexture(signText);signTexture.colorSpace=THREE.SRGBColorSpace;
+ const signFace=new THREE.Mesh(new THREE.PlaneGeometry(1.08,.36),new THREE.MeshBasicMaterial({map:signTexture,transparent:false}));
+ signFace.position.set(0,1.42,.052);gate.add(signFace);
+ /* Nine mature pomegranate trees in tidy rows, with visible fruit clusters. */
+ const trunkMat=mat('#765039'),trunkLight=mat('#a27a50'),crownMat=mat('#477d45'),crownLight=mat('#66994f');
+ const fruitMats=['#b92f3b','#d44743','#e46a50'].map(c=>mat(c,.72));
+ const trunkMesh=new THREE.InstancedMesh(new THREE.CylinderGeometry(.14,.22,1.75,8),trunkMat,9);
+ const canopy=new THREE.InstancedMesh(new THREE.SphereGeometry(.9,10,8),crownMat,36);
+ const fruit=new THREE.InstancedMesh(new THREE.SphereGeometry(.13,8,6),fruitMats[0],90);
+ const rootRings=new THREE.InstancedMesh(new THREE.CylinderGeometry(.72,.84,.055,12),soil,9);
+ let ti=0,ci=0,fi=0;
+ const rows=[-5,0,5],cols=[31.5,36.5,41.2];
+ rows.forEach((z,ri)=>cols.forEach((x,ciRow)=>{
+  d.position.set(x,.88,z);d.rotation.set(0,(ri+ciRow)*.37,0);d.scale.set(1,1,1);d.updateMatrix();trunkMesh.setMatrixAt(ti,d.matrix);
+  d.position.set(x,.045,z);d.rotation.set(0,0,0);d.updateMatrix();rootRings.setMatrixAt(ti,d.matrix);
+  const offsets=[[-.38,1.75,0],[.38,1.82,.06],[0,2.28,-.12],[0,1.95,.43]];
+  offsets.forEach((p,j)=>{d.position.set(x+p[0],p[1],z+p[2]);d.rotation.set(j*.11,ri+ciRow+j*.7,0);d.scale.set(1.05,j===2?1.12:.92,1);d.updateMatrix();canopy.setMatrixAt(ci,d.matrix);canopy.setColorAt(ci,new THREE.Color(j%2?'#477d45':'#66994f'));ci++});
+  for(let f=0;f<10;f++){const a=f*2.399+(ri+ciRow)*.6,r=.48+(f%3)*.22;d.position.set(x+Math.cos(a)*r,1.62+(f%4)*.2,z+Math.sin(a)*r*.8);d.rotation.set(0,a,0);d.scale.set(.9,1.08,.9);d.updateMatrix();fruit.setMatrixAt(fi,d.matrix);fruit.setColorAt(fi,new THREE.Color(fruitMats[(f+ri)%3].color));fi++}
+  ti++;
+ }));
+ [trunkMesh,canopy,fruit,rootRings].forEach(m=>{m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true;m.castShadow=true;estate.add(m)});
+ /* Small professional packing and tool shed, with a detailed work area. */
+ const shed=new THREE.Group();shed.position.set(39.6,0,-6.65);estate.add(shed);
+ box(shed,4.15,.22,3.15,stone,0,.12,0);
+ box(shed,3.85,2.35,2.85,wood,0,1.36,0);
+ for(let y=.38;y<2.48;y+=.32)box(shed,3.78,.045,.055,y% .64<.32?woodLight:trunkLight,0,y,1.45);
+ for(const side of [-1,1]){
+  const roof=box(shed,2.2,.16,3.35,mat('#8d4d38'),side*.98,2.72,0);roof.rotation.z=side*.58;
+  box(shed,.12,.18,3.45,woodLight,side*2.02,2.13,0);
+ }
+ box(shed,1.05,1.75,.09,soilDark,0,1.0,1.48);
+ for(const side of [-1,1])box(shed,.09,1.72,.09,woodLight,side*.55,1.0,1.55);
+ box(shed,.55,.72,.08,mat('#9fb8a0'),1.22,1.63,1.48);
+ for(const y of [1.4,1.68,1.96])box(shed,.64,.045,.06,woodLight,1.22,y,1.55);
+ /* Interior-facing tool rack and visible orchard implements. */
+ const rack=new THREE.Group();rack.position.set(-1.12,.1,-.75);shed.add(rack);
+ box(rack,1.15,.09,.1,woodLight,0,1.55,0);
+ for(const x of [-.5,0,.5])box(rack,.07,1.65,.07,wood, x,.82,0);
+ for(let i=0;i<3;i++){const handle=box(rack,.055,1.18,.055,woodLight,-.36+i*.36,.92,.12);handle.rotation.z=(i-1)*-.09;box(rack,.42,.09,.09,stone,-.36+i*.36,1.48,.12)}
+ const shelf=box(shed,1.35,.09,.62,woodLight,-1.22,1.12,1.62);
+ for(let i=0;i<3;i++){const pot=new THREE.Mesh(new THREE.CylinderGeometry(.14,.11,.25,8),mat('#b47a4e'));pot.position.set(-1.62+i*.4,1.29,1.65);shed.add(pot)}
+ /* Outdoor wash station, water barrel, ladder and wheelbarrow. */
+ const barrel=new THREE.Group();barrel.position.set(42.3,0,-5.2);estate.add(barrel);
+ const barrelBody=new THREE.Mesh(new THREE.CylinderGeometry(.42,.48,.9,10),wood);barrelBody.position.y=.45;barrel.add(barrelBody);
+ for(const y of [.18,.68]){const hoop=new THREE.Mesh(new THREE.TorusGeometry(.45,.025,5,12),stone);hoop.rotation.x=Math.PI/2;hoop.position.y=y;barrel.add(hoop)}
+ const barrelTop=new THREE.Mesh(new THREE.CylinderGeometry(.4,.4,.06,10),woodLight);barrelTop.position.y=.92;barrel.add(barrelTop);
+ const wheelbarrow=new THREE.Group();wheelbarrow.position.set(33.2,0,7.4);estate.add(wheelbarrow);
+ const tray=box(wheelbarrow,.92,.22,1.22,woodLight,0,.58,0);tray.rotation.x=-.08;
+ const wheel=new THREE.Mesh(new THREE.TorusGeometry(.24,.075,7,14),soilDark);wheel.rotation.y=Math.PI/2;wheel.position.set(0,.28,.78);wheelbarrow.add(wheel);
+ for(const side of [-1,1]){box(wheelbarrow,.07,.07,1.25,wood,side*.38,.42,.35);box(wheelbarrow,.07,.07,.9,wood,side*.48,.28,-.65)}
+ /* Harvest crates stacked neatly beside the shed, with pomegranates ready for packing. */
+ const crates=new THREE.Group();crates.position.set(35.5,0,-7.1);estate.add(crates);
+ for(let i=0;i<4;i++){
+  const x=(i%2)*.9,z=Math.floor(i/2)*.82;
+  box(crates,.78,.48,.68,wood,x,.25,z);
+  for(let sl=0;sl<3;sl++)box(crates,.72,.055,.045,woodLight,x,.1+sl*.14,z+.35);
+  for(let f=0;f<3;f++)sphere(crates,.105,fruitMats[f],x-.2+f*.2,.55,z);
+ }
+ /* Organized irrigation line and small taps between the rows. */
+ const pipeMat=mat('#526b63');
+ for(const z of [-2.5,2.5]){const pipe=box(estate,13.1,.075,.075,pipeMat,35.2,.12,z);for(let x=30;x<=41;x+=2.5){const tap=box(estate,.055,.34,.055,stone,x,.25,z);}}
+ /* Sign and sale information remain outside the fence until the farmer purchases it. */
+ const sale= new THREE.Group();sale.position.set(25.8,0,0);scene.add(sale);
+ const post=box(sale,.13,1.75,.13,wood,0,.87,0);
+ const board=box(sale,1.55,.9,.12,woodLight,0,1.5,0);
+ const saleCanvas=document.createElement('canvas');saleCanvas.width=512;saleCanvas.height=280;
+ const ctx=saleCanvas.getContext('2d');ctx.fillStyle='#75462d';ctx.fillRect(0,0,512,280);ctx.strokeStyle='#e4c58c';ctx.lineWidth=12;ctx.strokeRect(12,12,488,256);
+ ctx.fillStyle='#fff2d3';ctx.textAlign='center';ctx.font='bold 64px sans-serif';ctx.fillText('بستان للبيع',256,105);ctx.font='bold 46px sans-serif';ctx.fillText('450 ذهب',256,190);
+ const saleTexture=new THREE.CanvasTexture(saleCanvas);saleTexture.colorSpace=THREE.SRGBColorSpace;
+ const saleFace=new THREE.Mesh(new THREE.PlaneGeometry(1.42,.78),new THREE.MeshBasicMaterial({map:saleTexture}));saleFace.position.set(0,1.5,.075);sale.add(saleFace);
+ sale.userData.farmBuilding={name:'بستان الرمان للبيع',subtitle:'9 أشجار مثمرة، سياج كامل، كوخ أدوات ومعدات وتجهيزات ري. اضغط E قرب اللوحة للشراء مقابل 450 ذهباً.','icon':'🍎'};farmBuildings.push(sale);
+ registerFarmBuilding(estate,'بستان الرمان','بستان خاص مسوّر مع كوخ تعبئة ومعدات ري وأدوات حصاد','🍎');
+ estate.visible=!!game.pomegranateOrchardOwned;
+ sale.visible=!game.pomegranateOrchardOwned;
+ return {estate,sale};
+}
 /* A lived-in farmhouse with a porch, pitched roof, chimney and garden details. */
 /* Farmhouse yard: a stone well, stacked firewood, wheelbarrow and kitchen garden. */
 function addFarmhouseYard(){
@@ -1170,6 +1285,7 @@ addGardenPatch(6.35,-5.55,3.1);
 addGardenPatch(9.65,-7.15,4.6);
 for(const [x,z,s,k] of [[-12,6,1.2,'oak'],[-11,2,.9,'golden'],[11,5,1.1,'pine'],[12,-1,.8,'oak'],[-8,8,.7,'pine'],[8,8,.8,'golden'],[-13,-4,.8,'oak'],[13,-6,.7,'pine'],[-15,11,1.15,'golden'],[15,11,1.05,'oak'],[-15,-9,.9,'pine'],[15,-9,1.1,'oak']])addTree(x,z,s,k);
 addFruitOrchard();
+const pomegranateOrchard=addPomegranateOrchard();
 const pathMesh=new THREE.Mesh(new THREE.BoxGeometry(23,.055,1.65),pathMaterial);pathMesh.position.set(0,.015,10.35);pathMesh.receiveShadow=true;scene.add(pathMesh);
 const pathPavers=new THREE.InstancedMesh(new THREE.BoxGeometry(.62,.075,.42),stone,25);
 const paverDummy=new THREE.Object3D();
@@ -1518,6 +1634,7 @@ const farmerKeys={w:false,a:false,s:false,d:false,shift:false};
 let farmerManualControl=false,farmerJumpVelocity=0,farmerJumpHeight=0;
 const farmerVelocity=new THREE.Vector3(),cameraTarget=new THREE.Vector3();
 const farmerBlocked=[
+ {minX:37.2,maxX:42.1,minZ:-8.5,maxZ:-4.75},
  {minX:-7.85,maxX:7.85,minZ:-6.55,maxZ:8.05},
  {minX:-18.25,maxX:-13.75,minZ:.55,maxZ:5.05},
  {minX:-11.75,maxX:-6.25,minZ:-8.75,maxZ:-3.85},
@@ -1551,6 +1668,12 @@ window.addEventListener('keyup',e=>{
 window.addEventListener('blur',()=>Object.keys(farmerKeys).forEach(k=>farmerKeys[k]=false));
 function farmerInteract(){
  const pos=farmerActor.group.position;
+ if(!game.pomegranateOrchardOwned&&Math.hypot(pos.x-pomegranatePurchasePoint.x,pos.z-pomegranatePurchasePoint.z)<3.8){
+  if(game.money<POMEGRANATE_ORCHARD_COST){say('بستان الرمان للبيع مقابل 450 ذهباً. تحتاج إلى '+(POMEGRANATE_ORCHARD_COST-game.money)+' ذهب إضافي.');return}
+  game.money-=POMEGRANATE_ORCHARD_COST;game.pomegranateOrchardOwned=true;
+  pomegranateOrchard.estate.visible=true;pomegranateOrchard.sale.visible=false;
+  updateHud();say('مبروك! أصبح بستان الرمان ملكك. فُتح السياج والكوخ والمعدات جاهزة للعمل.');return;
+ }
  let nearestPlot=-1,plotDistance=2.05;
  const worldPos=new THREE.Vector3();
  for(let i=0;i<plotViews.length;i++){
