@@ -4,6 +4,7 @@ contextBridge.exposeInMainWorld('terraDesktop', {
   installUpdate: () => ipcRenderer.invoke('install-update'),
   getLiveContent: () => ipcRenderer.invoke('get-live-content'),
   getRuntimeFiles: () => ipcRenderer.invoke('get-runtime-files'),
+  getFarm3dRuntime: () => ipcRenderer.invoke('get-farm3d-runtime'),
   onRuntimeUpdateStatus: callback => {
     const listener = (_event, data) => callback(data);
     ipcRenderer.on('runtime-update-status', listener);
