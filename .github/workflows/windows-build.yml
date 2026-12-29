@@ -41,8 +41,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         shell: pwsh
         run: |
-          gh release view v0.2.0 *> $null
-          if ($LASTEXITCODE -ne 0) { gh release create v0.2.0 --title "Terra Verde 0.2.0" --notes "Visual farm update and automatic desktop updater." --target $env:GITHUB_SHA }
+          $version = node -p "require('./package.json').version"
+          $tag = "v$version"
+          gh release view $tag *> $null
+          if ($LASTEXITCODE -ne 0) { gh release create $tag --title "Terra Verde $version" --notes "New crops, seed shop, improved farm progression, and desktop updates." --target $env:GITHUB_SHA }
           if ($LASTEXITCODE -ne 0) { throw "Release creation failed" }
-          gh release upload v0.2.0 dist/Terra-Verde-Setup.exe dist/latest.yml dist/*.blockmap --clobber
+          gh release upload $tag dist/Terra-Verde-Setup.exe dist/latest.yml dist/*.blockmap --clobber
           if ($LASTEXITCODE -ne 0) { throw "Release upload failed" }
