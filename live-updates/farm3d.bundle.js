@@ -30517,6 +30517,34 @@ void main() {
     hook.position.set(0, 2.56, 1.7);
     hook.rotation.x = Math.PI / 2;
     g.add(hook);
+    const barnStone = new InstancedMesh(new BoxGeometry(0.42, 0.2, 0.13), stone, 20);
+    const stoneDummy = new Object3D();
+    let stoneIndex = 0;
+    for (let row = 0; row < 2; row++) for (let col = 0; col < 10; col++) {
+      stoneDummy.position.set(-1.78 + col * 0.395, 0.16 + row * 0.21, 1.535);
+      stoneDummy.rotation.y = col % 2 ? -0.025 : 0.025;
+      stoneDummy.updateMatrix();
+      barnStone.setMatrixAt(stoneIndex++, stoneDummy.matrix);
+      barnStone.setColorAt(stoneIndex - 1, new Color(["#9b927e", "#b0a48d", "#887f70"][(col + row * 2) % 3]));
+    }
+    barnStone.instanceMatrix.needsUpdate = true;
+    if (barnStone.instanceColor) barnStone.instanceColor.needsUpdate = true;
+    barnStone.castShadow = true;
+    g.add(barnStone);
+    const loftGlass = new MeshStandardMaterial({ color: "#9bb5ad", roughness: 0.25, metalness: 0.08 });
+    box(g, 0.57, 0.34, 0.025, loftGlass, 0, 2.76, 1.565);
+    for (const y of [2.57, 2.95]) box(g, 0.76, 0.065, 0.075, woodLight, 0, y, 1.62);
+    for (const side of [-1, 1]) box(g, 0.065, 0.48, 0.075, woodLight, side * 0.35, 2.76, 1.62);
+    box(g, 0.055, 0.34, 0.08, darkWood, 0, 2.76, 1.635);
+    for (const side of [-1, 1]) for (const y of [0.38, 1.3]) {
+      box(g, 0.32, 0.055, 0.035, ironDark, side * 0.25, y, 1.76);
+      for (let rivet = 0; rivet < 3; rivet++) sphere(g, 0.025, mat("#b7a17b"), side * 0.25 - 0.12 + rivet * 0.12, y, 1.785, 0.8, 0.8, 0.8);
+    }
+    for (const side of [-1, 1]) for (const end of [-1, 1]) {
+      const diagonal = box(g, 0.075, 1.08, 0.07, woodLight, side * 1.91, 1.24, end * 0.92);
+      diagonal.rotation.y = side * 0.08;
+      diagonal.rotation.z = end * 0.42;
+    }
   }
   function addCoop(x, z) {
     const g = new Group();
@@ -30656,6 +30684,32 @@ void main() {
     for (let i = 0; i < 3; i++) {
       const paver = box(g, 0.28, 0.07, 0.22, stone, -0.34 + i * 0.34, 0.045, 2);
       paver.rotation.y = (i - 1) * 0.08;
+    }
+    const coopMasonry = new InstancedMesh(new BoxGeometry(0.38, 0.16, 0.09), stone, 12);
+    const coopStoneDummy = new Object3D();
+    for (let i = 0; i < 12; i++) {
+      const side = i < 6 ? -1 : 1, col = i % 6;
+      coopStoneDummy.position.set(-0.96 + col * 0.38, 0.19, side * 1.105);
+      coopStoneDummy.updateMatrix();
+      coopMasonry.setMatrixAt(i, coopStoneDummy.matrix);
+      coopMasonry.setColorAt(i, new Color(["#a69b85", "#8e8878", "#b9ad94"][i % 3]));
+    }
+    coopMasonry.instanceMatrix.needsUpdate = true;
+    if (coopMasonry.instanceColor) coopMasonry.instanceColor.needsUpdate = true;
+    coopMasonry.castShadow = true;
+    g.add(coopMasonry);
+    const ventDark = mat("#514537");
+    box(g, 0.56, 0.27, 0.035, ventDark, 0, 1.58, 1.105);
+    for (let slat = 0; slat < 4; slat++) box(g, 0.48, 0.035, 0.045, woodLight, 0, 1.48 + slat * 0.065, 1.135);
+    box(g, 0.72, 0.075, 0.18, wood, 0, 1.76, 1.14);
+    for (let plank = 0; plank < 4; plank++) box(g, 0.17, 0.78, 0.025, plank % 2 ? wood : woodLight, -0.255 + plank * 0.17, 0.48, 1.155);
+    for (const side of [-1, 1]) for (const y of [0.24, 0.7]) {
+      box(g, 0.19, 0.045, 0.035, coopIron, side * 0.34, y, 1.19);
+      sphere(g, 0.027, coopBrass, side * 0.34, y, 1.215, 0.8, 0.8, 0.8);
+    }
+    for (const side of [-1, 1]) {
+      box(g, 2.38, 0.07, 0.12, coopIron, 0, 1.69, side * 1.08);
+      for (let end = 0; end < 2; end++) box(g, 0.16, 0.12, 0.16, woodLight, (end ? 1 : -1) * 1.13, 1.72, side * 1.06);
     }
   }
   function addFenceLine(x1, z1, x2, z2) {
@@ -31299,6 +31353,55 @@ void main() {
     g.add(bell);
     box(g, 0.025, 0.12, 0.025, houseIron, 0.43, 1.9, 2.13);
     for (const y of [0.72, 1.2]) box(g, 0.42, 0.035, 0.025, plasterLight, 0, y, 1.84);
+    const houseStoneBatch = new InstancedMesh(new BoxGeometry(0.43, 0.22, 0.12), stone, 36);
+    const houseStoneDummy = new Object3D();
+    let houseStoneIndex = 0;
+    for (const side of [-1, 1]) for (let row = 0; row < 2; row++) for (let col = 0; col < 9; col++) {
+      houseStoneDummy.position.set(-1.82 + col * 0.455, 0.2 + row * 0.22, side * 1.68);
+      houseStoneDummy.rotation.y = col % 2 ? -0.018 : 0.018;
+      houseStoneDummy.updateMatrix();
+      houseStoneBatch.setMatrixAt(houseStoneIndex++, houseStoneDummy.matrix);
+      houseStoneBatch.setColorAt(houseStoneIndex - 1, new Color(["#a89d88", "#928977", "#b8ad98", "#9b927f"][(col + row * 3) % 4]));
+    }
+    houseStoneBatch.instanceMatrix.needsUpdate = true;
+    if (houseStoneBatch.instanceColor) houseStoneBatch.instanceColor.needsUpdate = true;
+    houseStoneBatch.castShadow = true;
+    houseStoneBatch.receiveShadow = true;
+    g.add(houseStoneBatch);
+    const gableTimber = mat("#684a36");
+    for (const side of [-1, 1]) {
+      box(g, 0.105, 2.1, 0.085, gableTimber, side * 1.82, 1.52, 1.73);
+      const gableRake = box(g, 0.09, 1.28, 0.08, gableTimber, side * 0.92, 3.28, 1.76);
+      gableRake.rotation.z = side * 0.62;
+      const knee = box(g, 0.075, 0.68, 0.075, trim, side * 1.5, 2.75, 1.77);
+      knee.rotation.z = side * 0.72;
+    }
+    box(g, 3.55, 0.085, 0.07, gableTimber, 0, 2.58, 1.76);
+    const windowGlass = new MeshStandardMaterial({ color: "#a8c1b8", roughness: 0.22, metalness: 0.06 });
+    for (const side of [-1, 1]) {
+      box(g, 0.72, 0.7, 0.035, windowGlass, side * 1.22, 1.62, 1.805);
+      for (const xSide of [-1, 1]) box(g, 0.07, 0.82, 0.075, trim, side * 1.22 + xSide * 0.39, 1.62, 1.84);
+      for (const ySide of [-1, 1]) box(g, 0.86, 0.07, 0.075, woodLight, side * 1.22, 1.62 + ySide * 0.39, 1.84);
+      box(g, 0.045, 0.7, 0.07, trim, side * 1.22, 1.62, 1.855);
+      box(g, 0.72, 0.045, 0.07, trim, side * 1.22, 1.62, 1.855);
+      for (const end of [-1, 1]) {
+        const bracket = box(g, 0.075, 0.2, 0.09, woodLight, side * 1.22 + end * 0.28, 1, 1.91);
+        bracket.rotation.z = end * 0.2;
+      }
+    }
+    box(g, 0.72, 0.25, 0.045, windowGlass, 0, 1.67, 1.865);
+    for (const side of [-1, 1]) box(g, 0.045, 0.24, 0.05, trim, side * 0.36, 1.67, 1.89);
+    box(g, 1.02, 0.065, 0.16, woodLight, 0, 0.19, 2.12);
+    const doorPlate = new Mesh(new CircleGeometry(0.055, 10), mat("#c9a35e"));
+    doorPlate.position.set(0.27, 0.96, 1.89);
+    g.add(doorPlate);
+    for (const side of [-1, 1]) for (const level of [0.48, 1.18, 1.88]) box(g, 0.13, 0.065, 0.12, gutterMat, side * 2.08, level, 1.7);
+    const dormer = mat("#76513b");
+    box(g, 0.82, 0.46, 0.13, dormer, 0, 3.34, 1.62);
+    box(g, 0.68, 0.24, 0.055, windowGlass, 0, 3.34, 1.7);
+    const dormerRoof = box(g, 1.02, 0.12, 0.62, roofMat, 0, 3.62, 1.69);
+    dormerRoof.rotation.x = -0.12;
+    for (let slat = 0; slat < 3; slat++) box(g, 0.58, 0.035, 0.035, woodLight, 0, 3.25 + slat * 0.09, 1.735);
   }
   addBarn(-9, -6.3);
   addChickenRun();
