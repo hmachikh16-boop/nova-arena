@@ -28224,8 +28224,60 @@ void main() {
     box(trough, 0.82, 0.08, 0.22, mat("#b7a27b"), 0, 0.3, 0);
     for (const x of [-0.39, 0.39]) box(trough, 0.08, 0.28, 0.08, woodLight, x, 0.12, 0);
   }
+  function addFarmSupplies() {
+    const hayMat = mat("#c9a65d"), hayLight = mat("#dfc17b"), ropeMat = mat("#8d7148");
+    const balePositions = [[-11.45, -8.25], [-10.55, -8.25], [-11, -7.48]];
+    const baleGeometry = new CylinderGeometry(0.39, 0.39, 0.78, 9, 1);
+    const bales = new InstancedMesh(baleGeometry, hayMat, balePositions.length);
+    const dummy = new Object3D();
+    balePositions.forEach(([x, z], i) => {
+      dummy.position.set(x, 0.42, z);
+      dummy.rotation.set(0, 0, Math.PI / 2);
+      dummy.scale.set(1, 1, 1);
+      dummy.updateMatrix();
+      bales.setMatrixAt(i, dummy.matrix);
+    });
+    bales.instanceMatrix.needsUpdate = true;
+    bales.castShadow = true;
+    scene.add(bales);
+    const ropeGeometry = new TorusGeometry(0.395, 0.018, 5, 12);
+    const ropes = new InstancedMesh(ropeGeometry, ropeMat, balePositions.length * 2);
+    let ri = 0;
+    balePositions.forEach(([x, z]) => [-0.22, 0.22].forEach((offset) => {
+      dummy.position.set(x + offset, 0.42, z);
+      dummy.rotation.set(0, Math.PI / 2, Math.PI / 2);
+      dummy.scale.set(1, 1, 1);
+      dummy.updateMatrix();
+      ropes.setMatrixAt(ri++, dummy.matrix);
+    }));
+    ropes.instanceMatrix.needsUpdate = true;
+    scene.add(ropes);
+    const barrel = new Group();
+    barrel.position.set(-6.65, 0, -8.05);
+    scene.add(barrel);
+    const barrelBody = new Mesh(new CylinderGeometry(0.34, 0.3, 0.82, 10), wood);
+    barrelBody.position.y = 0.41;
+    barrelBody.castShadow = true;
+    barrel.add(barrelBody);
+    for (const y of [0.2, 0.62]) {
+      const hoop = new Mesh(new TorusGeometry(0.32, 0.025, 5, 12), stone);
+      hoop.rotation.x = Math.PI / 2;
+      hoop.position.y = y;
+      barrel.add(hoop);
+    }
+    const lid = new Mesh(new CylinderGeometry(0.31, 0.31, 0.055, 10), woodLight);
+    lid.position.y = 0.84;
+    barrel.add(lid);
+    const basin = new Group();
+    basin.position.set(9.25, 0, -7.55);
+    scene.add(basin);
+    box(basin, 0.72, 0.17, 0.48, wood, 0, 0.24, 0);
+    box(basin, 0.62, 0.07, 0.37, water, 0, 0.34, 0);
+    for (const x of [-0.29, 0.29]) for (const z of [-0.17, 0.17]) box(basin, 0.07, 0.28, 0.07, woodLight, x, 0.14, z);
+  }
   addBarn(-9, -6.3);
   addChickenRun();
+  addFarmSupplies();
   addCoop(8, -6.2);
   addGardenPatch(-11.15, -5.15, 1.2);
   addGardenPatch(-6.55, -6.65, 2.4);
