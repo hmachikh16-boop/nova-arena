@@ -30438,6 +30438,24 @@ void main() {
       }
     }
     for (let i = 0; i < 5; i++) box(g, 0.72, 0.07, 0.12, stone, -1.44 + i * 0.72, 0.18, 1.54);
+    box(g, 1.38, 0.095, 0.09, ironDark, 0, 1.78, 1.69);
+    for (const side of [-1, 1]) {
+      const roller = new Mesh(new CylinderGeometry(0.075, 0.075, 0.075, 10), mat("#8d8068"));
+      roller.rotation.z = Math.PI / 2;
+      roller.position.set(side * 0.31, 1.79, 1.72);
+      g.add(roller);
+      box(g, 0.08, 0.18, 0.09, woodLight, side * 0.72, 1.78, 1.67);
+    }
+    for (const side of [-1, 1]) {
+      for (let board = 0; board < 7; board++) {
+        box(g, 0.025, 1.72, 0.035, woodLight, side * 1.865, 0.98, -1.12 + board * 0.37);
+      }
+      box(g, 0.055, 0.18, 2.72, darkWood, side * 1.875, 0.25, 0);
+    }
+    for (const side of [-1, 1]) {
+      box(g, 3.72, 0.13, 0.12, doorEdge, 0, 2.58, side * 1.49);
+      for (let rafter = 0; rafter < 5; rafter++) box(g, 0.14, 0.12, 0.18, woodLight, -1.55 + rafter * 0.78, 2.5, side * 1.47);
+    }
     box(g, 1.1, 0.12, 0.72, woodLight, 1.93, 1.9, -0.15);
     const doorFrame = mat("#51382a"), doorBoard = mat("#85583a"), doorEdge = mat("#b07a4e");
     for (const side of [-1, 1]) {
@@ -30555,6 +30573,19 @@ void main() {
       const support = box(g, 0.065, 0.36, 0.065, woodLight, side * 0.43, 1.39, 1.43);
       support.rotation.x = -0.35;
     }
+    for (const side of [-1, 1]) {
+      box(g, 2.42, 0.1, 0.1, wood, 0, 1.76, side * 1.04);
+      for (let rafter = 0; rafter < 4; rafter++) {
+        box(g, 0.1, 0.12, 0.16, woodLight, -0.92 + rafter * 0.61, 1.72, side * 1.02);
+      }
+    }
+    for (const side of [-1, 1]) {
+      for (let batten = 0; batten < 5; batten++) {
+        box(g, 0.045, 1.28, 0.045, wood, side * 1.225, 0.96, -0.72 + batten * 0.34);
+      }
+    }
+    box(g, 0.54, 0.22, 0.045, wood, 0, 2.02, 1.12);
+    box(g, 0.43, 0.13, 0.025, coopGlass, 0, 2.02, 1.15);
     for (const side of [-1, 1]) {
       sphere(g, 0.095, coopRidge, side * 1.08, 2.38, 0, 1.3, 0.8, 1.3);
       box(g, 0.12, 0.1, 0.18, woodLight, side * 1.12, 1.74, 1.02);
@@ -31114,6 +31145,25 @@ void main() {
     }
     for (let beam = 0; beam < 4; beam++) box(g, 0.07, 0.08, 1.08, woodLight, -0.82 + beam * 0.55, 2.38, 2.12);
     for (let step = 0; step < 2; step++) box(g, 1.34, 0.045, 0.08, woodLight, 0, 0.13 + step * 0.1, 2.12 + step * 0.2);
+    const porchStone = mat("#918875"), porchIron = mat("#554b3f");
+    for (const side of [-1, 1]) {
+      box(g, 0.25, 0.2, 0.25, porchStone, side * 1.08, 0.12, 2.52);
+      box(g, 0.2, 0.12, 0.2, woodLight, side * 1.08, 2.34, 2.52);
+      box(g, 0.18, 0.07, 0.18, trim, side * 1.08, 2.43, 2.52);
+      for (let groove = 0; groove < 3; groove++) box(g, 0.012, 1.55, 0.014, wood, side * 1.08 - 0.055 + groove * 0.055, 1.25, 2.591);
+    }
+    for (const side of [-1, 1]) {
+      box(g, 0.72, 0.1, 0.12, trim, side * 1.22, 1.02, 1.91);
+      for (const bracket of [-1, 1]) {
+        const support = box(g, 0.075, 0.2, 0.11, woodLight, side * 1.22 + bracket * 0.25, 0.91, 1.91);
+        support.rotation.z = bracket * 0.22;
+      }
+    }
+    box(g, 3.78, 0.12, 0.09, trim, 0, 2.55, 1.68);
+    for (const side of [-1, 1]) {
+      box(g, 0.16, 0.16, 0.12, woodLight, side * 1.83, 2.55, 1.7);
+      box(g, 0.1, 0.08, 0.12, porchIron, side * 1.08, 2.51, 2.52);
+    }
     const walk = new InstancedMesh(new BoxGeometry(0.62, 0.07, 0.42), stone, 8), dummy = new Object3D();
     for (let i = 0; i < 8; i++) {
       dummy.position.set(-0.15 - i * 0.13, 0.045, 2.85 + i * 0.62);
