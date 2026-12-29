@@ -236,12 +236,44 @@ function addFarmSupplies(){
  box(basin,.62,.07,.37,water,0,.34,0);
  for(const x of [-.29,.29])for(const z of [-.17,.17])box(basin,.07,.28,.07,woodLight,x,.14,z);
 }
+/* A compact apple orchard expands the eastern meadow without touching the crop beds. */
+function addFruitOrchard(){
+ const trees=[[15.5,-1.25],[18.1,-1.25],[15.5,3.05],[18.1,3.05],[15.5,7.25],[18.1,7.25]];
+ const trunkMat=mat('#765039'),crownMat=mat('#6f984d'),fruitMat=mat('#c84e3f');
+ const trunks=new THREE.InstancedMesh(new THREE.CylinderGeometry(.13,.19,1.45,8),trunkMat,6);
+ const crowns=new THREE.InstancedMesh(new THREE.SphereGeometry(.78,10,8),crownMat,24);
+ const fruits=new THREE.InstancedMesh(new THREE.SphereGeometry(.105,8,6),fruitMat,30);
+ const roots=new THREE.InstancedMesh(new THREE.CylinderGeometry(.78,.88,.035,12),soil,6);
+ const blossoms=new THREE.InstancedMesh(new THREE.SphereGeometry(.052,6,5),mat('#e8d5a5'),42);
+ const dummy=new THREE.Object3D(),crownOffsets=[[-.34,1.55,0],[.34,1.72,.05],[0,2.12,-.08],[0,1.82,.4]];
+ const fruitOffsets=[[-.58,1.72,.18],[.5,1.92,.12],[-.18,2.35,-.3],[.28,1.55,-.48],[.05,2.05,.62]];
+ let ci=0,fi=0,bi=0;
+ trees.forEach(([x,z],index)=>{
+  dummy.position.set(x,.74,z);dummy.rotation.set(0,index*.37,0);dummy.scale.set(1,1,1);dummy.updateMatrix();trunks.setMatrixAt(index,dummy.matrix);
+  dummy.position.set(x,.025,z);dummy.rotation.set(0,0,0);dummy.updateMatrix();roots.setMatrixAt(index,dummy.matrix);
+  crownOffsets.forEach((p,j)=>{dummy.position.set(x+p[0],p[1],z+p[2]);dummy.rotation.set(j*.13,index*.7+j*.8,0);dummy.scale.set(1.08,j===2?1.12:.92,1);dummy.updateMatrix();crowns.setMatrixAt(ci,dummy.matrix);crowns.setColorAt(ci,new THREE.Color(j%2?'#6b9149':'#83a957'));ci++});
+  fruitOffsets.forEach((p,j)=>{dummy.position.set(x+p[0],p[1],z+p[2]);dummy.rotation.set(0,j*.8,0);dummy.scale.set(1,1,1);dummy.updateMatrix();fruits.setMatrixAt(fi,dummy.matrix);fruits.setColorAt(fi,new THREE.Color((index+j)%4===0?'#e2b64f':(index+j)%3===0?'#b94338':'#d85b43'));fi++});
+  for(let j=0;j<7;j++){const a=j*2.399+index*.6,r=.58+(j%3)*.18;dummy.position.set(x+Math.cos(a)*r,.12,z+Math.sin(a)*r*.72);dummy.rotation.set(0,a,0);dummy.scale.set(.8,1,.8);dummy.updateMatrix();blossoms.setMatrixAt(bi++,dummy.matrix)}
+ });
+ [trunks,crowns,fruits,roots,blossoms].forEach(mesh=>{mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;mesh.castShadow=true;scene.add(mesh)});
+ /* Low timber fence with a clear gate facing the main southern road. */
+ addFenceLine(14.45,-3.15,20.1,-3.15);addFenceLine(14.45,-3.15,14.45,8.45);addFenceLine(20.1,-3.15,20.1,8.45);
+ addFenceLine(14.45,8.45,16.65,8.45);addFenceLine(18.05,8.45,20.1,8.45);
+ const gate=new THREE.Group();gate.position.set(17.35,.02,8.45);scene.add(gate);
+ box(gate,1.25,.12,.12,woodLight,0,.65,0);
+ for(const x of [-.52,.52])box(gate,.1,.85,.1,wood,x,.43,0);
+ box(gate,.08,.48,.08,stone,.48,.44,.075);
+ const entryStones=new THREE.InstancedMesh(new THREE.DodecahedronGeometry(.22,0),stone,5);
+ for(let i=0;i<5;i++){dummy.position.set(17.35+Math.sin(i*.8)*.12,.055,9+i*.29);dummy.rotation.set(0,i*.4,0);dummy.scale.set(1.35,.28,1);dummy.updateMatrix();entryStones.setMatrixAt(i,dummy.matrix)}
+ entryStones.instanceMatrix.needsUpdate=true;scene.add(entryStones);
+}
 addBarn(-9,-6.3);addChickenRun();addFarmSupplies();addCoop(8,-6.2);
 addGardenPatch(-11.15,-5.15,1.2);
 addGardenPatch(-6.55,-6.65,2.4);
 addGardenPatch(6.35,-5.55,3.1);
 addGardenPatch(9.65,-7.15,4.6);
 for(const [x,z,s] of [[-12,6,1.2],[-11,2,.9],[11,5,1.1],[12,-1,.8],[-8,8,.7],[8,8,.8],[-13,-4,.8],[13,-6,.7],[-15,11,1.15],[15,11,1.05],[-15,-9,.9],[15,-9,1.1]])addTree(x,z,s);
+addFruitOrchard();
 const pathMesh=new THREE.Mesh(new THREE.BoxGeometry(23,.055,1.65),pathMaterial);pathMesh.position.set(0,.015,10.35);pathMesh.receiveShadow=true;scene.add(pathMesh);
 const pathPavers=new THREE.InstancedMesh(new THREE.BoxGeometry(.62,.075,.42),stone,25);
 const paverDummy=new THREE.Object3D();
