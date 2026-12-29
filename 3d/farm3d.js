@@ -89,30 +89,42 @@ function box(parent,w,h,d,material,x,y,z){const m=new THREE.Mesh(new THREE.BoxGe
 function sphere(parent,r,material,x,y,z,sx=1,sy=1,sz=1){const m=new THREE.Mesh(new THREE.SphereGeometry(r,10,8),material);m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
 function addTree(x,z,size=1){
  const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
- const bark=mat('#765036');box(g,.3*size,1.35*size,.3*size,bark,0,.67*size,0);
- for(let i=0;i<3;i++){
-  const branch=box(g,.13*size,.72*size,.13*size,bark,(i-1)*.23*size,1.12*size,.02*size);
-  branch.rotation.z=(i-1)*-.38;
+ const bark=mat('#765036'),barkLight=mat('#98704b');
+ const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.13*size,.27*size,1.55*size,7),bark);
+ trunk.position.y=.78*size;trunk.castShadow=true;trunk.receiveShadow=true;g.add(trunk);
+ /* Exposed roots make the tree sit naturally on the ground. */
+ for(let i=0;i<5;i++){
+  const a=i*Math.PI*2/5;
+  const root=box(g,.12*size,.1*size,.78*size,bark,Math.cos(a)*.18*size,.07*size,Math.sin(a)*.18*size);
+  root.rotation.y=a;root.rotation.x=-.12;
+ }
+ /* Branches are angled and tapered instead of looking like stacked blocks. */
+ for(let i=0;i<4;i++){
+  const a=i*Math.PI*.5+.35,branch=new THREE.Mesh(new THREE.CylinderGeometry(.045*size,.085*size,.9*size,6),barkLight);
+  branch.position.set(Math.cos(a)*.27*size,1.28*size,Math.sin(a)*.27*size);
+  branch.rotation.z=Math.cos(a)*-.62;branch.rotation.x=Math.sin(a)*.62;
+  branch.castShadow=true;g.add(branch);
  }
  const crownShapes=[
-  {x:-.32,y:1.55,z:0,s:.82},
-  {x:.28,y:1.72,z:.08,s:.9},
-  {x:0,y:2.12,z:-.04,s:.78},
-  {x:-.08,y:1.82,z:.42,s:.63},
-  {x:.05,y:1.68,z:-.4,s:.67}
+  {x:-.42,y:1.72,z:0,s:.77},{x:.38,y:1.82,z:.08,s:.82},
+  {x:0,y:2.24,z:-.12,s:.76},{x:-.12,y:1.94,z:.46,s:.68},
+  {x:.12,y:1.72,z:-.46,s:.7},{x:-.48,y:2.12,z:-.24,s:.57},
+  {x:.48,y:2.08,z:.32,s:.6}
  ];
  crownShapes.forEach((c,i)=>{
-  const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(c.s*size,1),i%2?leaf:leafLight);
+  const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(c.s*size,1),i%3===0?leafLight:leaf);
   crown.position.set(c.x*size,c.y*size,c.z*size);
-  crown.scale.set(1.05,.86+(i%3)*.08,.98);
-  crown.rotation.y=i*1.17;crown.castShadow=true;g.add(crown);
+  crown.scale.set(1.08,.86+(i%3)*.1,.98);
+  crown.rotation.set((i%2)*.16,i*1.17,(i%3-1)*.1);
+  crown.castShadow=true;crown.receiveShadow=true;g.add(crown);
  });
- for(let i=0;i<4;i++){
-  const undergrowth=sphere(g,.31*size,i%2?leaf:leafLight,Math.cos(i*1.57)*.5*size,.17*size,Math.sin(i*1.57)*.43*size,1.25,.48,1.05);
-  undergrowth.castShadow=true;
+ /* Small leaf highlights break up the silhouette without expensive particles. */
+ for(let i=0;i<5;i++){
+  const a=i*2.4,detail=sphere(g,.095*size,i%2?leafLight:leaf,Math.cos(a)*.72*size,1.8*size+(i%3)*.2*size,Math.sin(a)*.62*size,.9,1.1,.9);
+  detail.castShadow=false;
  }
 }
-/* Flowering garden borders: compact instanced shrubs and blossoms around farm buildings. */
+/* Flowering garden borders:/* Flowering garden borders: compact instanced shrubs and blossoms around farm buildings. */
 function addGardenPatch(x,z,seed=1){
  const group=new THREE.Group();group.position.set(x,0,z);scene.add(group);
  const bushMaterials=[mat('#527b43'),mat('#638b4b'),mat('#789b55')];
@@ -151,26 +163,82 @@ function addGardenPatch(x,z,seed=1){
 }
 function addBarn(x,z){
  const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
- box(g,3.7,2.5,2.8,wood,0,1.25,0);
- const roofMat=mat('#914e39'),roof=new THREE.Mesh(new THREE.ConeGeometry(2.65,1.65,4),roofMat);roof.rotation.y=Math.PI/4;roof.position.set(0,3.25,0);roof.scale.set(1,1,.8);roof.castShadow=true;g.add(roof);
- box(g,1.05,1.65,.08,soilDark,0,.83,1.45);
- for(const side of [-1,1]){box(g,.12,2.35,.12,woodLight,side*1.78,1.2,1.43);box(g,.12,2.35,.12,woodLight,side*1.78,1.2,-1.43)}
- box(g,.09,1.85,.07,woodLight,-.5,.9,1.51);box(g,.09,1.85,.07,woodLight,.5,.9,1.51);box(g,1.05,.09,.07,woodLight,0,1.72,1.51);
- for(const side of [-1,1]){const win=box(g,.48,.48,.07,mat('#b7c7a0'),side*1.18,1.55,1.49);box(g,.06,.5,.04,wood,side*1.18,1.55,1.54);box(g,.5,.06,.04,wood,side*1.18,1.55,1.54)}
- box(g,.48,.12,.1,woodLight,0,2.18,1.48);
- const lampMat=new THREE.MeshStandardMaterial({color:'#f7d98d',emissive:'#d18c39',emissiveIntensity:.45});
- for(const side of [-1,1]){box(g,.16,.2,.12,wood,side*1.48,1.1,1.58);sphere(g,.09,lampMat,side*1.48,1.13,1.67,.8,1.2,.8)}
+ const wall=mat('#9a6843'),darkWood=mat('#70482f'),roofMat=mat('#914e39'),roofEdge=mat('#673d31');
+ /* Stone footing lifts the timber walls visually off the grass. */
+ box(g,3.95,.28,3.02,stone,0,.14,0);
+ box(g,3.7,2.5,2.8,wall,0,1.42,0);
+ const roof=new THREE.Mesh(new THREE.ConeGeometry(2.65,1.65,4),roofMat);
+ roof.rotation.y=Math.PI/4;roof.position.set(0,3.25,0);roof.scale.set(1,1,.8);roof.castShadow=true;g.add(roof);
+ /* Front timber cladding and corner framing. */
+ for(let y=.35;y<2.45;y+=.34)box(g,3.66,.055,.045,y%0.68<.34?woodLight:darkWood,0,y,1.425);
+ for(const side of [-1,1]){
+  box(g,.15,2.55,.15,woodLight,side*1.78,1.28,1.43);
+  box(g,.15,2.55,.15,woodLight,side*1.78,1.28,-1.43);
+  box(g,.11,2.35,.09,darkWood,side*1.82,1.2,0);
+ }
+ /* Large sliding barn doors with cross braces and iron handles. */
+ box(g,1.05,1.65,.09,soilDark,0,.83,1.48);
+ for(const side of [-1,1]){
+  box(g,.09,1.58,.08,woodLight,side*.48,.84,1.55);
+  const brace=box(g,.075,1.35,.07,woodLight,side*.23,.84,1.59);brace.rotation.z=side*.55;
+ }
+ box(g,1.08,.1,.08,woodLight,0,1.7,1.55);
+ box(g,.055,.32,.05,stone,.09,.85,1.64);
+ /* Shutters, deep window frames and cross muntins. */
+ for(const side of [-1,1]){
+  box(g,.62,.62,.09,darkWood,side*1.18,1.62,1.48);
+  box(g,.46,.46,.055,mat('#b7c7a0'),side*1.18,1.62,1.54);
+  box(g,.055,.48,.04,woodLight,side*1.18,1.62,1.58);
+  box(g,.5,.055,.04,woodLight,side*1.18,1.62,1.58);
+  for(const shutter of [-1,1])box(g,.13,.57,.07,wood,side*1.18+shutter*.39,1.62,1.55);
+  box(g,.1,.7,.08,woodLight,side*1.52,1.62,1.58);
+ }
+ /* Loft vent and decorative gable beam. */
+ const loft=new THREE.Mesh(new THREE.CircleGeometry(.25,8),mat('#d5c69b'));loft.position.set(0,2.85,1.12);loft.castShadow=true;g.add(loft);
+ box(g,.08,1.25,.08,woodLight,0,2.7,1.34);
+ box(g,3.2,.12,.1,darkWood,0,2.48,1.48);
+ /* Chimney, cap and a warm lantern at the entrance. */
+ box(g,.48,1.35,.48,mat('#8b6652'),1.2,3.45,-.55);
+ box(g,.62,.12,.62,stone,1.2,4.16,-.55);
+ box(g,.68,.1,.68,darkWood,1.2,4.25,-.55);
+ const lampMat=new THREE.MeshStandardMaterial({color:'#ffe0a0',emissive:'#d18c39',emissiveIntensity:.75});
+ for(const side of [-1,1]){
+  box(g,.2,.22,.16,darkWood,side*1.5,1.18,1.62);
+  sphere(g,.105,lampMat,side*1.5,1.18,1.72,.85,1.15,.85);
+  const hood=box(g,.28,.07,.23,wood,side*1.5,1.34,1.68);hood.rotation.z=.08;
+ }
+ /* Small hay loft awning on the barn side. */
+ box(g,1.1,.12,.72,woodLight,1.93,1.9,-.15);
 }
 function addCoop(x,z){
  const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
- box(g,2.4,1.65,2,woodLight,0,.82,0);
- const roof=new THREE.Mesh(new THREE.ConeGeometry(1.8,.9,4),mat('#a35b42'));roof.rotation.y=Math.PI/4;roof.position.y=2.05;roof.castShadow=true;g.add(roof);
- box(g,.7,.9,.08,soilDark,0,.45,1.04);
- for(const side of [-1,1]){box(g,.08,1.35,.08,wood,-1.12,.68,1.05);box(g,.08,1.35,.08,wood,1.12,.68,1.05);box(g,2.3,.08,.08,wood,0,1.28,1.05)}
- for(let i=0;i<3;i++){box(g,.38,.3,.18,soilDark,-.65+i*.65,.58,1.08);box(g,.42,.055,.2,woodLight,-.65+i*.65,.76,1.08)}
- const vent=box(g,.62,.32,.07,wood,0,1.55,1.03);box(g,.08,.34,.04,woodLight,0,1.55,1.08);
+ box(g,2.58,.2,2.18,stone,0,.1,0);
+ box(g,2.4,1.65,2,woodLight,0,.92,0);
+ /* Horizontal siding and dark corner posts. */
+ for(let y=.35;y<1.65;y+=.27)box(g,2.38,.045,2.02,y%0.54<.27?wood:woodLight,0,y,0);
+ for(const xSide of [-1,1])for(const zSide of [-1,1])box(g,.12,1.7,.12,wood,xSide*1.13,.88,zSide*.94);
+ const roof=new THREE.Mesh(new THREE.ConeGeometry(1.8,.9,4),mat('#a35b42'));
+ roof.rotation.y=Math.PI/4;roof.position.y=2.18;roof.castShadow=true;g.add(roof);
+ /* Roof ridge caps and front fascia. */
+ box(g,2.05,.13,.16,woodLight,0,2.42,0);
+ box(g,2.35,.1,.1,wood,0,1.72,1.02);
+ box(g,.72,.92,.09,soilDark,0,.48,1.04);
+ box(g,.09,.92,.07,woodLight,-.39,.48,1.1);box(g,.09,.92,.07,woodLight,.39,.48,1.1);
+ /* Three nest boxes with lips and straw-colored bedding. */
+ for(let i=0;i<3;i++){
+  const nx=-.66+i*.66;
+  box(g,.54,.43,.42,wood,nx,.55,1.18);
+  box(g,.48,.055,.34,woodLight,nx,.79,1.2);
+  box(g,.38,.08,.22,mat('#c9aa69'),nx,.79,1.2);
+  box(g,.06,.2,.05,woodLight,nx-.2,.55,1.4);
+  box(g,.06,.2,.05,woodLight,nx+.2,.55,1.4);
+ }
+ /* Side ventilation slats and a small entrance ramp. */
+ for(let i=0;i<4;i++)box(g,.48,.045,.06,woodLight,-1.24,.95+i*.15,-.15);
+ const ramp=box(g,.78,.09,.72,woodLight,0,.12,1.52);ramp.rotation.x=-.18;
+ const vent=box(g,.62,.32,.07,wood,0,1.57,1.03);box(g,.08,.34,.04,woodLight,0,1.57,1.08);
 }
-/* Lightweight timber chicken run: an open-front enclosure behind the coop. */
+/* Lightweight timber chicken run:/* Lightweight timber chicken run: an open-front enclosure behind the coop. */
 function addFenceLine(x1,z1,x2,z2){
  const dx=x2-x1,dz=z2-z1,length=Math.hypot(dx,dz),segments=Math.max(1,Math.ceil(length/1.15)),step=length/segments;
  const group=new THREE.Group();scene.add(group);
