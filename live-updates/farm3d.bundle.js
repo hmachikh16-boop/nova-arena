@@ -28336,6 +28336,20 @@ void main() {
   }
   spurStones.instanceMatrix.needsUpdate = true;
   scene.add(spurStones);
+  var roadEdgeStones = new InstancedMesh(spurStoneGeometry, stone, 36);
+  var edgeDummy = new Object3D();
+  var edgeIndex = 0;
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 18; i++) {
+      edgeDummy.position.set(-11.15 + i * 1.3, 0.052, -3.9 + side * (0.92 + i % 3 * 0.07));
+      edgeDummy.rotation.set(0, i * 1.7 % 3, 0);
+      edgeDummy.scale.set(0.65 + i % 4 * 0.12, 0.55, 0.55 + i % 3 * 0.1);
+      edgeDummy.updateMatrix();
+      roadEdgeStones.setMatrixAt(edgeIndex++, edgeDummy.matrix);
+    }
+  }
+  roadEdgeStones.instanceMatrix.needsUpdate = true;
+  scene.add(roadEdgeStones);
   var pond = new Mesh(new CylinderGeometry(2.3, 2.6, 0.18, 32), water);
   pond.scale.z = 0.75;
   pond.position.set(10, 0.04, 1.7);
