@@ -97,6 +97,38 @@ document.querySelector('#buySeeds').onclick=()=>{if(game.money<15){say('تحتا
 document.querySelector('#save').onclick=()=>{try{localStorage.setItem('terra-verde-save',JSON.stringify(game));say('تم حفظ تقدم مزرعتك على هذا الحاسوب بنجاح.')}catch{say('تعذر الحفظ على هذا الجهاز.')}};
 // Initial rendering starts after weather and livestock systems are initialized.
 
+function drawChicken(x,y,motion,index){
+ const walk=motion.walk||0,peck=motion.peck||0,blink=motion.blink||0;
+ const moving=motion.moving?1:0,step=Math.sin(walk),bob=moving?Math.abs(step)*1.7:Math.sin(visualTime*2.1+index)*.45;
+ const headDip=peck>0?Math.sin((1-peck)*Math.PI)*7:0;
+ ctx.save();ctx.translate(x,y+bob);ctx.scale(motion.dir||1,1);
+ // Shadow and two animated feet.
+ ctx.fillStyle='#392b1d55';ctx.beginPath();ctx.ellipse(0,8,15,3.2,0,0,Math.PI*2);ctx.fill();
+ for(let leg=0;leg<2;leg++){
+  const phase=walk+leg*Math.PI, lift=moving?Math.max(0,Math.sin(phase))*3.2:0, swing=moving?Math.cos(phase)*3.5:0;
+  ctx.strokeStyle='#c87936';ctx.lineWidth=2.2;ctx.lineCap='round';
+  ctx.beginPath();ctx.moveTo((leg?5:-5),-1);ctx.lineTo((leg?5:-5)+swing,4-lift);ctx.stroke();
+  ctx.beginPath();ctx.moveTo((leg?5:-5)+swing,4-lift);ctx.lineTo((leg?5:-5)+swing+4,5-lift);ctx.moveTo((leg?5:-5)+swing,4-lift);ctx.lineTo((leg?5:-5)+swing-2,6-lift);ctx.stroke();
+ }
+ // Tail feathers, body and layered wing.
+ ctx.fillStyle='#f0e5c9';ctx.beginPath();ctx.moveTo(-12,-7);ctx.quadraticCurveTo(-23,-18,-24,-12);ctx.quadraticCurveTo(-22,-5,-14,-2);ctx.closePath();ctx.fill();
+ ctx.fillStyle='#d9c7a5';ctx.beginPath();ctx.ellipse(-15,-7,5,3,-.45,0,Math.PI*2);ctx.fill();
+ const body=ctx.createLinearGradient(-13,-20,13,5);body.addColorStop(0,'#fff8e8');body.addColorStop(1,'#d9c8a7');
+ ctx.fillStyle=body;ctx.beginPath();ctx.ellipse(-1,-8,17,11,0,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle='#e9dcc2';ctx.beginPath();ctx.ellipse(1,-8,10,7,-.25,0,Math.PI*2);ctx.fill();
+ const flap=moving?Math.sin(walk*2.1)*.16:Math.sin(visualTime*1.5+index)*.025;
+ ctx.save();ctx.translate(-3,-9);ctx.rotate(flap);ctx.fillStyle='#e6d6b9';ctx.beginPath();ctx.ellipse(0,0,10,6,.15,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#c8b795';ctx.lineWidth=.8;ctx.beginPath();ctx.moveTo(-5,1);ctx.quadraticCurveTo(0,3,6,-1);ctx.stroke();ctx.restore();
+ // Neck, head, comb, beak and expressive eye.
+ ctx.fillStyle='#f5ecd9';ctx.beginPath();ctx.ellipse(10,-16+headDip*.25,6.5,8,0,0,Math.PI*2);ctx.fill();
+ ctx.save();ctx.translate(13,-21+headDip);ctx.rotate(peck>0?.2:Math.sin(visualTime*1.7+index)*.025);
+ ctx.fillStyle='#fff4df';ctx.beginPath();ctx.arc(0,0,7.1,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle='#d94e43';ctx.beginPath();ctx.moveTo(-4,-6);ctx.quadraticCurveTo(-8,-13,-3,-12);ctx.quadraticCurveTo(0,-14,1,-8);ctx.quadraticCurveTo(6,-12,6,-6);ctx.closePath();ctx.fill();
+ ctx.fillStyle='#e9a13f';ctx.beginPath();ctx.moveTo(6,-1);ctx.lineTo(14,2);ctx.lineTo(6,4);ctx.closePath();ctx.fill();
+ ctx.fillStyle='#3b3028';ctx.beginPath();ctx.arc(2,-1,1.25,0,Math.PI*2);ctx.fill();
+ if(blink>0){ctx.strokeStyle='#4a382d';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(.5,-1);ctx.lineTo(3.5,-1);ctx.stroke()}
+ ctx.fillStyle='#e88b78';ctx.beginPath();ctx.arc(3,4,1.7,0,Math.PI*2);ctx.fill();
+ ctx.restore();ctx.restore();
+}
 function drawAnimalPen(){
  const animals=Array.isArray(game.animals)?game.animals:[];
  rounded(844,337,143,116,10,'#6e573b');rounded(850,343,131,104,7,'#b18a58');
@@ -106,12 +138,13 @@ function drawAnimalPen(){
  ctx.beginPath();ctx.moveTo(844,372);ctx.lineTo(987,372);ctx.moveTo(844,419);ctx.lineTo(987,419);ctx.stroke();
  ctx.fillStyle='#fff0c7';ctx.font='bold 12px Tahoma';ctx.textAlign='center';ctx.fillText('الحظيرة',915,330);
  animals.slice(0,8).forEach((animal,index)=>{
-  const motion=animalMotion[index]||{x:866+(index%3)*47,y:393+Math.floor(index/3)*39};
+  const motion=animalMotion[index]||{x:866+(index%3)*47,y:393+Math.floor(index/3)*39,dir:1};
+  if(animal.type==='chicken'){drawChicken(motion.x,motion.y,motion,index);return}
   ctx.font='27px "Segoe UI Emoji",sans-serif';ctx.textAlign='center';
   ctx.fillStyle='#0004';ctx.beginPath();ctx.ellipse(motion.x,motion.y+7,12,3,0,0,Math.PI*2);ctx.fill();
   ctx.save();ctx.translate(motion.x,motion.y+Math.sin(visualTime*7+index)*1.8);ctx.scale(motion.dir||1,1);ctx.fillText(ANIMAL_TYPES[animal.type].icon,0,0);ctx.restore();
  });
- if(!animals.length){ctx.font='22px "Segoe UI Emoji",sans-serif';ctx.fillText('🐔',914,405)}
+ if(!animals.length)drawChicken(914,405,{dir:1,walk:0,peck:0,blink:0,moving:false},0);
 }
 // Livestock, calendar and weather systems (backward-compatible with older saves).
 const SEASONS=[{name:'الربيع',icon:'🌷'},{name:'الصيف',icon:'☀️'},{name:'الخريف',icon:'🍂'},{name:'الشتاء',icon:'❄️'}];
@@ -130,8 +163,26 @@ game.animals=game.animals.filter(a=>ANIMAL_TYPES[a.type]).map(a=>({...a,fedToday
 function persistGame(){try{localStorage.setItem('terra-verde-save',JSON.stringify(game))}catch(error){console.warn('Save failed',error)}}
 function currentWeather(){return WEATHER[(game.day*7+game.seasonIndex*3)%WEATHER.length]}
 const animalMotion=[];
-function syncAnimalMotion(){while(animalMotion.length<game.animals.length){const x=865+Math.random()*105,y=360+Math.random()*78;animalMotion.push({x,y,tx:x,ty:y,wait:Math.random()*2,dir:1})}animalMotion.length=game.animals.length}
-function updateAnimalMotion(dt){syncAnimalMotion();animalMotion.forEach(a=>{a.wait-=dt;if(a.wait<=0){a.tx=858+Math.random()*118;a.ty=359+Math.random()*82;a.wait=2+Math.random()*3}const dx=a.tx-a.x,dy=a.ty-a.y,d=Math.hypot(dx,dy),speed=d>3?17:0;a.x+=(d?dx/d*speed:0)*dt;a.y+=(d?dy/d*speed:0)*dt;if(Math.abs(dx)>1)a.dir=dx>=0?1:-1})}
+function syncAnimalMotion(){while(animalMotion.length<game.animals.length){const x=865+Math.random()*105,y=360+Math.random()*78;animalMotion.push({x,y,tx:x,ty:y,vx:0,vy:0,wait:Math.random()*1.5,dir:1,walk:Math.random()*6,peck:0,peckWait:1+Math.random()*3,blink:0,blinkWait:2+Math.random()*4})}animalMotion.length=game.animals.length}
+function updateAnimalMotion(dt){
+ syncAnimalMotion();
+ animalMotion.forEach((a,index)=>{
+  a.wait-=dt;a.peckWait-=dt;a.blinkWait-=dt;
+  if(a.wait<=0){a.tx=858+Math.random()*118;a.ty=359+Math.random()*82;a.wait=2.2+Math.random()*3.2}
+  if(a.peckWait<=0&&a.peck<=0){a.peck=1;a.peckWait=2.8+Math.random()*4}
+  if(a.peck>0)a.peck=Math.max(0,a.peck-dt*2.4);
+  if(a.blinkWait<=0){a.blink=.16;a.blinkWait=2.4+Math.random()*4}
+  if(a.blink>0)a.blink=Math.max(0,a.blink-dt);
+  const dx=a.tx-a.x,dy=a.ty-a.y,d=Math.hypot(dx,dy),moving=d>2.2&&!a.peck;
+  const desiredX=moving?dx/d*19:0,desiredY=moving?dy/d*19:0;
+  a.vx+=(desiredX-a.vx)*Math.min(1,dt*4.8);a.vy+=(desiredY-a.vy)*Math.min(1,dt*4.8);
+  a.x+=a.vx*dt;a.y+=a.vy*dt;
+  a.moving=Math.hypot(a.vx,a.vy)>3;
+  if(a.moving)a.walk+=dt*10.5;
+  if(Math.abs(a.vx)>.5)a.dir=a.vx>=0?1:-1;
+  if(d<3){a.vx*=.85;a.vy*=.85}
+ });
+}
 function drawWeatherEffects(){const weather=currentWeather(),winter=game.seasonIndex===3;if(weather.key==='rainy'){ctx.fillStyle='#1c2c4a18';ctx.fillRect(0,0,W,H);if(!winter){ctx.strokeStyle='#d9eff0aa';ctx.lineWidth=1.2;for(const d of weatherDrops){ctx.beginPath();ctx.moveTo(d.x,d.y);ctx.lineTo(d.x+2,d.y-11*d.speed);ctx.stroke()}}else{ctx.fillStyle='#fff9';for(const d of weatherDrops){ctx.beginPath();ctx.arc(d.x,d.y,1.8*d.speed,0,Math.PI*2);ctx.fill()}}}if(weather.key==='cloudy'||weather.key==='rainy'){ctx.fillStyle='#253b3020';for(let i=0;i<3;i++){const x=(visualTime*13+i*430)%1400-180;ctx.beginPath();ctx.ellipse(x,105+i*175,130,42,0,0,Math.PI*2);ctx.fill()}}}
 function drawEffects(){for(const p of particles){ctx.globalAlpha=Math.max(0,Math.min(1,p.life/p.max));ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fill()}ctx.globalAlpha=1;ctx.textAlign='center';ctx.font='bold 16px Tahoma';for(const f of floatingTexts){ctx.globalAlpha=Math.min(1,f.life);ctx.fillStyle='#fff2b0';ctx.shadowColor='#46351d';ctx.shadowBlur=5;ctx.fillText(f.text,f.x,f.y)}ctx.shadowBlur=0;ctx.globalAlpha=1}
 function animateFarm(now){const dt=Math.min((now-(animateFarm.last||now))/1000,.05);animateFarm.last=now;visualTime+=dt;updateAnimalMotion(dt);for(let i=particles.length-1;i>=0;i--){const p=particles[i];p.life-=dt;p.vy+=380*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;if(p.life<=0)particles.splice(i,1)}for(let i=floatingTexts.length-1;i>=0;i--){const f=floatingTexts[i];f.life-=dt;f.y-=28*dt;if(f.life<=0)floatingTexts.splice(i,1)}const rainy=currentWeather().key==='rainy';for(const d of weatherDrops){d.y+=(rainy?560:70)*d.speed*dt;d.x+=(rainy?-55:Math.sin(visualTime+d.speed*10)*7)*dt;if(d.y>H){d.y=-8;d.x=Math.random()*W}if(d.x<0)d.x=W}if(nightFade>0)nightFade=Math.max(0,nightFade-dt*.8);draw();requestAnimationFrame(animateFarm)}
