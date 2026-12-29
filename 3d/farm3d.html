@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Terra Verde 3D — تجربة المزرعة</title>
+<link rel="stylesheet" href="./farm3d.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
+</head>
+<body>
+<div class="shell">
+<header><div class="brand"><span>🌿</span><div><small>إعادة بناء المحرك ثلاثي الأبعاد</small><h1>Terra Verde <b>3D</b></h1></div></div><div class="stats"><span>اليوم <b id="day">1</b></span><span>ذهب <b id="gold">120</b></span><span>بذور <b id="seeds">12</b></span></div></header>
+<main><section class="viewport"><div id="stage"></div><div class="scene-label">وادي الخُضرة <small>نموذج تجريبي ثلاثي الأبعاد</small></div><div class="camera-hint">اسحب لتدوير الكاميرا · عجلة الفأرة للتقريب</div><div id="toast" role="status">اختر أداة ثم انقر على حوض زراعي.</div></section>
+<aside><section class="panel"><small class="eyebrow">أدوات المزرعة</small><h2>إدارة الأرض</h2><div class="tools">
+<button class="tool active" data-mode="hoe"><i>⛏</i><b>حرث</b></button><button class="tool" data-mode="plant"><i>🌱</i><b>زراعة</b></button><button class="tool" data-mode="water"><i>💧</i><b>سقي</b></button><button class="tool" data-mode="harvest"><i>🌾</i><b>حصاد</b></button><button class="tool" data-mode="compost"><i>♻</i><b>سماد</b></button></div></section>
+<section class="panel"><small class="eyebrow">المحاصيل</small><h2>البذور المختارة</h2><div class="crops"><button class="crop active" data-crop="wheat">🌾 <span>قمح</span></button><button class="crop" data-crop="carrot">🥕 <span>جزر</span></button><button class="crop" data-crop="pumpkin">🎃 <span>قرع</span></button></div></section>
+<section class="panel soil"><small class="eyebrow">حالة المزرعة</small><h2>صحة التربة</h2><div class="meter"><span>متوسط الخصوبة</span><b id="fertility">100%</b></div><div class="bar"><i id="fertilityBar"></i></div><div class="meter"><span>الأحواض المزروعة</span><b id="planted">0</b></div><div class="meter"><span>المحاصيل الجاهزة</span><b id="ready">0</b></div><div class="meter"><span>السماد</span><b id="compost">3</b></div></section>
+<button id="nextDay" class="next">🌅 إنهاء اليوم</button><button id="reset" class="reset">إعادة ضبط النموذج التجريبي</button>
+<p class="note">هذه صفحة اختبار مستقلة. لا تستبدل نسخة سطح المكتب الحالية ولا تغيّر ملفات الحفظ القديمة.</p></aside></main>
+</div><script type="module" src="./farm3d.js"></script>
+</body></html>
