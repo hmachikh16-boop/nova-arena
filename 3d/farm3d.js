@@ -411,57 +411,86 @@ function addFarmhouseYard(){
 /* A friendly, stylized farmer character standing by the farmhouse path. */
 function addFarmer(){
  const farmer=new THREE.Group();farmer.position.set(-12.75,0,6.25);farmer.rotation.y=-.18;scene.add(farmer);
- const shirt=mat('#789b9a'),overalls=mat('#426779'),denimLight=mat('#7596a0'),skin=mat('#d9a477'),skinShade=mat('#b97955'),boots=mat('#594333'),hair=mat('#59402e'),hat=mat('#c49a52'),hatBand=mat('#805638'),dark=mat('#342d28'),eye=mat('#29231f'),scarf=mat('#a94f3f');
+ const shirt=mat('#6f9990'),shirtLight=mat('#9bb9a9'),overalls=mat('#345b70'),denimLight=mat('#66899a'),denimDark=mat('#294858'),skin=mat('#dca77e'),skinShade=mat('#b87958'),boots=mat('#49372b'),bootLight=mat('#70513a'),hair=mat('#493326'),hairLight=mat('#765039'),hat=mat('#c89b52'),hatLight=mat('#e0b96e'),hatBand=mat('#795039'),dark=mat('#302923'),eye=mat('#29231f'),scarf=mat('#b65342'),brass=mat('#d4ad5c'),stitch=mat('#9bb2a8'),canvas=mat('#b99564');
  const makePart=(parent,geometry,material,x,y,z)=>{const mesh=new THREE.Mesh(geometry,material);mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh};
  const root=new THREE.Group();farmer.add(root);
- /* Articulated legs and boots: the hips swing naturally while walking. */
+ // Boots, articulated trouser legs and reinforced knees.
  const legs=[];
  for(const side of [-1,1]){
-  const pivot=new THREE.Group();pivot.position.set(side*.19,.66,0);root.add(pivot);
-  makePart(pivot,new THREE.BoxGeometry(.28,.2,.42),boots,0,-.52,.055);
-  const leg=makePart(pivot,new THREE.CylinderGeometry(.105,.13,.48,8),overalls,0,-.23,0);
-  leg.rotation.z=side*-.035;
-  makePart(pivot,new THREE.BoxGeometry(.12,.055,.13),denimLight,0,-.03,.09);
+  const pivot=new THREE.Group();pivot.position.set(side*.19,.68,0);root.add(pivot);
+  const trouser=makePart(pivot,new THREE.CapsuleGeometry(.115,.31,3,7),overalls,0,-.25,0);trouser.scale.set(1,1,.92);
+  makePart(pivot,new THREE.BoxGeometry(.29,.14,.43),boots,0,-.52,.075);
+  makePart(pivot,new THREE.BoxGeometry(.3,.055,.44),bootLight,0,-.58,.075);
+  makePart(pivot,new THREE.BoxGeometry(.24,.045,.018),dark,0,-.43,.292);
+  makePart(pivot,new THREE.BoxGeometry(.19,.12,.035),denimLight,0,-.08,.105);
   legs.push({pivot,side});
  }
- /* Shirt, bib overalls, straps and brass fasteners. */
- makePart(root,new THREE.CylinderGeometry(.27,.34,.58,10),shirt,0,.91,0);
- makePart(root,new THREE.BoxGeometry(.48,.36,.12),overalls,0,.91,.205);
- makePart(root,new THREE.BoxGeometry(.34,.31,.1),overalls,0,1.13,.205);
+ // Body, work shirt and shaped denim overalls.
+ makePart(root,new THREE.CylinderGeometry(.255,.32,.61,12),shirt,0,.99,0);
+ makePart(root,new THREE.SphereGeometry(.255,12,9),shirt,0,.78,0).scale.set(1,.45,.95);
+ makePart(root,new THREE.BoxGeometry(.48,.38,.13),overalls,0,.94,.205);
+ makePart(root,new THREE.BoxGeometry(.36,.34,.13),overalls,0,1.19,.205);
+ makePart(root,new THREE.BoxGeometry(.39,.045,.025),denimDark,0,.76,.276);
+ // Bib pocket with seam and brass buttons.
+ makePart(root,new THREE.BoxGeometry(.2,.16,.025),denimLight,0,1.17,.285);
+ makePart(root,new THREE.BoxGeometry(.15,.018,.012),stitch,0,1.23,.302);
  for(const side of [-1,1]){
-  const strap=makePart(root,new THREE.BoxGeometry(.085,.42,.075),denimLight,side*.145,1.16,.255);
-  strap.rotation.z=side*-.12;
-  makePart(root,new THREE.SphereGeometry(.035,8,6),hatBand,side*.145,1.31,.3);
+  const strap=makePart(root,new THREE.BoxGeometry(.082,.43,.07),denimLight,side*.145,1.22,.265);strap.rotation.z=side*-.1;
+  makePart(root,new THREE.SphereGeometry(.035,8,6),brass,side*.145,1.38,.307);
+  makePart(root,new THREE.SphereGeometry(.012,6,5),dark,side*.145,1.38,.327);
  }
- /* Neck, friendly face, ears, hair and a broad straw hat. */
- makePart(root,new THREE.CylinderGeometry(.09,.1,.16,8),skin,0,1.27,0);
- const head=new THREE.Group();head.position.set(0,1.55,.015);root.add(head);
- makePart(head,new THREE.SphereGeometry(.245,12,10),skin,0,0,0);
- makePart(head,new THREE.SphereGeometry(.19,10,8),hair,0,.105,-.055);
- makePart(head,new THREE.SphereGeometry(.085,8,6),hair,-.19,-.015,-.015);
- makePart(head,new THREE.SphereGeometry(.085,8,6),hair,.19,-.015,-.015);
+ // Neck and a shaped, expressive head.
+ makePart(root,new THREE.CylinderGeometry(.09,.105,.16,10),skin,0,1.36,0);
+ const head=new THREE.Group();head.position.set(0,1.62,.015);root.add(head);
+ makePart(head,new THREE.SphereGeometry(.25,16,12),skin,0,0,0);
+ // Hair cap and side locks.
+ makePart(head,new THREE.SphereGeometry(.205,12,9),hair,0,.115,-.055).scale.set(1.05,.72,1);
  for(const side of [-1,1]){
-  makePart(head,new THREE.SphereGeometry(.027,7,6),eye,side*.085,.015,.22);
-  makePart(head,new THREE.SphereGeometry(.045,8,6),skinShade,side*.25,-.025,0);
+  makePart(head,new THREE.SphereGeometry(.09,9,7),hair,side*.19,-.015,-.005);
+  makePart(head,new THREE.CapsuleGeometry(.045,.12,3,6),hairLight,side*.19,-.09,.035).rotation.z=side*.18;
+  // Ears, eyes, eyebrows and cheek tint.
+  makePart(head,new THREE.SphereGeometry(.052,8,7),skinShade,side*.245,-.015,.005);
+  makePart(head,new THREE.SphereGeometry(.026,8,6),skin,side*.252,-.015,.035);
+  makePart(head,new THREE.SphereGeometry(.027,8,7),eye,side*.087,.015,.22);
+  makePart(head,new THREE.SphereGeometry(.009,6,5),mat('#fff0d7'),side*.079,.027,.242);
+  const brow=makePart(head,new THREE.BoxGeometry(.075,.018,.025),hair,side*.087,.066,.218);brow.rotation.z=side*-.12;
+  makePart(head,new THREE.SphereGeometry(.038,8,6),skinShade,side*.16,-.07,.19).scale.set(1,.5,.35);
  }
- makePart(head,new THREE.SphereGeometry(.045,8,6),skin,0,-.065,.235);
- const smile=makePart(head,new THREE.TorusGeometry(.065,.012,5,12,Math.PI),skinShade,0,-.105,.211);smile.rotation.z=Math.PI;
- makePart(head,new THREE.CylinderGeometry(.34,.34,.065,12),hat,0,.205,0);
- makePart(head,new THREE.CylinderGeometry(.205,.24,.27,10),hat,0,.36,-.015);
- makePart(head,new THREE.CylinderGeometry(.21,.21,.045,10),hatBand,0,.275,-.015);
- /* Neckerchief and relaxed articulated arms. */
- makePart(root,new THREE.ConeGeometry(.16,.2,4),scarf,0,1.25,.17);
+ makePart(head,new THREE.SphereGeometry(.045,8,7),skin,0,-.055,.235);
+ const smile=makePart(head,new THREE.TorusGeometry(.052,.009,5,12,Math.PI),skinShade,0,-.112,.218);smile.rotation.z=Math.PI;
+ // Straw hat with a broad brim, crown, band and woven rib details.
+ const brim=makePart(head,new THREE.CylinderGeometry(.37,.37,.055,20),hat,0,.205,0);brim.scale.set(1,.8,.9);
+ makePart(head,new THREE.CylinderGeometry(.205,.235,.26,14),hatLight,0,.345,-.015);
+ makePart(head,new THREE.CylinderGeometry(.212,.212,.045,16),hatBand,0,.285,-.015);
+ for(let n=0;n<12;n++){
+  const a=n*Math.PI/6;
+  const rib=makePart(head,new THREE.BoxGeometry(.012,.012,.31),hat,Math.cos(a)*.12,.36,Math.sin(a)*.12);
+  rib.rotation.y=-a;
+ }
+ makePart(head,new THREE.SphereGeometry(.035,8,6),brass,.14,.29,.15);
+ // Neck scarf with folded ends.
+ makePart(root,new THREE.ConeGeometry(.16,.2,5),scarf,0,1.34,.17);
+ makePart(root,new THREE.BoxGeometry(.09,.2,.055),scarf,.105,1.23,.17).rotation.z=-.25;
+ // Jointed sleeves, forearms, cuffs and hands.
  const arms=[];
  for(const side of [-1,1]){
-  const pivot=new THREE.Group();pivot.position.set(side*.31,1.13,0);root.add(pivot);
-  const sleeve=makePart(pivot,new THREE.CylinderGeometry(.105,.12,.37,8),shirt,side*.035,-.2,0);sleeve.rotation.z=side*-.16;
-  makePart(pivot,new THREE.SphereGeometry(.105,8,7),skin,side*.065,-.42,.015);
+  const pivot=new THREE.Group();pivot.position.set(side*.31,1.19,0);root.add(pivot);
+  const sleeve=makePart(pivot,new THREE.CapsuleGeometry(.105,.22,3,7),shirt,side*.035,-.19,0);sleeve.rotation.z=side*-.16;
+  const cuff=makePart(pivot,new THREE.CylinderGeometry(.095,.1,.07,8),shirtLight,side*.06,-.34,.015);cuff.rotation.z=side*-.16;
+  makePart(pivot,new THREE.SphereGeometry(.095,9,7),skin,side*.07,-.43,.025);
+  for(let finger=0;finger<3;finger++)makePart(pivot,new THREE.CapsuleGeometry(.018,.055,2,5),skin,side*(.035+finger*.035),-.49,.075);
   arms.push({pivot,side});
  }
- /* A small belt pouch gives the silhouette a clear farmer identity. */
- makePart(root,new THREE.BoxGeometry(.19,.2,.1),boots,-.24,.78,.2);
- makePart(root,new THREE.BoxGeometry(.21,.045,.12),hatBand,-.24,.89,.22);
- const shadow=new THREE.Mesh(new THREE.CircleGeometry(.43,16),new THREE.MeshBasicMaterial({color:'#33402c',transparent:true,opacity:.2,depthWrite:false}));
+ // Leather belt, buckle, side pouch and rolled-up handkerchief.
+ makePart(root,new THREE.BoxGeometry(.56,.075,.32),boots,0,.73,.015);
+ makePart(root,new THREE.BoxGeometry(.11,.09,.035),brass,0,.73,.19);
+ makePart(root,new THREE.BoxGeometry(.2,.22,.12),canvas,-.29,.82,.13);
+ makePart(root,new THREE.BoxGeometry(.22,.035,.13),hatBand,-.29,.94,.13);
+ makePart(root,new THREE.BoxGeometry(.12,.06,.02),brass,-.29,.82,.2);
+ // Small rolled tool and seed pouch on the back, kept inside the silhouette.
+ const bedroll=makePart(root,new THREE.CylinderGeometry(.07,.07,.42,8),canvas,-.29,1.02,-.19);bedroll.rotation.z=Math.PI/2;
+ makePart(root,new THREE.BoxGeometry(.055,.27,.055),hatBand,.29,1.0,-.18).rotation.z=-.22;
+ const shadow=new THREE.Mesh(new THREE.CircleGeometry(.48,20),new THREE.MeshBasicMaterial({color:'#263727',transparent:true,opacity:.24,depthWrite:false}));
  shadow.rotation.x=-Math.PI/2;shadow.position.y=.018;farmer.add(shadow);
  return {group:farmer,root,head,arms,legs};
 }
