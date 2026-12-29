@@ -271,7 +271,7 @@ function makeLivestock(type,index){
   for(const x of [-.3,.28])for(const z of [-.22,.22])addLeg(x,z,bodyMat);
   tail=new THREE.Group();tail.position.set(-.48,.55,0);g.add(tail);box(tail,.06,.32,.06,brown,0,-.12,0);sphere(tail,.1,brown,0,-.29,0,1,.65,1);
  }
- return {group:g,phase:index*1.83,baseX:7.0+(index%3)*.78,baseZ:-3.8+Math.floor(index/3)*.7,legs,head,tail};
+ return {group:g,phase:index*1.83,baseX:7.0+(index%3)*.78,baseZ:-3.8+Math.floor(index/3)*.7,legs,head,tail,walkSpeed:type==='chicken'?1.05:type==='cow'?.42:.62,roamX:type==='chicken'?.92:.68,roamZ:type==='chicken'?.48:.34};
 }
 function syncAnimals(){while(actors.length<game.animals.length){const i=actors.length,a=game.animals[i],actor=makeLivestock(a.type,i);actor.group.position.set(actor.baseX,.12,actor.baseZ);scene.add(actor.group);actors.push(actor)}while(actors.length>game.animals.length){const a=actors.pop();scene.remove(a.group);clearGroup(a.group)}}
 function action(index){const p=game.plots[index];if(!p)return;
@@ -321,7 +321,7 @@ function animate(){requestAnimationFrame(animate);const t=clock.getElapsedTime()
  weatherSeeds.forEach((p,i)=>{const fall=isSnow?.28:.95;weatherPositions[i*3]=p.x+Math.sin(t*.55+p.phase)*(isWind?.65:.16);weatherPositions[i*3+1]=.15+(((p.y-t*fall-i*.037+120)%12+12)%12);weatherPositions[i*3+2]=p.z+Math.cos(t*.4+p.phase)*(isWind?.55:.12)});
  weatherGeometry.attributes.position.needsUpdate=true;
  scene.background.set(isRain?'#9eafb0':seasonalSky[game.seasonIndex]);scene.fog.color.copy(scene.background);
- actors.forEach((a,i)=>{const sway=Math.sin(t*.34+a.phase);a.group.position.x=a.baseX+sway*.3;a.group.position.z=a.baseZ+Math.cos(t*.29+a.phase)*.22;a.group.position.y=.12+Math.abs(Math.sin(t*2.8+a.phase))*.035;a.group.rotation.y=sway*.16;if(a.head)a.head.rotation.z=Math.sin(t*1.7+a.phase)*.045;if(a.tail)a.tail.rotation.z=Math.sin(t*2.2+a.phase)*.12;a.legs?.forEach((leg,j)=>{leg.rotation.x=Math.sin(t*2.8+a.phase+(j%2)*Math.PI)*.13})});
+ actors.forEach((a,i)=>{const phase=t*a.walkSpeed+a.phase,px=Math.sin(phase)*a.roamX,pz=Math.cos(phase*.72)*a.roamZ,dx=Math.cos(phase)*a.roamX*a.walkSpeed,dz=-Math.sin(phase*.72)*.72*a.roamZ*a.walkSpeed;a.group.position.x=a.baseX+px;a.group.position.z=a.baseZ+pz;a.group.position.y=.12+Math.abs(Math.sin(phase*2.1))*.025;a.group.rotation.y=Math.atan2(dx,dz);if(a.head){const peck=a.group.userData.type==='chicken'?Math.max(0,Math.sin(t*1.35+a.phase))*.18:0;a.head.rotation.z=Math.sin(t*1.15+a.phase)*.055+peck}if(a.tail)a.tail.rotation.z=Math.sin(t*1.8+a.phase)*.16;a.legs?.forEach((leg,j)=>{leg.rotation.x=Math.sin(phase*2.3+a.phase+(j%2)*Math.PI)*.22})});
  controls.update();renderer.render(scene,camera)}
 animate();
 const resize=new ResizeObserver(()=>{const w=Math.max(1,host.clientWidth),h=Math.max(1,host.clientHeight),aspect=w/h,frustum=13.5;renderer.setSize(w,h);camera.left=-frustum*aspect/1.35;camera.right=frustum*aspect/1.35;camera.top=frustum/1.35;camera.bottom=-frustum/1.35;camera.updateProjectionMatrix()});resize.observe(host);
