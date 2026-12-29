@@ -131,6 +131,32 @@ for(const side of [-1,1]){
 }
 const pond=new THREE.Mesh(new THREE.CylinderGeometry(2.3,2.6,.18,32),water);pond.scale.z=.75;pond.position.set(10,.04,1.7);pond.receiveShadow=true;scene.add(pond);
 for(let i=0;i<13;i++){const a=i/13*Math.PI*2;const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.24+(i%3)*.045,0),stone);rock.position.set(10+Math.cos(a)*2.15,.13,1.7+Math.sin(a)*1.7);rock.scale.y=.55;rock.castShadow=true;scene.add(rock)}
+/* Pond vegetation: floating lily pads and a few swaying reeds. */
+const pondPlants=[];
+const lilyMat=mat('#527f4d',.72),lilyLight=mat('#79a45e',.78),reedMat=mat('#66834a'),reedTipMat=mat('#9b8050');
+const lilyGeometry=new THREE.CylinderGeometry(.34,.34,.035,10);
+for(let i=0;i<6;i++){
+ const a=i*2.399,r=.62+(i%3)*.31;
+ const pad=new THREE.Mesh(lilyGeometry,i%2?lilyMat:lilyLight);
+ pad.position.set(10+Math.cos(a)*r,.145,1.7+Math.sin(a)*r*.7);
+ pad.rotation.y=a;pad.castShadow=true;scene.add(pad);
+ const notch=new THREE.Mesh(new THREE.BoxGeometry(.19,.055,.2),water);
+ notch.position.set(pad.position.x+.12,.166,pad.position.z-.12);notch.rotation.y=a;scene.add(notch);
+ if(i===1||i===4){
+  const bloom=new THREE.Mesh(new THREE.SphereGeometry(.105,8,6),new THREE.MeshStandardMaterial({color:'#f0d7c9',roughness:.7}));
+  bloom.position.set(pad.position.x,.25,pad.position.z);bloom.scale.set(1,.72,1);scene.add(bloom);
+ }
+}
+for(let i=0;i<7;i++){
+ const a=(i/7)*Math.PI*2+.2,g=new THREE.Group();
+ const x=10+Math.cos(a)*2.35,z=1.7+Math.sin(a)*1.72;g.position.set(x,.12,z);
+ for(let j=0;j<3;j++){
+  const blade=new THREE.Mesh(new THREE.ConeGeometry(.055,.82+(j%2)*.2,5),reedMat);
+  blade.position.set((j-1)*.11,.4,0);blade.rotation.z=(j-1)*-.13;blade.castShadow=true;g.add(blade);
+ }
+ const tip=new THREE.Mesh(new THREE.ConeGeometry(.075,.25,5),reedTipMat);tip.position.set(.11,.91,0);tip.rotation.z=-.12;g.add(tip);
+ scene.add(g);pondPlants.push({group:g,phase:i*.91});
+}
 
 /* Lightweight procedural meadow details: instanced meshes keep draw calls low. */
 const meadow=new THREE.Group();scene.add(meadow);
@@ -327,7 +353,7 @@ const seasonalSky=['#b9c9b0','#c8d0b0','#c4b99f','#aebdca'];
 
 syncAnimals();refreshPlots();renderAnimalList();updateHud();
 const clock=new THREE.Clock();
-function animate(){requestAnimationFrame(animate);const t=clock.getElapsedTime();bladeMesh.rotation.z=Math.sin(t*.55)*.018;flowerMesh.rotation.y=Math.sin(t*.22)*.025;butterflies.forEach((b,i)=>{const p=t*.42+b.phase;b.group.position.set(b.centerX+Math.sin(p)*1.15,.72+Math.sin(t*2.4+b.phase)*.18,b.centerZ+Math.cos(p*.83)*.78);b.group.rotation.y=-p*.65;b.group.rotation.z=Math.sin(p*1.6)*.12;const flap=Math.sin(t*13+b.phase)*.72;b.wings.forEach(w=>{w.mesh.rotation.z=w.side*flap})});cropViews.forEach((crop,i)=>{if(crop)crop.rotation.z=Math.sin(t*1.45+i*.63)*.025});pondRipples.forEach((ring,i)=>{const pulse=(t*.22+i/3)%1;ring.scale.setScalar(.65+pulse*1.5);ring.material.opacity=.32*(1-pulse)});moteBase.forEach((m,i)=>{motePositions[i*3]=m.x+Math.sin(t*.32+m.phase)*.16;motePositions[i*3+1]=.8+((m.y-.8+t*.12+i*.037)%3.1);motePositions[i*3+2]=m.z+Math.cos(t*.27+m.phase)*.13});moteGeometry.attributes.position.needsUpdate=true;sun.position.x=-12+Math.sin(t*.035)*2.5;sun.intensity=(game.seasonIndex===3?1.72:2.05)+Math.sin(t*.09)*.16;
+function animate(){requestAnimationFrame(animate);const t=clock.getElapsedTime();bladeMesh.rotation.z=Math.sin(t*.55)*.018;flowerMesh.rotation.y=Math.sin(t*.22)*.025;butterflies.forEach((b,i)=>{const p=t*.42+b.phase;b.group.position.set(b.centerX+Math.sin(p)*1.15,.72+Math.sin(t*2.4+b.phase)*.18,b.centerZ+Math.cos(p*.83)*.78);b.group.rotation.y=-p*.65;b.group.rotation.z=Math.sin(p*1.6)*.12;const flap=Math.sin(t*13+b.phase)*.72;b.wings.forEach(w=>{w.mesh.rotation.z=w.side*flap})});cropViews.forEach((crop,i)=>{if(crop)crop.rotation.z=Math.sin(t*1.45+i*.63)*.025});pondPlants.forEach(p=>{p.group.rotation.z=Math.sin(t*1.15+p.phase)*.055});pondRipples.forEach((ring,i)=>{const pulse=(t*.22+i/3)%1;ring.scale.setScalar(.65+pulse*1.5);ring.material.opacity=.32*(1-pulse)});moteBase.forEach((m,i)=>{motePositions[i*3]=m.x+Math.sin(t*.32+m.phase)*.16;motePositions[i*3+1]=.8+((m.y-.8+t*.12+i*.037)%3.1);motePositions[i*3+2]=m.z+Math.cos(t*.27+m.phase)*.13});moteGeometry.attributes.position.needsUpdate=true;sun.position.x=-12+Math.sin(t*.035)*2.5;sun.intensity=(game.seasonIndex===3?1.72:2.05)+Math.sin(t*.09)*.16;
  const weather=currentWeather(),isRain=weather.key==='rainy',isWind=weather.key==='windy',isSnow=game.seasonIndex===3;
  weatherPoints.visible=isRain||isSnow;
  weatherPoints.material.color.set(isSnow?'#f4f7ff':'#c7e4ef');
