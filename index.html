@@ -41,6 +41,18 @@
           </div>
           <button class="action buy-seeds" id="buySeeds">＋ شراء 5 بذور · 15 ذهب</button>
         </div>
+      <section class="life-panel">
+        <div class="life-heading"><div><span class="eyebrow">حياة المزرعة</span><h3>الحظيرة والاعتناء بالحيوانات</h3><p>أطعم حيواناتك لتحصل على منتجاتها في اليوم التالي.</p></div><div class="day-pill" id="farmDay">اليوم 1 · الربيع</div></div>
+        <div class="animal-shop">
+          <button class="animal-buy" data-buy-animal="chicken"><span>🐔</span><b>دجاجة</b><small>60 ذهب</small></button>
+          <button class="animal-buy" data-buy-animal="sheep"><span>🐑</span><b>خروف</b><small>130 ذهب</small></button>
+          <button class="animal-buy" data-buy-animal="cow"><span>🐄</span><b>بقرة</b><small>180 ذهب</small></button>
+        </div>
+        <div class="animal-list" id="animalList"><p class="empty-animals">لم تشترِ حيوانات بعد.</p></div>
+        <div class="life-controls"><div class="feed-summary">🐾 الحيوانات: <b id="animalCount">0</b>　🌾 العلف: <b id="feedCount">0</b></div><div class="life-buttons"><button class="action feed-buy" id="buyFeed">＋ شراء علف · 20 ذهب</button><button class="action feed-action" id="feedAnimals">🌾 إطعام الحيوانات</button></div></div>
+        <div class="goods-row"><span id="animalGoods">🥚 0　🥛 0　🧶 0</span><button class="action goods-sell" id="sellAnimalGoods">بيع المنتجات الحيوانية</button></div>
+        <button class="action next-day" id="nextDay">🌅 إنهاء اليوم والانتقال لليوم التالي</button>
+      </section>
         <div class="toolbar">
           <div class="tool-group">
             <button class="tool active" data-mode="hoe"><span>⛏️</span><b>حرث</b><small>تهيئة التربة</small></button>
