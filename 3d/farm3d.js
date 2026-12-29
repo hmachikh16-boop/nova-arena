@@ -248,14 +248,54 @@ function addFenceLine(x1,z1,x2,z2){
  posts.castShadow=true;rails.castShadow=true;group.add(posts,rails);
 }
 function addChickenRun(){
+ /* Timber perimeter around the chicken yard. */
  addFenceLine(6.15,-8.15,9.85,-8.15);
  addFenceLine(6.15,-8.15,6.15,-7.15);
  addFenceLine(9.85,-8.15,9.85,-7.15);
- /* A simple feed trough inside the pen, visible from the open side. */
- const trough=new THREE.Group();trough.position.set(8,-.01,-7.65);scene.add(trough);
- box(trough,.95,.16,.34,wood,0,.18,0);
- box(trough,.82,.08,.22,mat('#b7a27b'),0,.3,0);
- for(const x of [-.39,.39])box(trough,.08,.28,.08,woodLight,x,.12,0);
+ const pen=new THREE.Group();pen.position.set(8,0,-7.65);scene.add(pen);
+ const canopyWood=mat('#765238'),canopyCloth=new THREE.MeshStandardMaterial({color:'#c5b58d',roughness:1,side:THREE.DoubleSide});
+ const strawMat=mat('#c5a35f'),strawLight=mat('#dfc47e'),dustMat=mat('#9a8060');
+ /* Four slim supports and a pitched shade canopy keep the enclosure readable. */
+ for(const x of [-1.82,1.82])for(const z of [-.48,.48]){
+  box(pen,.105,2.05,.105,canopyWood,x,1.02,z);
+  box(pen,.18,.1,.18,woodLight,x,2.06,z);
+ }
+ for(const z of [-.48,.48])box(pen,3.82,.12,.12,canopyWood,0,2.04,z);
+ for(const x of [-1.82,1.82])box(pen,.12,.12,1.08,canopyWood,x,2.04,0);
+ const shade=new THREE.Mesh(new THREE.PlaneGeometry(3.72,1.02),canopyCloth);
+ shade.rotation.x=-Math.PI/2;shade.position.set(0,2.12,0);pen.add(shade);
+ /* Fine roof battens suggest a ventilated farm shade without costly geometry. */
+ const battens=new THREE.InstancedMesh(new THREE.BoxGeometry(3.72,.025,.025),wood,5);
+ const dummy=new THREE.Object3D();
+ for(let i=0;i<5;i++){dummy.position.set(0,2.145,-.42+i*.21);dummy.rotation.set(0,0,0);dummy.scale.set(1,1,1);dummy.updateMatrix();battens.setMatrixAt(i,dummy.matrix)}
+ battens.instanceMatrix.needsUpdate=true;pen.add(battens);
+ /* Straw bedding, a shallow dust-bath and a raised roosting rail. */
+ const bedding=new THREE.Mesh(new THREE.BoxGeometry(3.35,.035,.72),strawMat);
+ bedding.position.set(0,.035,0);pen.add(bedding);
+ const strawTufts=new THREE.InstancedMesh(new THREE.ConeGeometry(.045,.16,4),strawLight,28);
+ for(let i=0;i<28;i++){
+  const x=-1.55+(i%7)*.5,z=-.28+Math.floor(i/7)*.18;
+  dummy.position.set(x,.12,z);dummy.rotation.set(0,(i%5)*.6,0);dummy.scale.set(1,.7+(i%3)*.2,1);dummy.updateMatrix();strawTufts.setMatrixAt(i,dummy.matrix);
+ }
+ strawTufts.instanceMatrix.needsUpdate=true;pen.add(strawTufts);
+ const dustBath=new THREE.Mesh(new THREE.CylinderGeometry(.34,.38,.09,12),dustMat);
+ dustBath.position.set(-1.15,.09,.12);pen.add(dustBath);
+ const dustCenter=new THREE.Mesh(new THREE.CircleGeometry(.27,12),mat('#b8a080'));
+ dustCenter.rotation.x=-Math.PI/2;dustCenter.position.set(-1.15,.14,.12);pen.add(dustCenter);
+ box(pen,1.65,.09,.09,woodLight,.55,.88,-.28);
+ for(const x of [-.2,.0,.2])box(pen,.06,.24,.06,wood,x,.76,-.28);
+ /* Long timber feeder with a visible feed surface and short support legs. */
+ const trough=new THREE.Group();trough.position.set(.55,0,.24);pen.add(trough);
+ box(trough,1.05,.15,.32,wood,0,.2,0);
+ box(trough,.9,.055,.22,mat('#b7a27b'),0,.3,0);
+ for(const x of [-.43,.43])box(trough,.075,.28,.075,woodLight,x,.12,0);
+ for(let i=0;i<9;i++)sphere(trough,.035,strawLight,-.36+i*.09,.34,0,1,.45,1);
+ /* A small drinker sits near the entrance, away from the roost. */
+ const drinker=new THREE.Group();drinker.position.set(-1.25,0,-.22);pen.add(drinker);
+ const bowl=new THREE.Mesh(new THREE.CylinderGeometry(.22,.25,.12,12),woodLight);bowl.position.y=.12;drinker.add(bowl);
+ const waterTop=new THREE.Mesh(new THREE.CircleGeometry(.19,12),water);waterTop.rotation.x=-Math.PI/2;waterTop.position.y=.19;drinker.add(waterTop);
+ const reservoir=new THREE.Mesh(new THREE.CylinderGeometry(.12,.15,.34,10),mat('#d8d6c4'));reservoir.position.set(0,.4,0);drinker.add(reservoir);
+ const cap=new THREE.Mesh(new THREE.CylinderGeometry(.17,.17,.045,10),wood);cap.position.y=.59;drinker.add(cap);
 }
 /* Small farm supply props: hay bales, a rain-water trough, and a feed barrel. */
 function addFarmSupplies(){
