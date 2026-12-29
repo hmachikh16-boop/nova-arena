@@ -297,10 +297,10 @@ function addBarn(x,z){
   for(let i=0;i<4;i++)box(g,.14,.11,.16,doorEdge,side*(1.72-i*.18),2.62+i*.27,1.35-i*.2);
  }
  /* Lightweight roof craftsmanship: instanced tile courses and visible timber framing. */
- const barnTiles=new THREE.InstancedMesh(new THREE.BoxGeometry(.31,.045,.25),mat('#a65d47'),72);
+ const barnTiles=new THREE.InstancedMesh(new THREE.BoxGeometry(.35,.055,.37),mat('#a65d47'),90);
  const tileDummy=new THREE.Object3D();let tileIndex=0;
- for(const side of [-1,1])for(let row=0;row<4;row++)for(let col=0;col<9;col++){
-  tileDummy.position.set(-1.48+col*.37,3.86-row*.34,side*(.2+row*.39));
+ for(const side of [-1,1])for(let row=0;row<5;row++)for(let col=0;col<9;col++){
+  tileDummy.position.set(-1.48+col*.37,3.9-row*.31,side*(.2+row*.39));
   tileDummy.rotation.set(side*.77,0,(col%2?-.018:.018));tileDummy.updateMatrix();
   barnTiles.setMatrixAt(tileIndex++,tileDummy.matrix);
   barnTiles.setColorAt(tileIndex-1,new THREE.Color((row+col)%4===0?'#85483a':(row+col)%3===0?'#b16a50':'#a65d47'));
