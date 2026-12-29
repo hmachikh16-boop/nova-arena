@@ -26,14 +26,17 @@ jobs:
       - name: Prepare installer
         shell: pwsh
         run: |
-          $installer = Get-ChildItem dist -Filter '*.exe' -File | Where-Object { $_.Name -notlike '*blockmap*' } | Select-Object -First 1
+          # Keep the exact filename referenced by latest.yml for electron-updater.
+          $installer = Get-ChildItem dist -Filter '*.exe' -File | Where-Object { $_.Name -ne 'Terra-Verde-Setup.exe' -and $_.Name -notlike '*uninstaller*' } | Select-Object -First 1
           if (-not $installer) { throw "Installer not found" }
           Copy-Item $installer.FullName dist/Terra-Verde-Setup.exe
+          Write-Host "Updater installer: $($installer.Name)"
+          Write-Host "Convenience installer: Terra-Verde-Setup.exe"
       - uses: actions/upload-artifact@v4
         with:
           name: Terra-Verde-Windows
           path: |
-            dist/Terra-Verde-Setup.exe
+            dist/*.exe
             dist/latest.yml
             dist/*.blockmap
       - name: Publish update release
@@ -46,5 +49,6 @@ jobs:
           gh release view $tag *> $null
           if ($LASTEXITCODE -ne 0) { gh release create $tag --title "Terra Verde $version" --notes "New crops, seed shop, improved farm progression, and desktop updates." --target $env:GITHUB_SHA }
           if ($LASTEXITCODE -ne 0) { throw "Release creation failed" }
-          gh release upload $tag dist/Terra-Verde-Setup.exe dist/latest.yml dist/*.blockmap --clobber
+          # Upload both the original installer (required by latest.yml) and the friendly download name.
+          gh release upload $tag dist/*.exe dist/latest.yml dist/*.blockmap --clobber
           if ($LASTEXITCODE -ne 0) { throw "Release upload failed" }
