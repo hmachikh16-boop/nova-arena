@@ -82,6 +82,8 @@ const toast=document.querySelector('#updateToast'),updateText=document.querySele
 function updateNotice(data){if(!data)return;updateText.textContent=data.message||'حالة التحديث';toast.classList.add('show');installButton.hidden=data.status!=='downloaded';if(data.status==='latest')setTimeout(()=>toast.classList.remove('show'),5000)}
 if(window.terraDesktop){
  window.terraDesktop.onUpdateStatus(updateNotice);
+ window.terraDesktop.onContentUpdateStatus(updateNotice);
+ applyLiveContent();
  document.querySelector('#checkUpdates').addEventListener('click',()=>window.terraDesktop.checkUpdates());
  installButton.addEventListener('click',()=>window.terraDesktop.installUpdate());
 }else{
