@@ -91,7 +91,7 @@ canvas.addEventListener('pointermove',e=>{hoverPlot=plotIndexFromPointer(e);if(p
 window.addEventListener('pointerup',()=>{pointerIsDown=false;lastDraggedPlot=-1});
 window.addEventListener('pointercancel',()=>{pointerIsDown=false;lastDraggedPlot=-1});
 canvas.addEventListener('pointerleave',()=>{if(!pointerIsDown)hoverPlot=-1});
-document.querySelectorAll('[data-mode]')document.querySelector('#sell').onclick=()=>{if(game.stock){const earned=game.stockValue||game.stock*8;game.money+=earned;say('تم بيع '+game.stock+' من المحاصيل مقابل '+earned+' قطعة ذهبية.');game.stock=0;game.stockValue=0}else say('مخزنك فارغ. ازرع واحصد أولاً.');draw()};
+document.querySelector('#sell').onclick=()=>{if(game.stock){const earned=game.stockValue||game.stock*8;game.money+=earned;say('تم بيع '+game.stock+' من المحاصيل مقابل '+earned+' قطعة ذهبية.');game.stock=0;game.stockValue=0}else say('مخزنك فارغ. ازرع واحصد أولاً.');draw()};
 document.querySelectorAll('[data-crop]').forEach(button=>button.addEventListener('click',()=>{game.activeCrop=button.dataset.crop;document.querySelectorAll('[data-crop]').forEach(b=>b.classList.toggle('active',b===button));say('المحصول المختار: '+CROPS[game.activeCrop].name+'. ازرعه في أرض محروثة.');}));
 document.querySelector('#buySeeds').onclick=()=>{if(game.money<15){say('تحتاج إلى 15 قطعة ذهبية لشراء حزمة البذور.');return}game.money-=15;game.seeds+=5;say('اشتريت 5 بذور جديدة. اختر المحصول وابدأ الزراعة.');draw()};
 document.querySelector('#save').onclick=()=>{try{localStorage.setItem('terra-verde-save',JSON.stringify(game));say('تم حفظ تقدم مزرعتك على هذا الحاسوب بنجاح.')}catch{say('تعذر الحفظ على هذا الجهاز.')}};
@@ -187,7 +187,7 @@ document.querySelector('#nextDay')?.addEventListener('click',()=>{
  }
  for(const animal of game.animals){if(animal.fedToday){const type=ANIMAL_TYPES[animal.type];game.animalGoods[type.product]=(game.animalGoods[type.product]||0)+1;animal.fedToday=false;produced++}}
  game.day++;nightFade=1;
- if((game.day-1)%7===0game.seasonIndex=(game.seasonIndex+1)%4;
+ if((game.day-1)%7===0)game.seasonIndex=(game.seasonIndex+1)%4;
  const weather=currentWeather();
  // المطر يسقي الأرض المحروثة تلقائياً لليوم الجديد.
  if(weather.key==='rainy')game.plots.forEach(plot=>{if(plot.tilled)plot.water=1});
