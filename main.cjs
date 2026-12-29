@@ -19,7 +19,7 @@ async function readRuntimeFiles() {
   try {
     const dir = RUNTIME_DIR();
     const pointer = JSON.parse(await fs.readFile(path.join(dir, 'current-runtime.json'), 'utf8'));
-    if (!/^\\d+\\.\\d+\\.\\d+$/.test(String(pointer.version || ''))) throw new Error('Invalid runtime pointer');
+    if (!/^\d+\.\d+\.\d+$/.test(String(pointer.version || ''))) throw new Error('Invalid runtime pointer');
     const folder = path.join(dir, pointer.version);
     return {
       version: pointer.version,
@@ -41,7 +41,7 @@ async function checkRuntimeUpdates() {
     const response = await fetch(RUNTIME_RAW + 'manifest.json', { headers: { 'Cache-Control': 'no-cache' } });
     if (!response.ok) throw new Error('تعذر الوصول إلى بيان تحديثات الميزات (' + response.status + ')');
     const manifest = await response.json();
-    if (!manifest || !/^\\d+\\.\\d+\\.\\d+$/.test(String(manifest.version || '')) || !manifest.files) {
+    if (!manifest || !/^\d+\.\d+\.\d+$/.test(String(manifest.version || '')) || !manifest.files) {
       throw new Error('بيان تحديثات الميزات غير صالح.');
     }
     const required = ['game.js', 'style.css'];
