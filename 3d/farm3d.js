@@ -162,7 +162,37 @@ function addCoop(x,z){
  for(let i=0;i<3;i++){box(g,.38,.3,.18,soilDark,-.65+i*.65,.58,1.08);box(g,.42,.055,.2,woodLight,-.65+i*.65,.76,1.08)}
  const vent=box(g,.62,.32,.07,wood,0,1.55,1.03);box(g,.08,.34,.04,woodLight,0,1.55,1.08);
 }
-addBarn(-9,-6.3);addCoop(8,-6.2);
+/* Lightweight timber chicken run: an open-front enclosure behind the coop. */
+function addFenceLine(x1,z1,x2,z2){
+ const dx=x2-x1,dz=z2-z1,length=Math.hypot(dx,dz),segments=Math.max(1,Math.ceil(length/1.15)),step=length/segments;
+ const group=new THREE.Group();scene.add(group);
+ const postMat=wood,railMat=woodLight;
+ const posts=new THREE.InstancedMesh(new THREE.BoxGeometry(.14,.88,.14),postMat,segments+1);
+ const rails=new THREE.InstancedMesh(new THREE.BoxGeometry(1,.105,.105),railMat,segments*2);
+ const dummy=new THREE.Object3D(),angle=Math.atan2(-dz,dx);
+ for(let i=0;i<=segments;i++){
+  dummy.position.set(x1+dx*i/segments,.45,z1+dz*i/segments);
+  dummy.rotation.set(0,angle,0);dummy.scale.set(1,1,1);dummy.updateMatrix();posts.setMatrixAt(i,dummy.matrix);
+ }
+ let index=0;
+ for(let i=0;i<segments;i++)for(const y of [.31,.62]){
+  dummy.position.set(x1+dx*(i+.5)/segments,y,z1+dz*(i+.5)/segments);
+  dummy.rotation.set(0,angle,0);dummy.scale.set(step,1,1);dummy.updateMatrix();rails.setMatrixAt(index++,dummy.matrix);
+ }
+ posts.instanceMatrix.needsUpdate=true;rails.instanceMatrix.needsUpdate=true;
+ posts.castShadow=true;rails.castShadow=true;group.add(posts,rails);
+}
+function addChickenRun(){
+ addFenceLine(6.15,-8.15,9.85,-8.15);
+ addFenceLine(6.15,-8.15,6.15,-7.15);
+ addFenceLine(9.85,-8.15,9.85,-7.15);
+ /* A simple feed trough inside the pen, visible from the open side. */
+ const trough=new THREE.Group();trough.position.set(8,-.01,-7.65);scene.add(trough);
+ box(trough,.95,.16,.34,wood,0,.18,0);
+ box(trough,.82,.08,.22,mat('#b7a27b'),0,.3,0);
+ for(const x of [-.39,.39])box(trough,.08,.28,.08,woodLight,x,.12,0);
+}
+addBarn(-9,-6.3);addChickenRun();addCoop(8,-6.2);
 addGardenPatch(-11.15,-5.15,1.2);
 addGardenPatch(-6.55,-6.65,2.4);
 addGardenPatch(6.35,-5.55,3.1);
