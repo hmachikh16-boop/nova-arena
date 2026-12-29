@@ -32,6 +32,15 @@
           <canvas id="farm" width="1000" height="650" aria-label="أرض المزرعة التفاعلية"></canvas>
           <div class="map-hint">اختر أداة ثم اضغط على قطعة أرض</div>
         </div>
+        <div class="crop-picker" aria-label="اختيار المحصول">
+          <div class="crop-picker-title"><span class="eyebrow">اختَر ما تزرعه</span><small>كل محصول له قيمة مختلفة</small></div>
+          <div class="crop-options">
+            <button class="crop-option active" data-crop="wheat"><span>🌾</span><b>قمح</b><small>8 ذهب</small></button>
+            <button class="crop-option" data-crop="carrot"><span>🥕</span><b>جزر</b><small>14 ذهب</small></button>
+            <button class="crop-option" data-crop="pumpkin"><span>🎃</span><b>قرع</b><small>24 ذهب</small></button>
+          </div>
+          <button class="action buy-seeds" id="buySeeds">＋ شراء 5 بذور · 15 ذهب</button>
+        </div>
         <div class="toolbar">
           <div class="tool-group">
             <button class="tool active" data-mode="hoe"><span>⛏️</span><b>حرث</b><small>تهيئة التربة</small></button>
