@@ -28285,6 +28285,82 @@ void main() {
     box(basin, 0.62, 0.07, 0.37, water, 0, 0.34, 0);
     for (const x of [-0.29, 0.29]) for (const z of [-0.17, 0.17]) box(basin, 0.07, 0.28, 0.07, woodLight, x, 0.14, z);
   }
+  function addFruitOrchard() {
+    const trees = [[15.5, -1.25], [18.1, -1.25], [15.5, 3.05], [18.1, 3.05], [15.5, 7.25], [18.1, 7.25]];
+    const trunkMat = mat("#765039"), crownMat = mat("#6f984d"), fruitMat = mat("#c84e3f");
+    const trunks = new InstancedMesh(new CylinderGeometry(0.13, 0.19, 1.45, 8), trunkMat, 6);
+    const crowns = new InstancedMesh(new SphereGeometry(0.78, 10, 8), crownMat, 24);
+    const fruits = new InstancedMesh(new SphereGeometry(0.105, 8, 6), fruitMat, 30);
+    const roots = new InstancedMesh(new CylinderGeometry(0.78, 0.88, 0.035, 12), soil, 6);
+    const blossoms = new InstancedMesh(new SphereGeometry(0.052, 6, 5), mat("#e8d5a5"), 42);
+    const dummy = new Object3D(), crownOffsets = [[-0.34, 1.55, 0], [0.34, 1.72, 0.05], [0, 2.12, -0.08], [0, 1.82, 0.4]];
+    const fruitOffsets = [[-0.58, 1.72, 0.18], [0.5, 1.92, 0.12], [-0.18, 2.35, -0.3], [0.28, 1.55, -0.48], [0.05, 2.05, 0.62]];
+    let ci = 0, fi = 0, bi = 0;
+    trees.forEach(([x, z], index) => {
+      dummy.position.set(x, 0.74, z);
+      dummy.rotation.set(0, index * 0.37, 0);
+      dummy.scale.set(1, 1, 1);
+      dummy.updateMatrix();
+      trunks.setMatrixAt(index, dummy.matrix);
+      dummy.position.set(x, 0.025, z);
+      dummy.rotation.set(0, 0, 0);
+      dummy.updateMatrix();
+      roots.setMatrixAt(index, dummy.matrix);
+      crownOffsets.forEach((p, j) => {
+        dummy.position.set(x + p[0], p[1], z + p[2]);
+        dummy.rotation.set(j * 0.13, index * 0.7 + j * 0.8, 0);
+        dummy.scale.set(1.08, j === 2 ? 1.12 : 0.92, 1);
+        dummy.updateMatrix();
+        crowns.setMatrixAt(ci, dummy.matrix);
+        crowns.setColorAt(ci, new Color(j % 2 ? "#6b9149" : "#83a957"));
+        ci++;
+      });
+      fruitOffsets.forEach((p, j) => {
+        dummy.position.set(x + p[0], p[1], z + p[2]);
+        dummy.rotation.set(0, j * 0.8, 0);
+        dummy.scale.set(1, 1, 1);
+        dummy.updateMatrix();
+        fruits.setMatrixAt(fi, dummy.matrix);
+        fruits.setColorAt(fi, new Color((index + j) % 4 === 0 ? "#e2b64f" : (index + j) % 3 === 0 ? "#b94338" : "#d85b43"));
+        fi++;
+      });
+      for (let j = 0; j < 7; j++) {
+        const a = j * 2.399 + index * 0.6, r = 0.58 + j % 3 * 0.18;
+        dummy.position.set(x + Math.cos(a) * r, 0.12, z + Math.sin(a) * r * 0.72);
+        dummy.rotation.set(0, a, 0);
+        dummy.scale.set(0.8, 1, 0.8);
+        dummy.updateMatrix();
+        blossoms.setMatrixAt(bi++, dummy.matrix);
+      }
+    });
+    [trunks, crowns, fruits, roots, blossoms].forEach((mesh) => {
+      mesh.instanceMatrix.needsUpdate = true;
+      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+      mesh.castShadow = true;
+      scene.add(mesh);
+    });
+    addFenceLine(14.45, -3.15, 20.1, -3.15);
+    addFenceLine(14.45, -3.15, 14.45, 8.45);
+    addFenceLine(20.1, -3.15, 20.1, 8.45);
+    addFenceLine(14.45, 8.45, 16.65, 8.45);
+    addFenceLine(18.05, 8.45, 20.1, 8.45);
+    const gate = new Group();
+    gate.position.set(17.35, 0.02, 8.45);
+    scene.add(gate);
+    box(gate, 1.25, 0.12, 0.12, woodLight, 0, 0.65, 0);
+    for (const x of [-0.52, 0.52]) box(gate, 0.1, 0.85, 0.1, wood, x, 0.43, 0);
+    box(gate, 0.08, 0.48, 0.08, stone, 0.48, 0.44, 0.075);
+    const entryStones = new InstancedMesh(new DodecahedronGeometry(0.22, 0), stone, 5);
+    for (let i = 0; i < 5; i++) {
+      dummy.position.set(17.35 + Math.sin(i * 0.8) * 0.12, 0.055, 9 + i * 0.29);
+      dummy.rotation.set(0, i * 0.4, 0);
+      dummy.scale.set(1.35, 0.28, 1);
+      dummy.updateMatrix();
+      entryStones.setMatrixAt(i, dummy.matrix);
+    }
+    entryStones.instanceMatrix.needsUpdate = true;
+    scene.add(entryStones);
+  }
   addBarn(-9, -6.3);
   addChickenRun();
   addFarmSupplies();
@@ -28294,6 +28370,7 @@ void main() {
   addGardenPatch(6.35, -5.55, 3.1);
   addGardenPatch(9.65, -7.15, 4.6);
   for (const [x, z, s] of [[-12, 6, 1.2], [-11, 2, 0.9], [11, 5, 1.1], [12, -1, 0.8], [-8, 8, 0.7], [8, 8, 0.8], [-13, -4, 0.8], [13, -6, 0.7], [-15, 11, 1.15], [15, 11, 1.05], [-15, -9, 0.9], [15, -9, 1.1]]) addTree(x, z, s);
+  addFruitOrchard();
   var pathMesh = new Mesh(new BoxGeometry(23, 0.055, 1.65), pathMaterial);
   pathMesh.position.set(0, 0.015, 10.35);
   pathMesh.receiveShadow = true;
