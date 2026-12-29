@@ -25,7 +25,7 @@
       "target": [{ "target": "nsis", "arch": ["x64"] }]
     },
     "nsis": {
-      "oneClick": true,
+      "oneClick": false,
       "perMachine": false,
       "allowToChangeInstallationDirectory": true
     }
