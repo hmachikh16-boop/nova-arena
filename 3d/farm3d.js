@@ -800,25 +800,111 @@ const farmerRoute=[
  {x:-14.05,z:5.25,pause:1.6}
 ];
 let farmerRouteIndex=0,farmerPause=0,farmerWalkPhase=0;
-function animate(){requestAnimationFrame(animate);const delta=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;
- const target=farmerRoute[farmerRouteIndex],fx=target.x-farmerActor.group.position.x,fz=target.z-farmerActor.group.position.z,distance=Math.hypot(fx,fz);
- const walking=farmerPause<=0&&distance>.12;
- if(farmerPause>0){farmerPause=Math.max(0,farmerPause-delta)}
- else if(distance<=.12){farmerRouteIndex=(farmerRouteIndex+1)%farmerRoute.length;farmerPause=target.pause||.8}
- else{
-  const speed=.92,step=Math.min(distance,speed*delta);
-  farmerActor.group.position.x+=fx/distance*step;farmerActor.group.position.z+=fz/distance*step;
-  farmerActor.group.rotation.y=Math.atan2(fx,fz);farmerWalkPhase+=delta*7.2;
+const farmerKeys={w:false,a:false,s:false,d:false,shift:false};
+let farmerManualControl=false,farmerJumpVelocity=0,farmerJumpHeight=0;
+const farmerVelocity=new THREE.Vector3(),cameraTarget=new THREE.Vector3();
+const farmerBlocked=[
+ {minX:-7.85,maxX:7.85,minZ:-6.55,maxZ:8.05},
+ {minX:-18.25,maxX:-13.75,minZ:.55,maxZ:5.05},
+ {minX:-11.75,maxX:-6.25,minZ:-8.75,maxZ:-3.85},
+ {minX:6.35,maxX:9.65,minZ:-7.55,maxZ:-4.65}
+];
+const farmerCanStand=(x,z)=>{
+ if(x< -20||x>20||z< -16||z>16)return false;
+ return !farmerBlocked.some(r=>x>r.minX&&x<r.maxX&&z>r.minZ&&z<r.maxZ);
+};
+const farmerHint=document.createElement('div');
+farmerHint.style.cssText='position:absolute;left:14px;bottom:14px;z-index:8;padding:9px 12px;border:1px solid rgba(255,255,255,.22);border-radius:12px;background:rgba(24,34,25,.78);color:#fff;font:12px/1.7 system-ui,sans-serif;direction:rtl;pointer-events:none;backdrop-filter:blur(6px);box-shadow:0 4px 18px #0003';
+farmerHint.innerHTML='<b style="color:#f2d99b">التحكم بالمزارع</b><br>W A S D · حركة &nbsp; | &nbsp; Shift · جري<br>Space · قفز &nbsp; | &nbsp; E · تفاعل';
+if(getComputedStyle(host).position==='static')host.style.position='relative';
+host.appendChild(farmerHint);
+const farmerKeyName=e=>({ArrowUp:'w',ArrowLeft:'a',ArrowDown:'s',ArrowRight:'d',' ':'space'}[e.key]||e.key.toLowerCase());
+window.addEventListener('keydown',e=>{
+ const tag=e.target?.tagName?.toLowerCase();
+ if(tag==='input'||tag==='textarea'||e.target?.isContentEditable)return;
+ const key=farmerKeyName(e);
+ if(['w','a','s','d','shift','space','e'].includes(key)){
+  if(key!=='e')e.preventDefault();
+  if(!e.repeat&&key==='e')farmerInteract();
+  if(!e.repeat&&key==='space'&&farmerJumpHeight<=.01)farmerJumpVelocity=4.4;
+  if(key in farmerKeys){farmerKeys[key]=true;farmerManualControl=true;farmerPause=0}
  }
- farmerActor.root.position.y=walking?.025+Math.abs(Math.sin(farmerWalkPhase*2))*.025:.018+Math.sin(t*1.8)*.012;
- farmerActor.head.rotation.z=walking?Math.sin(farmerWalkPhase)*.035:Math.sin(t*.8)*.025;
+});
+window.addEventListener('keyup',e=>{
+ const key=farmerKeyName(e);
+ if(key in farmerKeys)farmerKeys[key]=false;
+});
+window.addEventListener('blur',()=>Object.keys(farmerKeys).forEach(k=>farmerKeys[k]=false));
+function farmerInteract(){
+ const pos=farmerActor.group.position;
+ let nearestPlot=-1,plotDistance=2.05;
+ const worldPos=new THREE.Vector3();
+ for(let i=0;i<plotViews.length;i++){
+  plotViews[i].group.getWorldPosition(worldPos);
+  const d=Math.hypot(worldPos.x-pos.x,worldPos.z-pos.z);
+  if(d<plotDistance){plotDistance=d;nearestPlot=i}
+ }
+ let nearestAnimal=null,animalDistance=2.05;
+ for(const animal of actors){
+  const d=Math.hypot(animal.group.position.x-pos.x,animal.group.position.z-pos.z);
+  if(d<animalDistance){animalDistance=d;nearestAnimal=animal}
+ }
+ if(nearestAnimal&&animalDistance<plotDistance){
+  const record=game.animals[actors.indexOf(nearestAnimal)];
+  if(record&&!record.fedToday&&game.feed>=animalTypes[record.type].feed){
+   game.feed-=animalTypes[record.type].feed;record.fedToday=true;updateHud();
+   say('أطعمت '+animalTypes[record.type].name+' بنجاح.');
+  }else if(record?.fedToday)say('هذا الحيوان تناول طعامه اليوم.');
+  else say('لا يوجد علف كافٍ. اشترِ العلف من لوحة المزرعة.');
+  return;
+ }
+ if(nearestPlot>=0){action(nearestPlot);return}
+ say('اقترب من حوض زراعي أو حيوان للتفاعل معه.');
+}
+function animate(){requestAnimationFrame(animate);const delta=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;
+ const inputX=(farmerKeys.d?1:0)-(farmerKeys.a?1:0),inputZ=(farmerKeys.s?1:0)-(farmerKeys.w?1:0);
+ let moving=Math.hypot(inputX,inputZ)>0;
+ if(moving)farmerManualControl=true;
+ if(!farmerManualControl){
+  const target=farmerRoute[farmerRouteIndex],fx=target.x-farmerActor.group.position.x,fz=target.z-farmerActor.group.position.z,distance=Math.hypot(fx,fz);
+  if(farmerPause>0)farmerPause=Math.max(0,farmerPause-delta);
+  else if(distance<=.12){farmerRouteIndex=(farmerRouteIndex+1)%farmerRoute.length;farmerPause=target.pause||.8}
+  else{
+   const step=Math.min(distance,.92*delta);
+   farmerActor.group.position.x+=fx/distance*step;farmerActor.group.position.z+=fz/distance*step;
+   farmerActor.group.rotation.y=Math.atan2(fx,fz);farmerWalkPhase+=delta*7.2;
+  }
+  moving=farmerPause<=0&&distance>.12;
+ }else{
+  const length=Math.hypot(inputX,inputZ)||1,run=farmerKeys.shift?6.2:3.65;
+  const desiredX=inputX/length*run,desiredZ=inputZ/length*run;
+  farmerVelocity.x+=(desiredX-farmerVelocity.x)*Math.min(1,delta*12);
+  farmerVelocity.z+=(desiredZ-farmerVelocity.z)*Math.min(1,delta*12);
+  if(!moving){farmerVelocity.multiplyScalar(Math.max(0,1-delta*10))}
+  const nextX=farmerActor.group.position.x+farmerVelocity.x*delta;
+  const nextZ=farmerActor.group.position.z+farmerVelocity.z*delta;
+  if(farmerCanStand(nextX,farmerActor.group.position.z))farmerActor.group.position.x=nextX;else farmerVelocity.x=0;
+  if(farmerCanStand(farmerActor.group.position.x,nextZ))farmerActor.group.position.z=nextZ;else farmerVelocity.z=0;
+  const actualSpeed=Math.hypot(farmerVelocity.x,farmerVelocity.z);
+  moving=actualSpeed>.22;
+  if(moving){farmerActor.group.rotation.y=Math.atan2(farmerVelocity.x,farmerVelocity.z);farmerWalkPhase+=delta*(farmerKeys.shift?12:8.4)}
+ }
+ if(farmerJumpHeight>0||farmerJumpVelocity>0){
+  farmerJumpVelocity-=12*delta;farmerJumpHeight=Math.max(0,farmerJumpHeight+farmerJumpVelocity*delta);
+  if(farmerJumpHeight===0)farmerJumpVelocity=0;
+ }
+ const bob=moving?Math.abs(Math.sin(farmerWalkPhase*2))*.025:Math.sin(t*1.8)*.012;
+ farmerActor.root.position.y=.018+bob+farmerJumpHeight;
+ farmerActor.head.rotation.z=moving?Math.sin(farmerWalkPhase)*.035:Math.sin(t*.8)*.025;
  farmerActor.head.rotation.x=farmerPause>0?Math.sin(t*1.7)*.045:0;
- farmerActor.legs.forEach(l=>{l.pivot.rotation.x=walking?Math.sin(farmerWalkPhase+(l.side>0?Math.PI:0))*.48:0});
+ farmerActor.legs.forEach(l=>{l.pivot.rotation.x=moving?Math.sin(farmerWalkPhase+(l.side>0?Math.PI:0))*(farmerKeys.shift? .62:.48):0});
  farmerActor.arms.forEach(a=>{
-  a.pivot.rotation.x=walking?Math.sin(farmerWalkPhase+(a.side<0?Math.PI:0))*.34:Math.sin(t*1.15+a.side)*.035;
-  a.pivot.rotation.z=walking?a.side*(.08+Math.sin(farmerWalkPhase+(a.side>0?Math.PI:0))*.12):a.side*(.045+Math.sin(t*.9+a.side)*.018);
-  if(farmerPause>0&&a.side<0)a.pivot.rotation.z=-.24+Math.sin(t*2)*.035;
- });bladeMesh.rotation.z=Math.sin(t*.55)*.018;flowerMesh.rotation.y=Math.sin(t*.22)*.025;butterflies.forEach((b,i)=>{const p=t*.42+b.phase;b.group.position.set(b.centerX+Math.sin(p)*1.15,.72+Math.sin(t*2.4+b.phase)*.18,b.centerZ+Math.cos(p*.83)*.78);b.group.rotation.y=-p*.65;b.group.rotation.z=Math.sin(p*1.6)*.12;const flap=Math.sin(t*13+b.phase)*.72;b.wings.forEach(w=>{w.mesh.rotation.z=w.side*flap})});cropViews.forEach((crop,i)=>{if(crop)crop.rotation.z=Math.sin(t*1.45+i*.63)*.025});pondPlants.forEach(p=>{p.group.rotation.z=Math.sin(t*1.15+p.phase)*.055});pondRipples.forEach((ring,i)=>{const pulse=(t*.22+i/3)%1;ring.scale.setScalar(.65+pulse*1.5);ring.material.opacity=.32*(1-pulse)});moteBase.forEach((m,i)=>{motePositions[i*3]=m.x+Math.sin(t*.32+m.phase)*.16;motePositions[i*3+1]=.8+((m.y-.8+t*.12+i*.037)%3.1);motePositions[i*3+2]=m.z+Math.cos(t*.27+m.phase)*.13});moteGeometry.attributes.position.needsUpdate=true;sun.position.x=-12+Math.sin(t*.035)*2.5;sun.intensity=(game.seasonIndex===3?1.72:2.05)+Math.sin(t*.09)*.16;
+  a.pivot.rotation.x=moving?Math.sin(farmerWalkPhase+(a.side<0?Math.PI:0))*(farmerKeys.shift?.42:.34):Math.sin(t*1.15+a.side)*.035;
+  a.pivot.rotation.z=moving?a.side*(.08+Math.sin(farmerWalkPhase+(a.side>0?Math.PI:0))*.12):a.side*(.045+Math.sin(t*.9+a.side)*.018);
+  if(farmerPause>0&&a.side<0&&!farmerManualControl)a.pivot.rotation.z=-.24+Math.sin(t*2)*.035;
+ });
+ const oldTarget=controls.target.clone();cameraTarget.set(farmerActor.group.position.x,.45,farmerActor.group.position.z);
+ controls.target.lerp(cameraTarget,Math.min(1,delta*3.8));camera.position.add(controls.target.clone().sub(oldTarget));bladeMesh.rotation.z=Math.sin(t*.55)*.018;flowerMesh.rotation.y=Math.sin(t*.22)*.025;butterflies.forEach((b,i)=>{const p=t*.42+b.phase;b.group.position.set(b.centerX+Math.sin(p)*1.15,.72+Math.sin(t*2.4+b.phase)*.18,b.centerZ+Math.cos(p*.83)*.78);b.group.rotation.y=-p*.65;b.group.rotation.z=Math.sin(p*1.6)*.12;const flap=Math.sin(t*13+b.phase)*.72;b.wings.forEach(w=>{w.mesh.rotation.z=w.side*flap})});cropViews.forEach((crop,i)=>{if(crop)crop.rotation.z=Math.sin(t*1.45+i*.63)*.025});pondPlants.forEach(p=>{p.group.rotation.z=Math.sin(t*1.15+p.phase)*.055});pondRipples.forEach((ring,i)=>{const pulse=(t*.22+i/3)%1;ring.scale.setScalar(.65+pulse*1.5);ring.material.opacity=.32*(1-pulse)});moteBase.forEach((m,i)=>{motePositions[i*3]=m.x+Math.sin(t*.32+m.phase)*.16;motePositions[i*3+1]=.8+((m.y-.8+t*.12+i*.037)%3.1);motePositions[i*3+2]=m.z+Math.cos(t*.27+m.phase)*.13});moteGeometry.attributes.position.needsUpdate=true;sun.position.x=-12+Math.sin(t*.035)*2.5;sun.intensity=(game.seasonIndex===3?1.72:2.05)+Math.sin(t*.09)*.16;
  const weather=currentWeather(),isRain=weather.key==='rainy',isWind=weather.key==='windy',isSnow=game.seasonIndex===3;
  weatherPoints.visible=isRain||isSnow;
  weatherPoints.material.color.set(isSnow?'#f4f7ff':'#c7e4ef');
