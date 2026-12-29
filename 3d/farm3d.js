@@ -47,14 +47,15 @@ const camera=new THREE.OrthographicCamera(-16,16,12,-12,.1,420);camera.position.
 let renderer;
 try{
  renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'low-power',alpha:false});
- renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.25));renderer.setSize(host.clientWidth,host.clientHeight);
+ renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1));renderer.setSize(host.clientWidth,host.clientHeight);
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
  renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
  host.appendChild(renderer.domElement);
 }catch(error){host.innerHTML='<div class="webgl-error"><b>تعذر تشغيل الرسوم ثلاثية الأبعاد</b><p>تأكد من تفعيل تسريع الرسوميات في Windows وتحديث تعريف بطاقة العرض.</p><small>'+String(error.message||error)+'</small></div>';throw error}
-const controls=new OrbitControls(camera,renderer.domElement);controls.target.set(0,0,0);controls.enableDamping=true;controls.dampingFactor=.075;controls.minPolarAngle=.78;controls.maxPolarAngle=1.23;controls.minZoom=.72;controls.maxZoom=1.75;controls.update();
+const controls=new OrbitControls(camera,renderer.domElement);controls.target.set(0,0,0);controls.enableDamping=true;controls.dampingFactor=.085;controls.panSpeed=.9;controls.screenSpacePanning=true;controls.enablePan=true;controls.mouseButtons={LEFT:THREE.MOUSE.PAN,MIDDLE:THREE.MOUSE.DOLLY,RIGHT:THREE.MOUSE.ROTATE};controls.minPolarAngle=.78;controls.maxPolarAngle=1.23;controls.minZoom=.72;controls.maxZoom=1.75;controls.update();
+let cameraFollowEnabled=true;controls.addEventListener('start',()=>{cameraFollowEnabled=false});
 scene.add(new THREE.HemisphereLight(0xeaf4d9,0x65734e,1.85));
-const sun=new THREE.DirectionalLight(0xffe5bd,2.25);sun.position.set(-12,22,10);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-150;sun.shadow.camera.right=150;sun.shadow.camera.top=132;sun.shadow.camera.bottom=-132;sun.shadow.bias=-.00025;scene.add(sun);
+const sun=new THREE.DirectionalLight(0xffe5bd,2.25);sun.position.set(-12,22,10);sun.castShadow=true;sun.shadow.mapSize.set(512,512);sun.shadow.camera.left=-150;sun.shadow.camera.right=150;sun.shadow.camera.top=132;sun.shadow.camera.bottom=-132;sun.shadow.bias=-.00025;scene.add(sun);
 function makeFarmTexture(base,tones,seed,style='speckle'){
  const canvas=document.createElement('canvas');canvas.width=256;canvas.height=256;
  const ctx=canvas.getContext('2d');ctx.fillStyle=base;ctx.fillRect(0,0,256,256);
@@ -1897,14 +1898,16 @@ const farmerCanStand=(x,z)=>{
 };
 const farmerHint=document.createElement('div');
 farmerHint.style.cssText='position:absolute;left:14px;bottom:14px;z-index:8;padding:9px 12px;border:1px solid rgba(255,255,255,.22);border-radius:12px;background:rgba(24,34,25,.78);color:#fff;font:12px/1.7 system-ui,sans-serif;direction:rtl;pointer-events:none;backdrop-filter:blur(6px);box-shadow:0 4px 18px #0003';
-farmerHint.innerHTML='<b style="color:#f2d99b">التحكم بالمزارع</b><br>W A S D · حركة &nbsp; | &nbsp; Shift · جري<br>Space · قفز &nbsp; | &nbsp; E · تفاعل';
+farmerHint.innerHTML='<b style="color:#f2d99b">التحكم بالمزارع والكاميرا</b><br>W A S D · حركة &nbsp; | &nbsp; Shift · جري<br>Space · قفز &nbsp; | &nbsp; E · تفاعل<br>اسحب بزر الفأرة الأيسر لتحريك المشهد · C لإعادة التمركز';
 if(getComputedStyle(host).position==='static')host.style.position='relative';
 host.appendChild(farmerHint);
 const farmerKeyName=e=>({ArrowUp:'w',ArrowLeft:'a',ArrowDown:'s',ArrowRight:'d',' ':'space'}[e.key]||e.key.toLowerCase());
+function recenterFarmCamera(){const next=new THREE.Vector3(farmerActor.group.position.x,.45,farmerActor.group.position.z),shift=next.clone().sub(controls.target);camera.position.add(shift);controls.target.copy(next);cameraFollowEnabled=true;controls.update()}
 window.addEventListener('keydown',e=>{
  const tag=e.target?.tagName?.toLowerCase();
  if(tag==='input'||tag==='textarea'||e.target?.isContentEditable)return;
  const key=farmerKeyName(e);
+ if(key==='c'){e.preventDefault();recenterFarmCamera();say('تمت إعادة توسيط الكاميرا على المزارع.');return}
  if(['w','a','s','d','shift','space','e'].includes(key)){
   if(key!=='e')e.preventDefault();
   if(!e.repeat&&key==='e')farmerInteract();
@@ -1955,7 +1958,8 @@ function farmerInteract(){
  if(nearestPlot>=0){action(nearestPlot);return}
  say('اقترب من حوض زراعي أو حيوان للتفاعل معه.');
 }
-function animate(){requestAnimationFrame(animate);const delta=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;
+let lastRenderTime=0;const FRAME_INTERVAL=1000/60;
+function animate(now=0){requestAnimationFrame(animate);if(now-lastRenderTime<FRAME_INTERVAL)return;lastRenderTime=now;const delta=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;
  const inputX=(farmerKeys.d?1:0)-(farmerKeys.a?1:0),inputZ=(farmerKeys.s?1:0)-(farmerKeys.w?1:0);
  let moving=Math.hypot(inputX,inputZ)>0;
  if(moving)farmerManualControl=true;
@@ -1998,7 +2002,7 @@ function animate(){requestAnimationFrame(animate);const delta=Math.min(clock.get
   if(farmerPause>0&&a.side<0&&!farmerManualControl)a.pivot.rotation.z=-.24+Math.sin(t*2)*.035;
  });
  const oldTarget=controls.target.clone();cameraTarget.set(farmerActor.group.position.x,.45,farmerActor.group.position.z);
- controls.target.lerp(cameraTarget,Math.min(1,delta*3.8));camera.position.add(controls.target.clone().sub(oldTarget));bladeMesh.rotation.z=Math.sin(t*.55)*.018;flowerMesh.rotation.y=Math.sin(t*.22)*.025;butterflies.forEach((b,i)=>{const p=t*.42+b.phase;b.group.position.set(b.centerX+Math.sin(p)*1.15,.72+Math.sin(t*2.4+b.phase)*.18,b.centerZ+Math.cos(p*.83)*.78);b.group.rotation.y=-p*.65;b.group.rotation.z=Math.sin(p*1.6)*.12;const flap=Math.sin(t*13+b.phase)*.72;b.wings.forEach(w=>{w.mesh.rotation.z=w.side*flap})});cropViews.forEach((crop,i)=>{if(crop)crop.rotation.z=Math.sin(t*1.45+i*.63)*.025});pondPlants.forEach(p=>{p.group.rotation.z=Math.sin(t*1.15+p.phase)*.055});pondRipples.forEach((ring,i)=>{const pulse=(t*.22+i/3)%1;ring.scale.setScalar(.65+pulse*1.5);ring.material.opacity=.32*(1-pulse)});moteBase.forEach((m,i)=>{motePositions[i*3]=m.x+Math.sin(t*.32+m.phase)*.16;motePositions[i*3+1]=.8+((m.y-.8+t*.12+i*.037)%3.1);motePositions[i*3+2]=m.z+Math.cos(t*.27+m.phase)*.13});moteGeometry.attributes.position.needsUpdate=true;sun.position.x=-12+Math.sin(t*.035)*2.5;sun.intensity=(game.seasonIndex===3?1.72:2.05)+Math.sin(t*.09)*.16;
+ if(cameraFollowEnabled){controls.target.lerp(cameraTarget,Math.min(1,delta*3.8));camera.position.add(controls.target.clone().sub(oldTarget));}bladeMesh.rotation.z=Math.sin(t*.55)*.018;flowerMesh.rotation.y=Math.sin(t*.22)*.025;butterflies.forEach((b,i)=>{const p=t*.42+b.phase;b.group.position.set(b.centerX+Math.sin(p)*1.15,.72+Math.sin(t*2.4+b.phase)*.18,b.centerZ+Math.cos(p*.83)*.78);b.group.rotation.y=-p*.65;b.group.rotation.z=Math.sin(p*1.6)*.12;const flap=Math.sin(t*13+b.phase)*.72;b.wings.forEach(w=>{w.mesh.rotation.z=w.side*flap})});cropViews.forEach((crop,i)=>{if(crop)crop.rotation.z=Math.sin(t*1.45+i*.63)*.025});pondPlants.forEach(p=>{p.group.rotation.z=Math.sin(t*1.15+p.phase)*.055});pondRipples.forEach((ring,i)=>{const pulse=(t*.22+i/3)%1;ring.scale.setScalar(.65+pulse*1.5);ring.material.opacity=.32*(1-pulse)});moteBase.forEach((m,i)=>{motePositions[i*3]=m.x+Math.sin(t*.32+m.phase)*.16;motePositions[i*3+1]=.8+((m.y-.8+t*.12+i*.037)%3.1);motePositions[i*3+2]=m.z+Math.cos(t*.27+m.phase)*.13});moteGeometry.attributes.position.needsUpdate=true;sun.position.x=-12+Math.sin(t*.035)*2.5;sun.intensity=(game.seasonIndex===3?1.72:2.05)+Math.sin(t*.09)*.16;
  const weather=currentWeather(),isRain=weather.key==='rainy',isWind=weather.key==='windy',isSnow=game.seasonIndex===3;
  weatherPoints.visible=isRain||isSnow;
  weatherPoints.material.color.set(isSnow?'#f4f7ff':'#c7e4ef');
