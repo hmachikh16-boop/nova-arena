@@ -31,6 +31,21 @@ async function readRuntimeFiles() {
   }
 }
 
+async function readFarm3dRuntime() {
+  try {
+    const pointer = JSON.parse(await fs.readFile(path.join(RUNTIME_DIR(), 'current-runtime.json'), 'utf8'));
+    if (!/^\\d+\\.\\d+\\.\\d+$/.test(String(pointer.version || ''))) return null;
+    const folder = path.join(RUNTIME_DIR(), pointer.version);
+    const [js, css] = await Promise.all([
+      fs.readFile(path.join(folder, 'farm3d.bundle.js'), 'utf8'),
+      fs.readFile(path.join(folder, 'farm3d.css'), 'utf8')
+    ]);
+    return { version: pointer.version, js, css };
+  } catch {
+    return null;
+  }
+}
+
 function sendRuntimeUpdate(status, message = '') {
   if (win && !win.isDestroyed()) win.webContents.send('runtime-update-status', { status, message });
 }
@@ -45,7 +60,10 @@ async function checkRuntimeUpdates() {
       throw new Error('بيان تحديثات الميزات غير صالح.');
     }
     const required = ['game.js', 'style.css'];
-    for (const name of required) {
+    const farm3dFiles = ['farm3d.bundle.js', 'farm3d.css'];
+    const hasFarm3dRuntime = farm3dFiles.some(name => manifest.files[name] != null);
+    const filesToDownload = hasFarm3dRuntime ? required.concat(farm3dFiles) : required;
+    for (const name of filesToDownload) {
       const item = manifest.files[name];
       if (!item || item.file !== name || !/^[a-f0-9]{64}$/i.test(item.sha256 || '')) {
         throw new Error('بيانات الملف ' + name + ' غير صالحة.');
@@ -58,7 +76,7 @@ async function checkRuntimeUpdates() {
       return { ok: true, updated: false, version: current.version };
     }
     const downloaded = {};
-    for (const name of required) {
+    for (const name of filesToDownload) {
       const fileResponse = await fetch(RUNTIME_RAW + name, { headers: { 'Cache-Control': 'no-cache' } });
       if (!fileResponse.ok) throw new Error('تعذر تنزيل ' + name + ' (' + fileResponse.status + ')');
       const bytes = Buffer.from(await fileResponse.arrayBuffer());
@@ -191,6 +209,7 @@ app.whenReady().then(() => {
 });
 ipcMain.handle('get-live-content', () => readLiveContent());
 ipcMain.handle('get-runtime-files', () => readRuntimeFiles());
+ipcMain.handle('get-farm3d-runtime', () => readFarm3dRuntime());
 ipcMain.handle('check-for-updates', async () => {
   const contentResult = await checkLiveContentUpdates();
   const runtimeResult = await checkRuntimeUpdates();
