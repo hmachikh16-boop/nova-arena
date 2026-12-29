@@ -1,0 +1,67 @@
+name: Publish live 3D runtime
+on:
+  push:
+    branches: [main]
+    paths:
+      - '3d/farm3d.js'
+      - '3d/farm3d.css'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'main.cjs'
+      - 'preload.cjs'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: terra-verde-live-runtime
+  cancel-in-progress: false
+jobs:
+  publish-runtime:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build 3D runtime bundle
+        run: |
+          npm install --no-audit --no-fund
+          npm run build:renderer
+          cp 3d/farm3d.bundle.js live-updates/farm3d.bundle.js
+          cp 3d/farm3d.css live-updates/farm3d.css
+      - name: Update runtime manifest and publish bundle
+        shell: bash
+        run: |
+          node <<'NODE'
+          const fs = require('fs');
+          const crypto = require('crypto');
+          const manifestPath = 'live-updates/manifest.json';
+          const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+          const parts = String(manifest.version || '1.0.0').split('.').map(Number);
+          while (parts.length < 3) parts.push(0);
+          parts[2] += 1;
+          manifest.version = parts.join('.');
+          manifest.files = manifest.files || {};
+          const sources = {
+            'game.js': 'live-updates/game.js',
+            'style.css': 'live-updates/style.css',
+            'farm3d.bundle.js': 'live-updates/farm3d.bundle.js',
+            'farm3d.css': 'live-updates/farm3d.css'
+          };
+          for (const [name, file] of Object.entries(sources)) {
+            const bytes = fs.readFileSync(file);
+            manifest.files[name] = {
+              file: name,
+              sha256: crypto.createHash('sha256').update(bytes).digest('hex')
+            };
+          }
+          fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\n');
+          console.log('Published runtime version:', manifest.version);
+          NODE
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add live-updates/farm3d.bundle.js live-updates/farm3d.css live-updates/manifest.json
+          git commit -m "Publish live 3D runtime bundle" || echo "No runtime changes to publish"
+          git push origin HEAD:main

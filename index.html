@@ -23,6 +23,23 @@
 </main>
 <footer><span>🌿 Terra Verde</span><span>كل يوم فرصة لشيء جديد</span><span>إصدار محرك 3D</span></footer>
 </div>
-<div id="updateToast" class="update-toast" role="status"><span id="updateText">حالة التحديث</span><button id="installUpdate" hidden>إعادة التشغيل وتثبيت التحديث</button></div>
-<script src="3d/farm3d.bundle.js"></script>
+<div id="updateToast" class="update-toast" role="status"><span id="updateText">حالة التحديث</span><button id="applyRuntimeUpdate" hidden>إعادة تحميل تحسينات المزرعة</button><button id="installUpdate" hidden>إعادة التشغيل وتثبيت تحديث البرنامج</button></div>
+<script>
+(async function loadFarm3dRuntime(){
+  let runtime=null;
+  try {
+    if(window.terraDesktop&&window.terraDesktop.getFarm3dRuntime) runtime=await window.terraDesktop.getFarm3dRuntime();
+  } catch(error) { console.warn('[Terra Verde] Live 3D runtime unavailable; using embedded engine.',error); }
+  if(runtime&&runtime.css){
+    const liveStyle=document.createElement('style');
+    liveStyle.id='farm3d-live-style';
+    liveStyle.textContent=runtime.css;
+    document.head.appendChild(liveStyle);
+  }
+  const engine=document.createElement('script');
+  if(runtime&&runtime.js){engine.text=runtime.js;engine.dataset.runtimeVersion=runtime.version||'live';}
+  else {engine.src='3d/farm3d.bundle.js';}
+  document.body.appendChild(engine);
+})();
+</script>
 </body></html>
