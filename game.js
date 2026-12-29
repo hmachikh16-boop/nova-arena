@@ -1,9 +1,10 @@
 const canvas=document.querySelector('#farm'),ctx=canvas.getContext('2d'),msg=document.querySelector('#msg');
 const W=1000,H=650,COLS=10,ROWS=8,CW=100,CH=81.25;
 let mode='hoe';
-const fresh=()=>({money:30,seeds:5,stock:0,plots:Array.from({length:80},()=>({tilled:false,crop:false,water:0,age:0}))});
+const CROPS={wheat:{name:'القمح',emoji:'🌾',value:8,color:'#e7c45d'},carrot:{name:'الجزر',emoji:'🥕',value:14,color:'#e68b45'},pumpkin:{name:'القرع',emoji:'🎃',value:24,color:'#e98d3d'}};
+const fresh=()=>({money:100,seeds:10,stock:0,stockValue:0,activeCrop:'wheat',plots:Array.from({length:80},()=>({tilled:false,crop:false,water:0,age:0,kind:'wheat'}))});
 let game=fresh();
-try{const saved=JSON.parse(localStorage.getItem('terra-verde-save'));if(saved&&Array.isArray(saved.plots)&&saved.plots.length===80)game={...fresh(),...saved}}catch{}
+try{const saved=JSON.parse(localStorage.getItem('terra-verde-save'));if(saved&&Array.isArray(saved.plots)&&saved.plots.length===80)game={...fresh(),...saved,stockValue:Number.isFinite(saved.stockValue)?saved.stockValue:(saved.stock||0)*8,plots:saved.plots.map(p=>({...{tilled:false,crop:false,water:0,age:0,kind:'wheat'},...p,kind:CROPS[p.kind]?p.kind:'wheat'}))}}catch{}
 const rand=(n)=>{const v=Math.sin(n*127.1+311.7)*43758.5453;return v-Math.floor(v)};
 function rounded(x,y,w,h,r,color){ctx.fillStyle=color;ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill()}
 function drawBackground(){
@@ -37,14 +38,15 @@ function drawPlot(p,i){
   for(let r=0;r<4;r++){ctx.beginPath();ctx.moveTo(x+9,y+10+r*11);ctx.quadraticCurveTo(x+28,y+7+r*11,x+50,y+10+r*11);ctx.stroke()}
   if(p.water){ctx.fillStyle='#78b4c0aa';for(let k=0;k<4;k++){ctx.beginPath();ctx.ellipse(x+13+k*11,y+15+(k%2)*19,5,2,0,0,7);ctx.fill()}}
  }
- if(p.crop)drawCrop(x+29,y+29,p.age,p.water);
+ if(p.crop)drawCrop(x+29,y+29,p.age,p.water,p.kind);
  else if(!p.tilled){for(let k=0;k<3;k++){ctx.fillStyle='#c4d58a77';ctx.beginPath();ctx.arc(x+12+k*16,y+12+(k%2)*29,2,0,7);ctx.fill()}}
 }
-function drawCrop(x,y,age,water){
+function drawCrop(x,y,age,water,kind='wheat'){
+ const crop=CROPS[kind]||CROPS.wheat;
  const growth=Math.min(1,(age+1)/3),height=10+growth*22;
  ctx.strokeStyle='#315e37';ctx.lineWidth=3;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x,y+13);ctx.quadraticCurveTo(x-2,y-height/2,x,y-height);ctx.stroke();
  for(let side of [-1,1]){ctx.fillStyle=age>=3?'#d4b84f':'#83bd59';ctx.beginPath();ctx.ellipse(x+side*7,y-height*.55,8*growth,4*growth,side*.5,0,Math.PI*2);ctx.fill()}
- if(age>=3){ctx.fillStyle='#e8bd50';ctx.beginPath();ctx.arc(x,y-height-2,7,0,7);ctx.fill();ctx.fillStyle='#fff0ad';ctx.beginPath();ctx.arc(x-2,y-height-4,2,0,7);ctx.fill()}
+ if(age>=3){ctx.fillStyle=crop.color;ctx.beginPath();if(kind==='pumpkin'){ctx.ellipse(x,y-height-2,9,7,0,0,Math.PI*2)}else if(kind==='carrot'){ctx.moveTo(x,y-height-10);ctx.lineTo(x+7,y-height+3);ctx.lineTo(x-7,y-height+3);ctx.closePath()}else{ctx.ellipse(x,y-height-2,8,5,-.3,0,Math.PI*2)}ctx.fill();ctx.fillStyle='#fff0ad';ctx.beginPath();ctx.arc(x-2,y-height-4,2,0,7);ctx.fill()}
  if(water){ctx.fillStyle='#c2e8e7';ctx.beginPath();ctx.arc(x+14,y-13,3,0,7);ctx.fill()}
 }
 function draw(){
@@ -64,12 +66,14 @@ canvas.addEventListener('click',e=>{
  const col=Math.floor((px-165)/67),row=Math.floor((py-91)/67);if(col<0||col>=10||row<0||row>=8){say('اختر إحدى قطع الأرض داخل الحقل.');return}
  const p=game.plots[row*10+col];let t='لا يمكن تنفيذ هذه العملية الآن.';
  if(mode==='hoe'&&!p.crop){p.tilled=true;t='تم حرث الأرض وتجهيزها للزراعة.'}
- if(mode==='plant'&&p.tilled&&!p.crop&&game.seeds>0){p.crop=true;p.age=0;p.water=0;game.seeds--;t='نمت بذرتك الأولى! لا تنسَ سقيها.'}
+ if(mode==='plant'&&p.tilled&&!p.crop&&game.seeds>0){p.crop=true;p.age=0;p.water=0;p.kind=game.activeCrop;t='زرعت '+CROPS[p.kind].name+'! لا تنسَ سقيها.'}
  if(mode==='water'&&p.crop&&p.age<3){p.water++;p.age=Math.min(3,p.age+1);t=p.age===3?'رائع! محصولك نضج وأصبح جاهزاً للحصاد.':'تم سقي النبتة. تحتاج إلى '+(3-p.age)+' سقيات أخرى.'}
- if(mode==='harvest'&&p.crop&&p.age===3){p.crop=false;p.age=0;p.water=0;game.stock++;game.seeds++;t='حصاد موفق! حصلت على محصول وبذرة جديدة.'}
+ if(mode==='harvest'&&p.crop&&p.age===3){const harvested=CROPS[p.kind]||CROPS.wheat;p.crop=false;p.age=0;p.water=0;game.stock++;game.stockValue+=harvested.value;game.seeds++;t='حصاد '+harvested.name+' بنجاح! قيمته '+harvested.value+' ذهب.'}
  say(t);draw();
 });
-document.querySelector('#sell').onclick=()=>{if(game.stock){const earned=game.stock*8;game.money+=earned;say('تم بيع '+game.stock+' من المحاصيل مقابل '+earned+' قطعة ذهبية.');game.stock=0}else say('مخزنك فارغ. ازرع واحصد أولاً.');draw()};
+document.querySelector('#sell').onclick=()=>{if(game.stock){const earned=game.stockValue||game.stock*8;game.money+=earned;say('تم بيع '+game.stock+' من المحاصيل مقابل '+earned+' قطعة ذهبية.');game.stock=0;game.stockValue=0}else say('مخزنك فارغ. ازرع واحصد أولاً.');draw()};
+document.querySelectorAll('[data-crop]').forEach(button=>button.addEventListener('click',()=>{game.activeCrop=button.dataset.crop;document.querySelectorAll('[data-crop]').forEach(b=>b.classList.toggle('active',b===button));say('المحصول المختار: '+CROPS[game.activeCrop].name+'. ازرعه في أرض محروثة.');}));
+document.querySelector('#buySeeds').onclick=()=>{if(game.money<15){say('تحتاج إلى 15 قطعة ذهبية لشراء حزمة البذور.');return}game.money-=15;game.seeds+=5;say('اشتريت 5 بذور جديدة. اختر المحصول وابدأ الزراعة.');draw()};
 document.querySelector('#save').onclick=()=>{try{localStorage.setItem('terra-verde-save',JSON.stringify(game));say('تم حفظ تقدم مزرعتك على هذا الحاسوب بنجاح.')}catch{say('تعذر الحفظ على هذا الجهاز.')}};
 draw();
 
