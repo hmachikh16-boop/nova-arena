@@ -977,7 +977,6 @@ function addCattleFarm(){
  for(let i=0;i<3;i++){const shaft=box(toolShed,.06,1.18,.06,woodLight,-.75+i*.52,.82,.18);shaft.rotation.z=(i-1)*.1;box(toolShed,.34,.09,.08,stone,-.75+i*.52,1.42,.18)}
  /* Four detailed stylized cows in the fenced pasture. */
  const cowSpots=mat('#51463c'),cowWhite=mat('#eee8d8'),cowCream=mat('#d7c7a5'),muzzle=mat('#c98979'),horn=mat('#d8c59c'),hoof=mat('#51443a');
- const cattleActors=[];
  const makeCow=(x,z,scale,turn,index)=>{
   const cow=new THREE.Group();cow.position.set(x,0,z);cow.rotation.y=turn;cow.scale.setScalar(scale);ranch.add(cow);
   const part=(geo,material,px,py,pz,parent=cow)=>{const m=new THREE.Mesh(geo,material);m.position.set(px,py,pz);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m};
@@ -1901,7 +1900,7 @@ function animate(){requestAnimationFrame(animate);const delta=Math.min(clock.get
   const dz=-Math.sin(phase*.72)*.72*cow.roamZ*cow.speed*.55;
   cow.group.position.set(cow.homeX+Math.sin(phase)*cow.roamX,.015+Math.abs(stride)*.018,cow.homeZ+Math.cos(phase*.72)*cow.roamZ);
   if(Math.hypot(dx,dz)>.012)cow.group.rotation.y=Math.atan2(dx,dz);
-  cow.head.rotation.x=grazing?.48+Math.sin(t*1.8+cow.phase)*.035:Math.sin(t*.8+cow.phase)*.045;
+  cow.head.rotation.x=grazing ? .48+Math.sin(t*1.8+cow.phase)*.035 : Math.sin(t*.8+cow.phase)*.045;
   cow.head.rotation.z=Math.sin(t*.65+cow.phase)*.035;
   cow.tail.rotation.x=-.12+Math.sin(t*2.1+cow.phase)*.34;
   cow.tail.rotation.z=Math.sin(t*1.55+cow.phase)*.16;
@@ -1909,7 +1908,7 @@ function animate(){requestAnimationFrame(animate);const delta=Math.min(clock.get
    const offset=(j===0||j===3)?0:Math.PI;
    const swing=grazing?Math.sin(t*.7+cow.phase+j)*.025:Math.sin(phase*2.2+offset)*.34;
    leg.hip.rotation.x=swing;
-   leg.knee.rotation.x=grazing?.025:Math.max(0,-Math.sin(phase*2.2+offset))*.42;
+   leg.knee.rotation.x=grazing ? .025 : Math.max(0,-Math.sin(phase*2.2+offset))*.42;
   });
  });
  actors.forEach((a,i)=>{const phase=t*a.walkSpeed+a.phase,px=Math.sin(phase)*a.roamX,pz=Math.cos(phase*.72)*a.roamZ,dx=Math.cos(phase)*a.roamX*a.walkSpeed,dz=-Math.sin(phase*.72)*.72*a.roamZ*a.walkSpeed;a.group.position.x=a.baseX+px;a.group.position.z=a.baseZ+pz;a.group.position.y=.12+Math.abs(Math.sin(phase*2.1))*.025;a.group.rotation.y=Math.atan2(dx,dz);if(a.head){const peck=a.type==='chicken'?Math.max(0,Math.sin(t*1.35+a.phase))*.18:0;a.head.rotation.z=Math.sin(t*1.15+a.phase)*.055+peck}if(a.tail)a.tail.rotation.z=Math.sin(t*1.8+a.phase)*.16;a.legs?.forEach((leg,j)=>{leg.rotation.x=Math.sin(phase*2.3+a.phase+(j%2)*Math.PI)*.22})});
