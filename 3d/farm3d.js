@@ -241,12 +241,12 @@ addGardenPatch(-11.15,-5.15,1.2);
 addGardenPatch(-6.55,-6.65,2.4);
 addGardenPatch(6.35,-5.55,3.1);
 addGardenPatch(9.65,-7.15,4.6);
-for(const [x,z,s] of [[-12,6,1.2],[-11,2,.9],[11,5,1.1],[12,-1,.8],[-8,8,.7],[8,8,.8],[-13,-4,.8],[13,-6,.7]])addTree(x,z,s);
-const pathMesh=new THREE.Mesh(new THREE.BoxGeometry(23,.055,2.2),pathMaterial);pathMesh.position.set(0,.015,-3.9);pathMesh.receiveShadow=true;scene.add(pathMesh);
+for(const [x,z,s] of [[-12,6,1.2],[-11,2,.9],[11,5,1.1],[12,-1,.8],[-8,8,.7],[8,8,.8],[-13,-4,.8],[13,-6,.7],[-15,11,1.15],[15,11,1.05],[-15,-9,.9],[15,-9,1.1]])addTree(x,z,s);
+const pathMesh=new THREE.Mesh(new THREE.BoxGeometry(23,.055,1.65),pathMaterial);pathMesh.position.set(0,.015,10.35);pathMesh.receiveShadow=true;scene.add(pathMesh);
 const pathPavers=new THREE.InstancedMesh(new THREE.BoxGeometry(.62,.075,.42),stone,25);
 const paverDummy=new THREE.Object3D();
 for(let i=0;i<25;i++){
- const x=-10.8+i*.9,z=-3.9+Math.sin(i*.72)*.23;
+ const x=-10.8+i*.9,z=10.35+Math.sin(i*.72)*.23;
  paverDummy.position.set(x,.075,z);paverDummy.rotation.y=(i%3-1)*.09;
  paverDummy.scale.set(.82+(i%4)*.08,1,.82+(i%3)*.09);paverDummy.updateMatrix();
  pathPavers.setMatrixAt(i,paverDummy.matrix);
@@ -255,23 +255,20 @@ pathPavers.instanceMatrix.needsUpdate=true;scene.add(pathPavers);
 const pathEdgeMat=mat('#8e8061');
 for(const side of [-1,1]){
  const edge=new THREE.Mesh(new THREE.BoxGeometry(22.8,.045,.11),pathEdgeMat);
- edge.position.set(0,.025,-3.9+side*1.12);edge.receiveShadow=true;scene.add(edge);
+ edge.position.set(0,.025,10.35+side*.85);edge.receiveShadow=true;scene.add(edge);
 }
-/* Short dirt spurs connect the main road to the livestock entrances. */
-const spurGeometry=new THREE.BoxGeometry(1.05,.04,2.65);
+/* A side lane links the barn approach to the relocated southern road without crossing crop beds. */
+const spurGeometry=new THREE.BoxGeometry(1.25,.04,14.2);
 const spurStoneGeometry=new THREE.BoxGeometry(.34,.055,.27);
+const spur=new THREE.Mesh(spurGeometry,pathMaterial);
+spur.position.set(-8.8,.012,3.3);spur.receiveShadow=true;scene.add(spur);
 const spurStones=new THREE.InstancedMesh(spurStoneGeometry,stone,12);
 const spurDummy=new THREE.Object3D();
-let spurIndex=0;
-for(const x of [-8.75,8]){
- const spur=new THREE.Mesh(spurGeometry,pathMaterial);
- spur.position.set(x,.012,-5.2);spur.receiveShadow=true;scene.add(spur);
- for(let i=0;i<6;i++){
-  spurDummy.position.set(x+Math.sin(i*2.1)*.17,.055,-4.08-i*.39);
-  spurDummy.rotation.set(0,(i%3-1)*.18,0);
-  spurDummy.scale.set(.85+(i%2)*.2,1,.85+(i%3)*.08);
-  spurDummy.updateMatrix();spurStones.setMatrixAt(spurIndex++,spurDummy.matrix);
- }
+for(let i=0;i<12;i++){
+ spurDummy.position.set(-8.8+Math.sin(i*2.1)*.17,.055,-2.8+i*1.05);
+ spurDummy.rotation.set(0,(i%3-1)*.18,0);
+ spurDummy.scale.set(.85+(i%2)*.2,1,.85+(i%3)*.08);
+ spurDummy.updateMatrix();spurStones.setMatrixAt(i,spurDummy.matrix);
 }
 spurStones.instanceMatrix.needsUpdate=true;scene.add(spurStones);
 /* Repeated edge pebbles give the road a worn rural outline. */
@@ -280,7 +277,7 @@ const edgeDummy=new THREE.Object3D();
 let edgeIndex=0;
 for(const side of [-1,1]){
  for(let i=0;i<18;i++){
-  edgeDummy.position.set(-11.15+i*1.3,.052,-3.9+side*(.92+(i%3)*.07));
+  edgeDummy.position.set(-11.15+i*1.3,.052,10.35+side*(.72+(i%3)*.07));
   edgeDummy.rotation.set(0,(i*1.7)%3,0);
   edgeDummy.scale.set(.65+(i%4)*.12,.55,.55+(i%3)*.1);
   edgeDummy.updateMatrix();roadEdgeStones.setMatrixAt(edgeIndex++,edgeDummy.matrix);
@@ -326,8 +323,9 @@ let bladeIndex=0;
 for(let row=0;row<12;row++)for(let col=0;col<18;col++){
  const x=-13.2+col*1.55+Math.sin(row*2.1+col)*.22;
  const z=-10.7+row*1.9+Math.cos(col*1.7+row)*.24;
- if(Math.abs(x)<7.5&&Math.abs(z)<7.2)continue;
- if(Math.abs(z+3.9)<1.55&&Math.abs(x)<11.8)continue;
+ if(Math.abs(x)<7.8&&z>-6.6&&z<9.2)continue;
+ if(Math.abs(x+8.8)<1.0&&z>-4&&z<10.9)continue;
+ if(Math.abs(z-10.35)<1.2&&Math.abs(x)<11.8)continue;
  if(Math.hypot(x-10,z-1.7)<3.2)continue;
  if(bladeIndex>=108)break;
  bladeDummy.position.set(x,.16,z);bladeDummy.rotation.set(0,(row+col)*.71,Math.sin(row*col+1)*.2);
