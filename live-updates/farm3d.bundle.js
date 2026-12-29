@@ -30121,7 +30121,7 @@ void main() {
   var renderer;
   try {
     renderer = new WebGLRenderer({ antialias: false, powerPreference: "low-power", alpha: false });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1));
     renderer.setSize(host.clientWidth, host.clientHeight);
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = PCFSoftShadowMap;
@@ -30136,17 +30136,25 @@ void main() {
   var controls = new OrbitControls(camera, renderer.domElement);
   controls.target.set(0, 0, 0);
   controls.enableDamping = true;
-  controls.dampingFactor = 0.075;
+  controls.dampingFactor = 0.085;
+  controls.panSpeed = 0.9;
+  controls.screenSpacePanning = true;
+  controls.enablePan = true;
+  controls.mouseButtons = { LEFT: MOUSE.PAN, MIDDLE: MOUSE.DOLLY, RIGHT: MOUSE.ROTATE };
   controls.minPolarAngle = 0.78;
   controls.maxPolarAngle = 1.23;
   controls.minZoom = 0.72;
   controls.maxZoom = 1.75;
   controls.update();
+  var cameraFollowEnabled = true;
+  controls.addEventListener("start", () => {
+    cameraFollowEnabled = false;
+  });
   scene.add(new HemisphereLight(15398105, 6648654, 1.85));
   var sun = new DirectionalLight(16770493, 2.25);
   sun.position.set(-12, 22, 10);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(1024, 1024);
+  sun.shadow.mapSize.set(512, 512);
   sun.shadow.camera.left = -150;
   sun.shadow.camera.right = 150;
   sun.shadow.camera.top = 132;
@@ -33182,14 +33190,27 @@ void main() {
   };
   var farmerHint = document.createElement("div");
   farmerHint.style.cssText = "position:absolute;left:14px;bottom:14px;z-index:8;padding:9px 12px;border:1px solid rgba(255,255,255,.22);border-radius:12px;background:rgba(24,34,25,.78);color:#fff;font:12px/1.7 system-ui,sans-serif;direction:rtl;pointer-events:none;backdrop-filter:blur(6px);box-shadow:0 4px 18px #0003";
-  farmerHint.innerHTML = '<b style="color:#f2d99b">\u0627\u0644\u062A\u062D\u0643\u0645 \u0628\u0627\u0644\u0645\u0632\u0627\u0631\u0639</b><br>W A S D \xB7 \u062D\u0631\u0643\u0629 &nbsp; | &nbsp; Shift \xB7 \u062C\u0631\u064A<br>Space \xB7 \u0642\u0641\u0632 &nbsp; | &nbsp; E \xB7 \u062A\u0641\u0627\u0639\u0644';
+  farmerHint.innerHTML = '<b style="color:#f2d99b">\u0627\u0644\u062A\u062D\u0643\u0645 \u0628\u0627\u0644\u0645\u0632\u0627\u0631\u0639 \u0648\u0627\u0644\u0643\u0627\u0645\u064A\u0631\u0627</b><br>W A S D \xB7 \u062D\u0631\u0643\u0629 &nbsp; | &nbsp; Shift \xB7 \u062C\u0631\u064A<br>Space \xB7 \u0642\u0641\u0632 &nbsp; | &nbsp; E \xB7 \u062A\u0641\u0627\u0639\u0644<br>\u0627\u0633\u062D\u0628 \u0628\u0632\u0631 \u0627\u0644\u0641\u0623\u0631\u0629 \u0627\u0644\u0623\u064A\u0633\u0631 \u0644\u062A\u062D\u0631\u064A\u0643 \u0627\u0644\u0645\u0634\u0647\u062F \xB7 C \u0644\u0625\u0639\u0627\u062F\u0629 \u0627\u0644\u062A\u0645\u0631\u0643\u0632';
   if (getComputedStyle(host).position === "static") host.style.position = "relative";
   host.appendChild(farmerHint);
   var farmerKeyName = (e) => ({ ArrowUp: "w", ArrowLeft: "a", ArrowDown: "s", ArrowRight: "d", " ": "space" })[e.key] || e.key.toLowerCase();
+  function recenterFarmCamera() {
+    const next = new Vector3(farmerActor.group.position.x, 0.45, farmerActor.group.position.z), shift = next.clone().sub(controls.target);
+    camera.position.add(shift);
+    controls.target.copy(next);
+    cameraFollowEnabled = true;
+    controls.update();
+  }
   window.addEventListener("keydown", (e) => {
     const tag = e.target?.tagName?.toLowerCase();
     if (tag === "input" || tag === "textarea" || e.target?.isContentEditable) return;
     const key = farmerKeyName(e);
+    if (key === "c") {
+      e.preventDefault();
+      recenterFarmCamera();
+      say("\u062A\u0645\u062A \u0625\u0639\u0627\u062F\u0629 \u062A\u0648\u0633\u064A\u0637 \u0627\u0644\u0643\u0627\u0645\u064A\u0631\u0627 \u0639\u0644\u0649 \u0627\u0644\u0645\u0632\u0627\u0631\u0639.");
+      return;
+    }
     if (["w", "a", "s", "d", "shift", "space", "e"].includes(key)) {
       if (key !== "e") e.preventDefault();
       if (!e.repeat && key === "e") farmerInteract();
@@ -33271,8 +33292,12 @@ void main() {
     }
     say("\u0627\u0642\u062A\u0631\u0628 \u0645\u0646 \u062D\u0648\u0636 \u0632\u0631\u0627\u0639\u064A \u0623\u0648 \u062D\u064A\u0648\u0627\u0646 \u0644\u0644\u062A\u0641\u0627\u0639\u0644 \u0645\u0639\u0647.");
   }
-  function animate() {
+  var lastRenderTime = 0;
+  var FRAME_INTERVAL = 1e3 / 60;
+  function animate(now = 0) {
     requestAnimationFrame(animate);
+    if (now - lastRenderTime < FRAME_INTERVAL) return;
+    lastRenderTime = now;
     const delta = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
     const inputX = (farmerKeys.d ? 1 : 0) - (farmerKeys.a ? 1 : 0), inputZ = (farmerKeys.s ? 1 : 0) - (farmerKeys.w ? 1 : 0);
     let moving = Math.hypot(inputX, inputZ) > 0;
@@ -33331,8 +33356,10 @@ void main() {
     });
     const oldTarget = controls.target.clone();
     cameraTarget.set(farmerActor.group.position.x, 0.45, farmerActor.group.position.z);
-    controls.target.lerp(cameraTarget, Math.min(1, delta * 3.8));
-    camera.position.add(controls.target.clone().sub(oldTarget));
+    if (cameraFollowEnabled) {
+      controls.target.lerp(cameraTarget, Math.min(1, delta * 3.8));
+      camera.position.add(controls.target.clone().sub(oldTarget));
+    }
     bladeMesh.rotation.z = Math.sin(t * 0.55) * 0.018;
     flowerMesh.rotation.y = Math.sin(t * 0.22) * 0.025;
     butterflies.forEach((b, i) => {
