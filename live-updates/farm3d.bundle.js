@@ -28316,6 +28316,26 @@ void main() {
     edge.receiveShadow = true;
     scene.add(edge);
   }
+  var spurGeometry = new BoxGeometry(1.05, 0.04, 2.65);
+  var spurStoneGeometry = new BoxGeometry(0.34, 0.055, 0.27);
+  var spurStones = new InstancedMesh(spurStoneGeometry, stone, 12);
+  var spurDummy = new Object3D();
+  var spurIndex = 0;
+  for (const x of [-8.75, 8]) {
+    const spur = new Mesh(spurGeometry, pathMaterial);
+    spur.position.set(x, 0.012, -5.2);
+    spur.receiveShadow = true;
+    scene.add(spur);
+    for (let i = 0; i < 6; i++) {
+      spurDummy.position.set(x + Math.sin(i * 2.1) * 0.17, 0.055, -4.08 - i * 0.39);
+      spurDummy.rotation.set(0, (i % 3 - 1) * 0.18, 0);
+      spurDummy.scale.set(0.85 + i % 2 * 0.2, 1, 0.85 + i % 3 * 0.08);
+      spurDummy.updateMatrix();
+      spurStones.setMatrixAt(spurIndex++, spurDummy.matrix);
+    }
+  }
+  spurStones.instanceMatrix.needsUpdate = true;
+  scene.add(spurStones);
   var pond = new Mesh(new CylinderGeometry(2.3, 2.6, 0.18, 32), water);
   pond.scale.z = 0.75;
   pond.position.set(10, 0.04, 1.7);
