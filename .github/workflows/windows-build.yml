@@ -11,6 +11,8 @@ on:
       - 'index.html'
       - 'game.js'
       - 'style.css'
+      - 'build/icon.svg'
+      - 'scripts/create-icon.cjs'
 permissions:
   contents: write
 jobs:
@@ -26,7 +28,6 @@ jobs:
       - name: Prepare installer
         shell: pwsh
         run: |
-          # Keep the exact filename referenced by latest.yml for electron-updater.
           $installer = Get-ChildItem dist -Filter '*.exe' -File | Where-Object { $_.Name -ne 'Terra-Verde-Setup.exe' -and $_.Name -notlike '*uninstaller*' } | Select-Object -First 1
           if (-not $installer) { throw "Installer not found" }
           Copy-Item $installer.FullName dist/Terra-Verde-Setup.exe
@@ -47,8 +48,7 @@ jobs:
           $version = node -p "require('./package.json').version"
           $tag = "v$version"
           gh release view $tag *> $null
-          if ($LASTEXITCODE -ne 0) { gh release create $tag --title "Terra Verde $version" --notes "New crops, seed shop, improved farm progression, and desktop updates." --target $env:GITHUB_SHA }
+          if ($LASTEXITCODE -ne 0) { gh release create $tag --title "Terra Verde $version" --notes "Custom illustrated game icon, refreshed Windows installer, and desktop shortcuts." --target $env:GITHUB_SHA }
           if ($LASTEXITCODE -ne 0) { throw "Release creation failed" }
-          # Upload both the original installer (required by latest.yml) and the friendly download name.
           gh release upload $tag dist/*.exe dist/latest.yml dist/*.blockmap --clobber
           if ($LASTEXITCODE -ne 0) { throw "Release upload failed" }
