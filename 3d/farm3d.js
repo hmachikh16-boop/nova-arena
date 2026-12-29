@@ -91,8 +91,27 @@ function addTree(x,z,size=1){
   undergrowth.castShadow=true;
  }
 }
-function addBarn(x,z){const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);box(g,3.7,2.5,2.8,wood,0,1.25,0);const roof=new THREE.Mesh(new THREE.ConeGeometry(2.65,1.65,4),mat('#914e39'));roof.rotation.y=Math.PI/4;roof.position.set(0,3.25,0);roof.scale.set(1,1,.8);roof.castShadow=true;g.add(roof);box(g,1.05,1.65,.08,soilDark,0,.83,1.45);box(g,.12,2.15,.12,woodLight,-1.9,1.1,0)}
-function addCoop(x,z){const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);box(g,2.4,1.65,2,woodLight,0,.82,0);const roof=new THREE.Mesh(new THREE.ConeGeometry(1.8,.9,4),mat('#a35b42'));roof.rotation.y=Math.PI/4;roof.position.y=2.05;roof.castShadow=true;g.add(roof);box(g,.7,.9,.08,soilDark,0,.45,1.04)}
+function addBarn(x,z){
+ const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
+ box(g,3.7,2.5,2.8,wood,0,1.25,0);
+ const roofMat=mat('#914e39'),roof=new THREE.Mesh(new THREE.ConeGeometry(2.65,1.65,4),roofMat);roof.rotation.y=Math.PI/4;roof.position.set(0,3.25,0);roof.scale.set(1,1,.8);roof.castShadow=true;g.add(roof);
+ box(g,1.05,1.65,.08,soilDark,0,.83,1.45);
+ for(const side of [-1,1]){box(g,.12,2.35,.12,woodLight,side*1.78,1.2,1.43);box(g,.12,2.35,.12,woodLight,side*1.78,1.2,-1.43)}
+ box(g,.09,1.85,.07,woodLight,-.5,.9,1.51);box(g,.09,1.85,.07,woodLight,.5,.9,1.51);box(g,1.05,.09,.07,woodLight,0,1.72,1.51);
+ for(const side of [-1,1]){const win=box(g,.48,.48,.07,mat('#b7c7a0'),side*1.18,1.55,1.49);box(g,.06,.5,.04,wood,side*1.18,1.55,1.54);box(g,.5,.06,.04,wood,side*1.18,1.55,1.54)}
+ box(g,.48,.12,.1,woodLight,0,2.18,1.48);
+ const lampMat=new THREE.MeshStandardMaterial({color:'#f7d98d',emissive:'#d18c39',emissiveIntensity:.45});
+ for(const side of [-1,1]){box(g,.16,.2,.12,wood,side*1.48,1.1,1.58);sphere(g,.09,lampMat,side*1.48,1.13,1.67,.8,1.2,.8)}
+}
+function addCoop(x,z){
+ const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
+ box(g,2.4,1.65,2,woodLight,0,.82,0);
+ const roof=new THREE.Mesh(new THREE.ConeGeometry(1.8,.9,4),mat('#a35b42'));roof.rotation.y=Math.PI/4;roof.position.y=2.05;roof.castShadow=true;g.add(roof);
+ box(g,.7,.9,.08,soilDark,0,.45,1.04);
+ for(const side of [-1,1]){box(g,.08,1.35,.08,wood,-1.12,.68,1.05);box(g,.08,1.35,.08,wood,1.12,.68,1.05);box(g,2.3,.08,.08,wood,0,1.28,1.05)}
+ for(let i=0;i<3;i++){box(g,.38,.3,.18,soilDark,-.65+i*.65,.58,1.08);box(g,.42,.055,.2,woodLight,-.65+i*.65,.76,1.08)}
+ const vent=box(g,.62,.32,.07,wood,0,1.55,1.03);box(g,.08,.34,.04,woodLight,0,1.55,1.08);
+}
 addBarn(-9,-6.3);addCoop(8,-6.2);
 for(const [x,z,s] of [[-12,6,1.2],[-11,2,.9],[11,5,1.1],[12,-1,.8],[-8,8,.7],[8,8,.8],[-13,-4,.8],[13,-6,.7]])addTree(x,z,s);
 const pathMesh=new THREE.Mesh(new THREE.BoxGeometry(23,.055,2.2),pathMaterial);pathMesh.position.set(0,.015,-3.9);pathMesh.receiveShadow=true;scene.add(pathMesh);
@@ -195,14 +214,65 @@ function buildBeds(){
  }
 }
 buildBeds();
-function makeCrop(kind,age){const g=new THREE.Group(),def=crops[kind]||crops.wheat,p=(age+1)/(def.days+1),stem=mat('#477d3d'),foliage=mat('#70a64e');if(kind==='wheat'){for(let n=0;n<4;n++){const s=box(g,.055,.45*p,.055,stem,(n-1.5)*.16,.28*p,0);s.rotation.z=(n-1.5)*-.13;for(let j=0;j<2;j++){const l=sphere(g,.09,foliage,(n-1.5)*.16+(j?-.11:.11),.2*p+j*.07,0,1,.38,.8);l.rotation.z=j?-.5:.5}}if(p>.65)sphere(g,.075,mat('#e3c46d'),0,.5*p,0,.7,1.6,.7)}else if(kind==='carrot'){for(let n=0;n<5;n++){const l=sphere(g,.12,foliage,Math.cos(n*1.25)*.16,.23*p+Math.sin(n)*.07,Math.sin(n*1.25)*.16,.55,1.8,.55);l.rotation.z=Math.cos(n)*.35}if(p>.72){const root=new THREE.Mesh(new THREE.ConeGeometry(.13,.45,7),mat('#e98239'));root.position.y=-.06;root.rotation.x=Math.PI;root.castShadow=true;g.add(root)}}else{sphere(g,.25,foliage,0,.15,0,1.4,.38,1.1);for(let n=0;n<4;n++)sphere(g,.11,leafLight,Math.cos(n*1.57)*.38,.18,Math.sin(n*1.57)*.32,1.3,.35,1);if(p>.75){sphere(g,.27,mat('#df8135'),.08,.18,0);sphere(g,.07,stem,.08,.47,0,.5,1.5,.5)}}g.position.y=.28;return g}
+function makeCrop(kind,age){
+ const g=new THREE.Group(),def=crops[kind]||crops.wheat;
+ const progress=Math.min(1,(age+1)/(def.days+1));
+ const stem=mat('#477d3d'),leafMat=mat('#70a64e'),leafDark=mat('#527d3d');
+ const leafBlade=(x,y,z,angle,scale=1)=>{const l=sphere(g,.105,leafMat,x,y,z,.48*scale,1.9*scale,.62*scale);l.rotation.z=angle;return l};
+ if(kind==='wheat'){
+  for(let n=0;n<5;n++){
+   const x=(n-2)*.145,lean=(n-2)*-.105;
+   const stalk=box(g,.052,.68*progress,.052,stem,x,.28*progress,0);stalk.rotation.z=lean;
+   leafBlade(x-.11,.23*progress,0,-.72,.82);leafBlade(x+.1,.36*progress,0,.72,.78);
+   if(progress>.58){const head=sphere(g,.073,mat('#d9b85d'),x+lean,.62*progress,.015,.62,1.9,.62);head.rotation.z=lean}
+  }
+ }else if(kind==='carrot'){
+  for(let n=0;n<7;n++){const a=n*Math.PI*2/7;const l=leafBlade(Math.cos(a)*.13,.28*progress,Math.sin(a)*.13,Math.cos(a)*.48,.9+progress*.2);l.rotation.x=Math.sin(a)*.28}
+  if(progress>.45){const root=new THREE.Mesh(new THREE.ConeGeometry(.15,.5*progress,8),mat('#e98239'));root.position.set(0,.015,0);root.rotation.x=Math.PI;root.castShadow=true;g.add(root);const crown=sphere(g,.09,mat('#f3a14e'),0,.22*progress,0,1,.45,1);crown.castShadow=true}
+ }else{
+  const vine=sphere(g,.28,leafDark,0,.08,0,1.55,.35,1.35);
+  for(let n=0;n<6;n++){const a=n*Math.PI/3;const l=sphere(g,.15,leafMat,Math.cos(a)*.3,.17,Math.sin(a)*.28,.8,.35,1.45);l.rotation.y=a;l.rotation.z=Math.cos(a)*.22}
+  if(progress>.68){const pumpkin=sphere(g,.27,mat('#df8135'),.08,.2,0,1.05,.9,1.05);for(let n=0;n<5;n++){const rib=sphere(g,.035,mat('#f3a24c'),.08+Math.cos(n*Math.PI*2/5)*.2,.2,Math.sin(n*Math.PI*2/5)*.2,.8,1.1,.8);rib.rotation.y=n*Math.PI*2/5}const stalk=box(g,.055,.16,.055,stem,.08,.48,0);stalk.rotation.z=-.2}
+ }
+ g.position.y=.28;
+ g.userData.growth=progress;
+ return g;
+}
 function clearGroup(group){group.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material&&!Array.isArray(o.material))o.material.dispose()})}
 function refreshPlots(){game.plots.forEach((p,i)=>{const v=plotViews[i];v.dirt.material=p.tilled?soilDark:soil;v.border.material=p.weed?weedMat:wood;v.lines.visible=p.tilled;if(cropViews[i]){v.group.remove(cropViews[i]);clearGroup(cropViews[i]);cropViews[i]=null}if(waterViews[i]){v.group.remove(waterViews[i]);clearGroup(waterViews[i]);waterViews[i]=null}if(p.crop){const cg=makeCrop(p.kind,p.age);v.group.add(cg);cropViews[i]=cg}if(p.water){const wet=new THREE.Mesh(new THREE.CircleGeometry(.24,16),new THREE.MeshBasicMaterial({color:'#72bac6',transparent:true,opacity:.48,depthWrite:false}));wet.rotation.x=-Math.PI/2;wet.position.set(.35,.27,.3);v.group.add(wet);waterViews[i]=wet}});updateHud()}
 function averageFertility(){const beds=game.plots.filter(p=>p.tilled);return beds.length?Math.round(beds.reduce((a,p)=>a+p.fertility,0)/beds.length):100}
 function updateHud(){const weather=currentWeather(),season=seasons[game.seasonIndex];const dayElement=$('#day');if(dayElement)dayElement.textContent=game.day;$('#gold').textContent=game.money;$('#seeds').textContent=game.seeds;$('#stock').textContent=game.stock;$('#planted').textContent=game.plots.filter(p=>p.crop).length;$('#ready').textContent=game.plots.filter(isRipe).length;$('#fertility').textContent=averageFertility()+'%';$('#fertilityBar').style.width=averageFertility()+'%';$('#compost').textContent=game.compost;$('#weeds').textContent=game.plots.filter(p=>p.weed).length;$('#season').textContent=season.icon+' '+season.name;$('#weather').textContent=weather.icon+' '+weather.name+' '+weather.temp+'°';$('#animalCount').textContent=game.animals.length;$('#feedCount').textContent=game.feed;$('#eggs').textContent=game.animalGoods.eggs;$('#milk').textContent=game.animalGoods.milk;$('#wool').textContent=game.animalGoods.wool;$('#dayLabel').textContent='اليوم '+game.day+' · '+season.name;$('#sellCrops').disabled=!game.stock;$('#sellGoods').disabled=!(game.animalGoods.eggs+game.animalGoods.milk+game.animalGoods.wool);$('#saveStatus').textContent='حفظ تلقائي';renderAnimalList();save()}
 function renderAnimalList(){const root=$('#animalList');root.replaceChildren();if(!game.animals.length){const p=document.createElement('p');p.className='empty';p.textContent='لا توجد حيوانات بعد. ابدأ بشراء دجاجة.';root.append(p);return}game.animals.forEach((a,i)=>{const row=document.createElement('div');row.className='animal-row';const icon=document.createElement('span');icon.textContent=animalTypes[a.type].icon;const info=document.createElement('div');const name=document.createElement('b');name.textContent=animalTypes[a.type].name+' #'+(i+1);const status=document.createElement('small');status.textContent=a.fedToday?'تم إطعامها اليوم ✓':'تحتاج إلى الطعام';info.append(name,status);row.append(icon,info);root.append(row)})}
 const actors=[];
-function makeLivestock(type,index){const g=new THREE.Group(),white=mat('#f0eadb'),black=mat('#33383a'),cream=mat('#e9dfc7'),brown=mat('#95643d'),pink=mat('#d58d83'),orange=mat('#e8a23f');if(type==='chicken'){sphere(g,.3,white,0,.3,0,1.2,.85,.9);sphere(g,.18,white,.24,.57,0);sphere(g,.07,mat('#d84d3f'),.27,.77,0,1,.7,.7);const beak=new THREE.Mesh(new THREE.ConeGeometry(.07,.18,5),orange);beak.rotation.z=-Math.PI/2;beak.position.set(.45,.55,0);g.add(beak);sphere(g,.045,black,.34,.59,.13);for(const z of [-.14,.14])box(g,.045,.23,.045,orange,-.04,.09,z)}else{const isCow=type==='cow',bodyMat=isCow?white:cream,body=sphere(g,isCow?.42:.34,bodyMat,0,.42,0,isCow?1.45:1.25,.9,1);if(isCow){for(const [x,z] of [[-.2,.27],[.22,-.25],[-.3,-.23]])sphere(g,.12,black,x,.55,z,1.2,.8,.35)}else{for(let n=0;n<5;n++)sphere(g,.12,white,-.35+n*.17,.67,Math.sin(n*1.2)*.18,1,1,1)}sphere(g,.23,bodyMat,.4,.62,0,1,.95,.9);sphere(g,.045,black,.56,.68,.15);sphere(g,.045,black,.56,.68,-.15);if(isCow){for(const z of [-.13,.13]){const horn=new THREE.Mesh(new THREE.ConeGeometry(.055,.22,5),cream);horn.position.set(.35,.91,z);horn.rotation.z=-.22;g.add(horn)}sphere(g,.13,pink,.6,.48,0,1,.55,.8)}else{for(const z of [-.2,.2]){const ear=sphere(g,.1,pink,.34,.8,z,.6,.5,1.4)}}for(const x of [-.3,.28])for(const z of [-.22,.22])box(g,.09,.35,.09,bodyMat,x,.18,z)}return {group:g,phase:index*1.83,baseX:7.0+(index%3)*.78,baseZ:-3.8+Math.floor(index/3)*.7}}
+function makeLivestock(type,index){
+ const g=new THREE.Group(),white=mat('#f0eadb'),black=mat('#33383a'),cream=mat('#e9dfc7'),brown=mat('#95643d'),pink=mat('#d58d83'),orange=mat('#e8a23f');
+ const legs=[];
+ const addLeg=(x,z,color)=>{const leg=box(g,.085,.34,.085,color,x,.17,z);legs.push(leg);return leg};
+ let head=null,tail=null;
+ if(type==='chicken'){
+  sphere(g,.3,white,0,.34,0,1.2,.82,.92);
+  head=new THREE.Group();head.position.set(.25,.57,0);g.add(head);
+  sphere(head,.17,white,0,0,0);sphere(head,.065,mat('#d84d3f'),.02,.19,0,1,.75,.7);
+  const beak=new THREE.Mesh(new THREE.ConeGeometry(.065,.16,5),orange);beak.rotation.z=-Math.PI/2;beak.position.set(.19,-.015,0);head.add(beak);
+  sphere(head,.035,black,.09,.025,.12);sphere(head,.035,black,.09,.025,-.12);
+  for(const z of [-.14,.14])addLeg(-.04,z,orange);
+  tail=new THREE.Group();tail.position.set(-.31,.47,0);g.add(tail);
+  for(let n=0;n<3;n++){const feather=sphere(tail,.11,white,-.05-n*.04,.08+n*.04,(n-1)*.1,.55,1.3,.55);feather.rotation.z=-.5}
+ }else{
+  const isCow=type==='cow',bodyMat=isCow?white:cream;
+  sphere(g,isCow?.42:.34,bodyMat,0,.42,0,isCow?1.45:1.25,.9,1);
+  if(isCow){for(const [x,z] of [[-.2,.27],[.22,-.25],[-.3,-.23],[.18,.2]])sphere(g,.12,black,x,.55,z,1.2,.8,.35)}
+  else{for(let n=0;n<7;n++)sphere(g,.12,white,-.38+n*.13,.68,Math.sin(n*1.2)*.18,1,1,1)}
+  head=new THREE.Group();head.position.set(.4,.62,0);g.add(head);
+  sphere(head,.23,bodyMat,0,0,0,1,.95,.9);
+  sphere(head,.045,black,.16,.06,.15);sphere(head,.045,black,.16,.06,-.15);
+  if(isCow){for(const z of [-.13,.13]){const horn=new THREE.Mesh(new THREE.ConeGeometry(.055,.22,5),cream);horn.position.set(-.06,.28,z);horn.rotation.z=-.22;head.add(horn)}sphere(head,.13,pink,.2,-.14,0,1,.55,.8)}
+  else{for(const z of [-.2,.2])sphere(head,.1,pink,-.05,.16,z,.6,.5,1.4)}
+  for(const x of [-.3,.28])for(const z of [-.22,.22])addLeg(x,z,bodyMat);
+  tail=new THREE.Group();tail.position.set(-.48,.55,0);g.add(tail);box(tail,.06,.32,.06,brown,0,-.12,0);sphere(tail,.1,brown,0,-.29,0,1,.65,1);
+ }
+ return {group:g,phase:index*1.83,baseX:7.0+(index%3)*.78,baseZ:-3.8+Math.floor(index/3)*.7,legs,head,tail};
+}
 function syncAnimals(){while(actors.length<game.animals.length){const i=actors.length,a=game.animals[i],actor=makeLivestock(a.type,i);actor.group.position.set(actor.baseX,.12,actor.baseZ);scene.add(actor.group);actors.push(actor)}while(actors.length>game.animals.length){const a=actors.pop();scene.remove(a.group);clearGroup(a.group)}}
 function action(index){const p=game.plots[index];if(!p)return;
  if(mode==='hoe'){if(p.weed){p.weed=false;say('أزلت الأعشاب الضارة.')}else if(p.crop){say('احصد المحصول قبل حرث الحوض.');return}else{p.tilled=true;say('تم حرث الحوض وتجهيز التربة.')}}
@@ -232,9 +302,27 @@ function showUpdateNotice(data){if(!data)return;$('#updateText').textContent=dat
 function applyRuntimeNotice(data){if(!data)return;showUpdateNotice(data);$('#installUpdate').hidden=data.status!=='downloaded'}
 function applyFarm3dRuntimeNotice(data){if(!data)return;showUpdateNotice(data);$('#applyRuntimeUpdate').hidden=data.status!=='downloaded'}
 if(window.terraDesktop){window.terraDesktop.onUpdateStatus(applyRuntimeNotice);if(window.terraDesktop.onRuntimeUpdateStatus)window.terraDesktop.onRuntimeUpdateStatus(applyFarm3dRuntimeNotice);$('#applyRuntimeUpdate').addEventListener('click',()=>window.location.reload());window.terraDesktop.onContentUpdateStatus(data=>{if(!data)return;$('#updateText').textContent=data.message||'تحديث المحتوى';$('#updateToast').classList.add('show')});window.terraDesktop.checkUpdates().catch(()=>{});$('#checkUpdates').addEventListener('click',()=>window.terraDesktop.checkUpdates());$('#installUpdate').addEventListener('click',()=>window.terraDesktop.installUpdate());window.terraDesktop.getLiveContent().then(data=>{if(data?.crops)for(const [key,value] of Object.entries(data.crops)){if(crops[key]&&Number.isInteger(value.days)&&value.days>0)crops[key].days=value.days;if(crops[key]&&Number.isFinite(value.value))crops[key].value=value.value}refreshPlots()}).catch(()=>{})}else{$('#checkUpdates').addEventListener('click',()=>say('التحديث التلقائي متاح في نسخة سطح المكتب.'))}
+/* Compact seasonal weather particles: a single point batch, hidden unless needed. */
+const weatherCount=150,weatherPositions=new Float32Array(weatherCount*3),weatherSeeds=[];
+for(let i=0;i<weatherCount;i++){const x=Math.sin(i*17.13)*13,z=Math.cos(i*9.71)*11,y=(i%15)*.62;weatherPositions[i*3]=x;weatherPositions[i*3+1]=y;weatherPositions[i*3+2]=z;weatherSeeds.push({x,y,z,phase:i*.71})}
+const weatherGeometry=new THREE.BufferGeometry();weatherGeometry.setAttribute('position',new THREE.BufferAttribute(weatherPositions,3));
+const weatherPoints=new THREE.Points(weatherGeometry,new THREE.PointsMaterial({color:'#dcecf0',size:.085,transparent:true,opacity:.62,depthWrite:false,sizeAttenuation:true}));
+weatherPoints.visible=false;scene.add(weatherPoints);
+const seasonalSky=['#b9c9b0','#c8d0b0','#c4b99f','#aebdca'];
+
 syncAnimals();refreshPlots();renderAnimalList();updateHud();
 const clock=new THREE.Clock();
-function animate(){requestAnimationFrame(animate);const t=clock.getElapsedTime();bladeMesh.rotation.z=Math.sin(t*.55)*.018;flowerMesh.rotation.y=Math.sin(t*.22)*.025;cropViews.forEach((crop,i)=>{if(crop)crop.rotation.z=Math.sin(t*1.45+i*.63)*.025});pondRipples.forEach((ring,i)=>{const pulse=(t*.22+i/3)%1;ring.scale.setScalar(.65+pulse*1.5);ring.material.opacity=.32*(1-pulse)});moteBase.forEach((m,i)=>{motePositions[i*3]=m.x+Math.sin(t*.32+m.phase)*.16;motePositions[i*3+1]=.8+((m.y-.8+t*.12+i*.037)%3.1);motePositions[i*3+2]=m.z+Math.cos(t*.27+m.phase)*.13});moteGeometry.attributes.position.needsUpdate=true;sun.position.x=-12+Math.sin(t*.035)*2.5;sun.intensity=2.05+Math.sin(t*.09)*.16;actors.forEach((a,i)=>{a.group.position.x=a.baseX+Math.sin(t*.34+a.phase)*.3;a.group.position.z=a.baseZ+Math.cos(t*.29+a.phase)*.22;a.group.position.y=.12+Math.abs(Math.sin(t*2.8+a.phase))*.035;a.group.rotation.y=Math.sin(t*.34+a.phase)*.16});controls.update();renderer.render(scene,camera)}
+function animate(){requestAnimationFrame(animate);const t=clock.getElapsedTime();bladeMesh.rotation.z=Math.sin(t*.55)*.018;flowerMesh.rotation.y=Math.sin(t*.22)*.025;cropViews.forEach((crop,i)=>{if(crop)crop.rotation.z=Math.sin(t*1.45+i*.63)*.025});pondRipples.forEach((ring,i)=>{const pulse=(t*.22+i/3)%1;ring.scale.setScalar(.65+pulse*1.5);ring.material.opacity=.32*(1-pulse)});moteBase.forEach((m,i)=>{motePositions[i*3]=m.x+Math.sin(t*.32+m.phase)*.16;motePositions[i*3+1]=.8+((m.y-.8+t*.12+i*.037)%3.1);motePositions[i*3+2]=m.z+Math.cos(t*.27+m.phase)*.13});moteGeometry.attributes.position.needsUpdate=true;sun.position.x=-12+Math.sin(t*.035)*2.5;sun.intensity=(game.seasonIndex===3?1.72:2.05)+Math.sin(t*.09)*.16;
+ const weather=currentWeather(),isRain=weather.key==='rainy',isWind=weather.key==='windy',isSnow=game.seasonIndex===3;
+ weatherPoints.visible=isRain||isSnow;
+ weatherPoints.material.color.set(isSnow?'#f4f7ff':'#c7e4ef');
+ weatherPoints.material.size=isSnow?.105:.065;
+ weatherPoints.material.opacity=isSnow?.78:.52;
+ weatherSeeds.forEach((p,i)=>{const fall=isSnow?.28:.95;weatherPositions[i*3]=p.x+Math.sin(t*.55+p.phase)*(isWind?.65:.16);weatherPositions[i*3+1]=.15+((p.y-t*fall-i*.037+12)%12);weatherPositions[i*3+2]=p.z+Math.cos(t*.4+p.phase)*(isWind?.55:.12)});
+ weatherGeometry.attributes.position.needsUpdate=true;
+ scene.background.set(isRain?'#9eafb0':seasonalSky[game.seasonIndex]);scene.fog.color.copy(scene.background);
+ actors.forEach((a,i)=>{const sway=Math.sin(t*.34+a.phase);a.group.position.x=a.baseX+sway*.3;a.group.position.z=a.baseZ+Math.cos(t*.29+a.phase)*.22;a.group.position.y=.12+Math.abs(Math.sin(t*2.8+a.phase))*.035;a.group.rotation.y=sway*.16;if(a.head)a.head.rotation.z=Math.sin(t*1.7+a.phase)*.045;if(a.tail)a.tail.rotation.z=Math.sin(t*2.2+a.phase)*.12;a.legs?.forEach((leg,j)=>{leg.rotation.x=Math.sin(t*2.8+a.phase+(j%2)*Math.PI)*.13})});
+ controls.update();renderer.render(scene,camera)}
 animate();
 const resize=new ResizeObserver(()=>{const w=Math.max(1,host.clientWidth),h=Math.max(1,host.clientHeight),aspect=w/h,frustum=13.5;renderer.setSize(w,h);camera.left=-frustum*aspect/1.35;camera.right=frustum*aspect/1.35;camera.top=frustum/1.35;camera.bottom=-frustum/1.35;camera.updateProjectionMatrix()});resize.observe(host);
 window.addEventListener('beforeunload',save);setInterval(save,15000);
