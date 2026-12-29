@@ -1,12 +1,14 @@
 const canvas=document.querySelector('#farm'),ctx=canvas.getContext('2d'),msg=document.querySelector('#msg');
 const W=1000,H=650,COLS=10,ROWS=8,CW=100,CH=81.25;
 let mode='hoe';
-const CROPS={wheat:{name:'القمح',emoji:'🌾',value:8,color:'#e7c45d'},carrot:{name:'الجزر',emoji:'🥕',value:14,color:'#e68b45'},pumpkin:{name:'القرع',emoji:'🎃',value:24,color:'#e98d3d'}};
+const CROPS={wheat:{name:'القمح',emoji:'🌾',value:8,days:2,color:'#e7c45d'},carrot:{name:'الجزر',emoji:'🥕',value:14,days:3,color:'#e68b45'},pumpkin:{name:'القرع',emoji:'🎃',value:24,days:4,color:'#e98d3d'}};
+function isRipe(plot){const crop=CROPS[plot.kind]||CROPS.wheat;return !!plot.crop&&plot.age>=crop.days}
+function updateCropButtons(){document.querySelectorAll('[data-crop]').forEach(button=>{const crop=CROPS[button.dataset.crop];if(!crop)return;const name=button.querySelector('b'),details=button.querySelector('small');if(name)name.textContent=crop.name;if(details)details.textContent=crop.value+' ذهب · '+crop.days+' أيام'})}
 let liveContentVersion='محلي';
-async function applyLiveContent(){try{if(!window.terraDesktop)return;const data=await window.terraDesktop.getLiveContent();if(!data)return;if(data.crops&&typeof data.crops==='object'){for(const [key,value] of Object.entries(data.crops)){if(CROPS[key]&&value&&typeof value==='object')Object.assign(CROPS[key],value)}}if(data.farmTitle)document.querySelector('.panel-heading h2').textContent=data.farmTitle;if(data.welcomeMessage)say(data.welcomeMessage);liveContentVersion=data.version||'محدث';const footer= document.querySelector('footer span:last-child');if(footer)footer.textContent='محتوى '+liveContentVersion;document.querySelectorAll('[data-crop]').forEach(button=>{const crop=CROPS[button.dataset.crop];if(crop){button.querySelector('b').textContent=crop.name;button.querySelector('small').textContent=crop.value+' ذهب'}});draw()}catch(error){console.warn('Live content could not be applied:',error)}}
+async function applyLiveContent(){try{if(!window.terraDesktop)return;const data=await window.terraDesktop.getLiveContent();if(!data)return;if(data.crops&&typeof data.crops==='object'){for(const [key,value] of Object.entries(data.crops)){if(CROPS[key]&&value&&typeof value==='object'){Object.assign(CROPS[key],value);if(!Number.isInteger(CROPS[key].days)||CROPS[key].days<1)CROPS[key].days=2}}}if(data.farmTitle)document.querySelector('.panel-heading h2').textContent=data.farmTitle;if(data.welcomeMessage)say(data.welcomeMessage);liveContentVersion=data.version||'محدث';const footer= document.querySelector('footer span:last-child');if(footer)footer.textContent='محتوى '+liveContentVersion;updateCropButtons();draw()}catch(error){console.warn('Live content could not be applied:',error)}}
 const fresh=()=>({money:100,seeds:10,stock:0,stockValue:0,activeCrop:'wheat',day:1,seasonIndex:0,weather:'sunny',animals:[],feed:0,animalGoods:{eggs:0,milk:0,wool:0},plots:Array.from({length:80},()=>({tilled:false,crop:false,water:0,age:0,kind:'wheat'}))});
 let game=fresh();
-try{const saved=JSON.parse(localStorage.getItem('terra-verde-save'));if(saved&&Array.isArray(saved.plots)&&saved.plots.length===80)game={...fresh(),...saved,stockValue:Number.isFinite(saved.stockValue)?saved.stockValue:(saved.stock||0)*8,plots:saved.plots.map(p=>({...{tilled:false,crop:false,water:0,age:0,kind:'wheat'},...p,kind:CROPS[p.kind]?p.kind:'wheat'}))}}catch{}
+try{const saved=JSON.parse(localStorage.getItem('terra-verde-save'));if(saved&&Array.isArray(saved.plots)&&saved.plots.length===80)game={...fresh(),...saved,stockValue:Number.isFinite(saved.stockValue)?saved.stockValue:(saved.stock||0)*8,plots:saved.plots.map(p=>({...{tilled:false,crop:false,water:0,age:0,kind:'wheat'},...p,water:p.water?1:0,kind:CROPS[p.kind]?p.kind:'wheat'}))}}catch{}
 const rand=(n)=>{const v=Math.sin(n*127.1+311.7)*43758.5453;return v-Math.floor(v)};
 function rounded(x,y,w,h,r,color){ctx.fillStyle=color;ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill()}
 function drawBackground(){
@@ -44,11 +46,11 @@ function drawPlot(p,i){
  else if(!p.tilled){for(let k=0;k<3;k++){ctx.fillStyle='#c4d58a77';ctx.beginPath();ctx.arc(x+12+k*16,y+12+(k%2)*29,2,0,7);ctx.fill()}}
 }
 function drawCrop(x,y,age,water,kind='wheat'){
- const crop=CROPS[kind]||CROPS.wheat;
- const growth=Math.min(1,(age+1)/3),height=10+growth*22;
+ const crop=CROPS[kind]||CROPS.wheat,mature=age>=crop.days;
+ const growth=Math.min(1,(age+1)/(crop.days+1)),height=10+growth*22;
  ctx.strokeStyle='#315e37';ctx.lineWidth=3;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x,y+13);ctx.quadraticCurveTo(x-2,y-height/2,x,y-height);ctx.stroke();
- for(let side of [-1,1]){ctx.fillStyle=age>=3?'#d4b84f':'#83bd59';ctx.beginPath();ctx.ellipse(x+side*7,y-height*.55,8*growth,4*growth,side*.5,0,Math.PI*2);ctx.fill()}
- if(age>=3){ctx.fillStyle=crop.color;ctx.beginPath();if(kind==='pumpkin'){ctx.ellipse(x,y-height-2,9,7,0,0,Math.PI*2)}else if(kind==='carrot'){ctx.moveTo(x,y-height-10);ctx.lineTo(x+7,y-height+3);ctx.lineTo(x-7,y-height+3);ctx.closePath()}else{ctx.ellipse(x,y-height-2,8,5,-.3,0,Math.PI*2)}ctx.fill();ctx.fillStyle='#fff0ad';ctx.beginPath();ctx.arc(x-2,y-height-4,2,0,7);ctx.fill()}
+ for(let side of [-1,1]){ctx.fillStyle=mature?'#d4b84f':'#83bd59';ctx.beginPath();ctx.ellipse(x+side*7,y-height*.55,8*growth,4*growth,side*.5,0,Math.PI*2);ctx.fill()}
+ if(mature){ctx.fillStyle=crop.color;ctx.beginPath();if(kind==='pumpkin'){ctx.ellipse(x,y-height-2,9,7,0,0,Math.PI*2)}else if(kind==='carrot'){ctx.moveTo(x,y-height-10);ctx.lineTo(x+7,y-height+3);ctx.lineTo(x-7,y-height+3);ctx.closePath()}else{ctx.ellipse(x,y-height-2,8,5,-.3,0,Math.PI*2)}ctx.fill();ctx.fillStyle='#fff0ad';ctx.beginPath();ctx.arc(x-2,y-height-4,2,0,7);ctx.fill()}
  if(water){ctx.fillStyle='#c2e8e7';ctx.beginPath();ctx.arc(x+14,y-13,3,0,7);ctx.fill()}
 }
 function draw(){
@@ -68,11 +70,11 @@ canvas.addEventListener('click',e=>{
  const rect=canvas.getBoundingClientRect(),px=(e.clientX-rect.left)*W/rect.width,py=(e.clientY-rect.top)*H/rect.height;
  const col=Math.floor((px-165)/67),row=Math.floor((py-91)/67);if(col<0||col>=10||row<0||row>=8){say('اختر إحدى قطع الأرض داخل الحقل.');return}
  const p=game.plots[row*10+col];let t='لا يمكن تنفيذ هذه العملية الآن.';
- if(mode==='hoe'&&!p.crop){p.tilled=true;t='تم حرث الأرض وتجهيزها للزراعة.'}
- if(mode==='plant'&&p.tilled&&!p.crop&&game.seeds>0){p.crop=true;p.age=0;p.water=0;p.kind=game.activeCrop;t='زرعت '+CROPS[p.kind].name+'! لا تنسَ سقيها.'}
- if(mode==='water'&&p.crop&&p.age<3){p.water++;p.age=Math.min(3,p.age+1);t=p.age===3?'رائع! محصولك نضج وأصبح جاهزاً للحصاد.':'تم سقي النبتة. تحتاج إلى '+(3-p.age)+' سقيات أخرى.'}
- if(mode==='harvest'&&p.crop&&p.age===3){const harvested=CROPS[p.kind]||CROPS.wheat;p.crop=false;p.age=0;p.water=0;game.stock++;game.stockValue+=harvested.value;game.seeds++;t='حصاد '+harvested.name+' بنجاح! قيمته '+harvested.value+' ذهب.'}
- say(t);draw();
+ if(mode==='hoe'&&!p.crop){p.tilled=true;p.water=currentWeather().key==='rainy'?1:0;t='تم حرث الأرض وتجهيزها للزراعة.'}
+ if(mode==='plant'&&p.tilled&&!p.crop&&game.seeds>0){p.crop=true;p.age=0;p.water=currentWeather().key==='rainy'||p.water?1:0;p.kind=game.activeCrop;game.seeds--;t='زرعت '+CROPS[p.kind].name+'. اسقها مرة كل يوم لتنمو.'}
+ if(mode==='water'){if(!p.crop)t='لا توجد نبتة في هذه القطعة.';else if(isRipe(p))t='هذا المحصول ناضج وجاهز للحصاد.';else if(p.water)t='هذه النبتة مسقية بالفعل لهذا اليوم.';else{p.water=1;t='تم سقي النبتة. ستنمو عند الانتقال إلى اليوم التالي.'}}
+ if(mode==='harvest'&&isRipe(p)){const harvested=CROPS[p.kind]||CROPS.wheat;p.crop=false;p.age=0;p.water=0;game.stock++;game.stockValue+=harvested.value;t='حصاد '+harvested.name+' بنجاح! قيمته '+harvested.value+' ذهب.'}
+ say(t);draw();renderFarmLife();persistGame();
 });
 document.querySelector('#sell').onclick=()=>{if(game.stock){const earned=game.stockValue||game.stock*8;game.money+=earned;say('تم بيع '+game.stock+' من المحاصيل مقابل '+earned+' قطعة ذهبية.');game.stock=0;game.stockValue=0}else say('مخزنك فارغ. ازرع واحصد أولاً.');draw()};
 document.querySelectorAll('[data-crop]').forEach(button=>button.addEventListener('click',()=>{game.activeCrop=button.dataset.crop;document.querySelectorAll('[data-crop]').forEach(b=>b.classList.toggle('active',b===button));say('المحصول المختار: '+CROPS[game.activeCrop].name+'. ازرعه في أرض محروثة.');}));
@@ -157,12 +159,21 @@ document.querySelector('#feedAnimals')?.addEventListener('click',()=>{
 });
 document.querySelector('#nextDay')?.addEventListener('click',()=>{
  if(!game.animals.length&&!game.plots.some(p=>p.crop)){say('ازرع أو اشترِ حيواناً قبل الانتقال إلى يوم جديد.');return}
- let produced=0;
+ let produced=0,grown=0;
+ // تنمو النبتة يوماً واحداً فقط إذا كانت مسقية خلال اليوم المنتهي.
+ for(const plot of game.plots){
+  if(plot.crop&&plot.water&&!isRipe(plot)){const crop=CROPS[plot.kind]||CROPS.wheat;plot.age=Math.min(crop.days,plot.age+1);grown++}
+  plot.water=0;
+ }
  for(const animal of game.animals){if(animal.fedToday){const type=ANIMAL_TYPES[animal.type];game.animalGoods[type.product]=(game.animalGoods[type.product]||0)+1;animal.fedToday=false;produced++}}
  game.day++;
  if((game.day-1)%7===0)game.seasonIndex=(game.seasonIndex+1)%4;
  const weather=currentWeather();
- say('بدأ اليوم '+game.day+'! الطقس '+weather.name+'. '+(produced?'حصلت على '+produced+' منتج حيواني من حيواناتك.':'أطعم حيواناتك اليوم لتحصل على منتجات غداً.'));
+ // المطر يسقي الأرض المحروثة تلقائياً لليوم الجديد.
+ if(weather.key==='rainy')game.plots.forEach(plot=>{if(plot.tilled)plot.water=1});
+ const cropNote=grown?' نمت '+grown+' من النباتات.':'';
+ const animalNote=produced?' حصلت على '+produced+' منتج حيواني.':'';
+ say('بدأ اليوم '+game.day+'! الطقس '+weather.name+'.'+cropNote+animalNote);
  draw();renderFarmLife();persistGame();
 });
 document.querySelector('#sellAnimalGoods')?.addEventListener('click',()=>{
@@ -173,6 +184,7 @@ document.querySelector('#sellAnimalGoods')?.addEventListener('click',()=>{
  game.money+=total;say('بعت '+units+' من المنتجات الحيوانية مقابل '+total+' قطعة ذهبية.');draw();renderFarmLife();persistGame();
 });
 renderFarmLife();
+updateCropButtons();
 const lifeSaveButton=document.querySelector('#save');lifeSaveButton?.addEventListener('click',()=>{persistGame();renderFarmLife()});
 setInterval(persistGame,15000);
 window.addEventListener('beforeunload',persistGame);
