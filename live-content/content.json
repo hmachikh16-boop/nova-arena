@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "version": "1.0.0",
+  "farmTitle": "وادي الخُضرة — موسم جديد",
+  "welcomeMessage": "وصلت إليك تحديثات المحتوى المباشرة! استمتع بمزرعتك.",
+  "crops": {
+    "wheat": { "name": "القمح", "value": 8, "color": "#e7c45d" },
+    "carrot": { "name": "الجزر", "value": 14, "color": "#e68b45" },
+    "pumpkin": { "name": "القرع", "value": 24, "color": "#e98d3d" }
+  },
+  "news": "نظام تحديث المحتوى المباشر جاهز."
+}
