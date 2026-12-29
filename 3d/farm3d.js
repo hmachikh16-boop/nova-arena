@@ -202,7 +202,7 @@ function addBarn(x,z){
  for(let side of [-1,1]){
   for(let row=0;row<4;row++){
    for(let col=0;col<7;col++){
-    const tile=box(g,.48,.045,.36,col*.52-1.56,3.72-row*.31,side*(.18+row*.42),tileHighlight);
+    const tile=box(g,.48,.045,.36,tileHighlight,col*.52-1.56,3.72-row*.31,side*(.18+row*.42));
     tile.rotation.x=side*.48;
    }
   }
@@ -254,7 +254,7 @@ function addCoop(x,z){
  for(const side of [-1,1]){
   for(let row=0;row<3;row++){
    for(let col=0;col<5;col++){
-    const tile=box(g,.42,.04,.3,col*.43-.86,2.42-row*.2,side*(.12+row*.27),coopTile);
+    const tile=box(g,.42,.04,.3,coopTile,col*.43-.86,2.42-row*.2,side*(.12+row*.27));
     tile.rotation.x=side*.48;
    }
   }
