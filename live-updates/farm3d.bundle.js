@@ -31672,6 +31672,98 @@ void main() {
       hoop.position.set(74.2, y, -3.8);
       ranch.add(hoop);
     }
+    const pastureGrass = mat("#789653"), pastureGrassLight = mat("#9caf67"), mudMat = mat("#70513a"), mudEdge = mat("#9a8059"), shadeCloth = mat("#b7a477"), shadeDark = mat("#76543a");
+    const grazingPatch = (x, z, sx, sz, rotation = 0) => {
+      const patch = new Mesh(new CircleGeometry(1, 18), pastureGrass);
+      patch.rotation.x = -Math.PI / 2;
+      patch.rotation.z = rotation;
+      patch.position.set(x, 0.045, z);
+      patch.scale.set(sx, sz, 1);
+      ranch.add(patch);
+    };
+    grazingPatch(59.1, -7.4, 3.5, 2.1, 0.18);
+    grazingPatch(62.1, 14.1, 4.1, 1.55, -0.12);
+    grazingPatch(73.5, 11.4, 2.1, 3.1, 0.24);
+    const tuftGeo = new ConeGeometry(0.055, 0.32, 5), tufts = new InstancedMesh(tuftGeo, pastureGrassLight, 180), pastureDummy = new Object3D();
+    for (let i = 0; i < 180; i++) {
+      const zone = i % 3, x = zone === 0 ? 55.5 + i * 17 % 43 / 10 : zone === 1 ? 58 + i * 13 % 39 / 10 : 70.5 + i * 7 % 45 / 10;
+      const z = zone === 0 ? -10.5 + i * 11 % 24 / 10 : zone === 1 ? 11.1 + i * 5 % 45 / 10 : -1 + i * 19 % 105 / 10;
+      pastureDummy.position.set(x, 0.16, z);
+      pastureDummy.rotation.set(0, i * 2.399 % 6.28, (i % 5 - 2) * 0.12);
+      const scale = 0.65 + i % 6 * 0.09;
+      pastureDummy.scale.set(scale, scale, scale);
+      pastureDummy.updateMatrix();
+      tufts.setMatrixAt(i, pastureDummy.matrix);
+      if (tufts.setColorAt) tufts.setColorAt(i, new Color(i % 4 === 0 ? "#b0b96b" : i % 3 === 0 ? "#879f57" : "#9caf67"));
+    }
+    tufts.instanceMatrix.needsUpdate = true;
+    if (tufts.instanceColor) tufts.instanceColor.needsUpdate = true;
+    ranch.add(tufts);
+    const shade = new Group();
+    shade.position.set(74.1, 0, -8.8);
+    ranch.add(shade);
+    for (const x of [-1.55, 1.55]) for (const z of [-1.35, 1.35]) {
+      box(shade, 0.16, 2.45, 0.16, shadeDark, x, 1.22, z);
+      box(shade, 0.25, 0.12, 0.25, stone, x, 0.12, z);
+    }
+    const canopy = box(shade, 3.55, 0.16, 3.25, shadeCloth, 0, 2.52, 0);
+    canopy.rotation.z = 0.025;
+    for (const x of [-1.35, 0, 1.35]) box(shade, 0.055, 0.08, 3.1, woodLight, x, 2.43, 0);
+    box(shade, 3.35, 0.08, 0.1, woodLight, 0, 2.42, 1.45);
+    const wallow = new Group();
+    wallow.position.set(57.2, 0, -8.1);
+    ranch.add(wallow);
+    const rim = new Mesh(new CylinderGeometry(2, 2.05, 0.13, 20), mudEdge);
+    rim.position.y = 0.08;
+    wallow.add(rim);
+    const mud = new Mesh(new CircleGeometry(1.78, 20), mudMat);
+    mud.rotation.x = -Math.PI / 2;
+    mud.position.y = 0.155;
+    wallow.add(mud);
+    const puddle = new Mesh(new CircleGeometry(0.72, 18), water);
+    puddle.rotation.x = -Math.PI / 2;
+    puddle.position.set(0.35, 0.17, -0.18);
+    puddle.scale.set(1.2, 0.72, 1);
+    wallow.add(puddle);
+    for (let i = 0; i < 9; i++) {
+      const pebble = new Mesh(new DodecahedronGeometry(0.12 + i % 3 * 0.035, 0), stone);
+      const a = i * 2.399;
+      pebble.position.set(Math.cos(a) * 1.93, 0.12, Math.sin(a) * 1.93);
+      pebble.scale.set(1, 0.55, 0.8);
+      wallow.add(pebble);
+    }
+    const mineral = new Group();
+    mineral.position.set(75.1, 0, 5.2);
+    ranch.add(mineral);
+    box(mineral, 0.82, 0.22, 0.72, wood, 0, 0.48, 0);
+    box(mineral, 0.52, 0.42, 0.48, mat("#d9d2b5"), 0, 0.79, 0);
+    box(mineral, 0.9, 0.08, 0.78, woodLight, 0, 0.35, 0);
+    const shrubGeo = new IcosahedronGeometry(0.34, 1), shrubMat = mat("#547c43");
+    const shrubs = new InstancedMesh(shrubGeo, shrubMat, 12);
+    for (let i = 0; i < 12; i++) {
+      const side = i % 4, x = side === 0 ? 54.1 : side === 1 ? 75.4 : 57.1 + i % 3 * 6.2, z = side === 2 ? -11.4 : side === 3 ? 15.1 : -10.8 + i % 3 * 10.4;
+      pastureDummy.position.set(x, 0.29, z);
+      pastureDummy.rotation.set(0, i * 1.7, 0);
+      pastureDummy.scale.set(0.8 + i % 3 * 0.16, 0.7 + i % 2 * 0.18, 0.8);
+      pastureDummy.updateMatrix();
+      shrubs.setMatrixAt(i, pastureDummy.matrix);
+      shrubs.setColorAt(i, new Color(i % 2 ? "#668b4b" : "#547c43"));
+    }
+    shrubs.instanceMatrix.needsUpdate = true;
+    if (shrubs.instanceColor) shrubs.instanceColor.needsUpdate = true;
+    shrubs.castShadow = true;
+    ranch.add(shrubs);
+    const pastureRocks = new InstancedMesh(new DodecahedronGeometry(0.22, 0), stone, 18);
+    for (let i = 0; i < 18; i++) {
+      const a = i * 2.399;
+      pastureDummy.position.set(55.2 + Math.cos(a) * 10.2, 0.13, -0.5 + Math.sin(a) * 13.2);
+      pastureDummy.rotation.set(i * 0.12, a, 0.08);
+      pastureDummy.scale.set(1.2, 0.55, 0.85);
+      pastureDummy.updateMatrix();
+      pastureRocks.setMatrixAt(i, pastureDummy.matrix);
+    }
+    pastureRocks.instanceMatrix.needsUpdate = true;
+    ranch.add(pastureRocks);
     const sale = new Group();
     sale.position.set(51.35, 0, 0);
     scene.add(sale);
