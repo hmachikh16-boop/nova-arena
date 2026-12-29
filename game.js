@@ -212,10 +212,22 @@ setInterval(persistGame,15000);
 window.addEventListener('beforeunload',persistGame);
 
 // Desktop updater: only available in the installed Electron application.
-const toast=document.querySelector('#updateToast'),updateText=document.querySelector('#updateText'),installButton=document.querySelector('#installUpdate');
+const toast=document.querySelector('#updateToast'),updateText=document.querySelector('#updateText'),installButton=document.querySelector('#installUpdate'),applyRuntimeButton=document.querySelector('#applyRuntimeUpdate');
 function updateNotice(data){if(!data)return;updateText.textContent=data.message||'حالة التحديث';toast.classList.add('show');installButton.hidden=data.status!=='downloaded';if(data.status==='latest')setTimeout(()=>toast.classList.remove('show'),5000)}
 if(window.terraDesktop){
  window.terraDesktop.onUpdateStatus(updateNotice);
+ window.terraDesktop.onRuntimeUpdateStatus(data=>{
+  if(!data)return;
+  updateText.textContent=data.message||'تحديث ميزات اللعبة';
+  toast.classList.add('show');
+  applyRuntimeButton.hidden=data.status!=='downloaded';
+ });
+ applyRuntimeButton?.addEventListener('click',()=>{
+  persistGame();
+  updateText.textContent='جارٍ تطبيق التحسينات وإعادة تحميل اللعبة...';
+  applyRuntimeButton.disabled=true;
+  setTimeout(()=>window.location.reload(),350);
+ });
  window.terraDesktop.onContentUpdateStatus(data=>{if(!data)return;updateText.textContent=data.message||'تحديث المحتوى';toast.classList.add('show');installButton.hidden=true;if(data.status==='latest')setTimeout(()=>toast.classList.remove('show'),5000)});
  applyLiveContent();
  document.querySelector('#checkUpdates').addEventListener('click',()=>window.terraDesktop.checkUpdates());

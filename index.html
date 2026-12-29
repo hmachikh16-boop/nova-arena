@@ -70,7 +70,29 @@
       <footer><span>🌿 Terra Verde</span><span>كل يوم فرصة لشيء جديد</span><span>تحديثات المحتوى المباشرة مفعّلة</span></footer>
     </main>
   </div>
-  <div class="update-toast" id="updateToast" role="status" aria-live="polite"><span id="updateText">جاهز</span><button id="installUpdate" hidden>إعادة التشغيل والتثبيت</button></div>
-  <script src="game.js"></script>
+  <div class="update-toast" id="updateToast" role="status" aria-live="polite"><span id="updateText">جاهز</span><button id="applyRuntimeUpdate" hidden>تطبيق التحسينات الآن</button><button id="installUpdate" hidden>إعادة التشغيل والتثبيت</button></div>
+  <script>
+    (async function loadGameRuntime() {
+      if (window.terraDesktop && window.terraDesktop.getRuntimeFiles) {
+        try {
+          const runtime = await window.terraDesktop.getRuntimeFiles();
+          if (runtime && runtime.game && runtime.style) {
+            const liveStyle = document.createElement('style');
+            liveStyle.id = 'terra-live-style';
+            liveStyle.textContent = runtime.style;
+            document.head.appendChild(liveStyle);
+            const liveScript = document.createElement('script');
+            liveScript.id = 'terra-live-game';
+            liveScript.textContent = runtime.game + '\n//# sourceURL=terra-live-game.js';
+            document.body.appendChild(liveScript);
+            return;
+          }
+        } catch (error) { console.error('Live game runtime unavailable:', error); }
+      }
+      const fallback = document.createElement('script');
+      fallback.src = 'game.js';
+      document.body.appendChild(fallback);
+    })();
+  </script>
 </body>
 </html>
