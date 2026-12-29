@@ -40,7 +40,11 @@ app.whenReady().then(() => {
   autoUpdater.on('update-not-available', () => sendUpdate('latest', 'اللعبة محدثة إلى آخر إصدار.'));
   autoUpdater.on('download-progress', p => sendUpdate('downloading', 'تنزيل التحديث: ' + Math.round(p.percent) + '%'));
   autoUpdater.on('update-downloaded', info => sendUpdate('downloaded', 'اكتمل التحديث ' + info.version + ' — أعد تشغيل اللعبة لتثبيته.'));
-  autoUpdater.on('error', err => sendUpdate('error', 'تعذر فحص التحديث الآن. يمكنك المحاولة لاحقاً.'));
+  autoUpdater.on('error', err => {
+    const detail = err && err.message ? err.message : String(err || 'Unknown updater error');
+    console.error('[Terra Verde updater]', detail);
+    sendUpdate('error', 'فشل التحديث: ' + detail);
+  });
   setTimeout(() => autoUpdater.checkForUpdates().catch(() => sendUpdate('error', 'تعذر الاتصال بمستودع التحديثات.')), 4500);
 });
 
@@ -50,8 +54,10 @@ ipcMain.handle('check-for-updates', async () => {
     await autoUpdater.checkForUpdates();
     return { ok: true };
   } catch (error) {
-    sendUpdate('error', 'تعذر الاتصال بمستودع التحديثات.');
-    return { ok: false };
+    const detail = error && error.message ? error.message : String(error || 'Unknown updater error');
+    console.error('[Terra Verde updater check]', detail);
+    sendUpdate('error', 'فشل فحص التحديث: ' + detail);
+    return { ok: false, error: detail };
   }
 });
 ipcMain.handle('install-update', () => autoUpdater.quitAndInstall());
