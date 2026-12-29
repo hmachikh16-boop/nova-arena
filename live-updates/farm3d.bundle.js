@@ -31500,6 +31500,68 @@ void main() {
     }
     box(barn, 1.35, 0.62, 0.1, mat("#8fb5a0"), 0, 3.25, 3.1);
     for (let x = -0.55; x <= 0.56; x += 0.55) box(barn, 0.07, 0.66, 0.09, woodLight, x, 3.25, 3.17);
+    const barnFloor = mat("#8b7655"), strawMat = mat("#c6a35e"), strawLight = mat("#dfc17a"), stallWood = mat("#745039");
+    box(barn, 8.45, 0.09, 5.72, barnFloor, 0, 0.43, 0);
+    for (const x of [-2.85, 0, 2.85]) {
+      const bedding = box(barn, 2.55, 0.055, 4.55, strawMat, x, 0.51, -0.05);
+      bedding.rotation.y = x === 0 ? 0.012 : -0.018;
+      for (let k = 0; k < 7; k++) {
+        const straw = box(barn, 0.48, 0.025, 0.07, strawLight, x - 1.02 + k % 4 * 0.56, 0.56, -1.7 + Math.floor(k / 4) * 0.42);
+        straw.rotation.y = k % 2 ? -0.28 : 0.22;
+      }
+    }
+    const stallPosts = new InstancedMesh(new BoxGeometry(0.13, 1.45, 0.13), stallWood, 12);
+    const stallRails = new InstancedMesh(new BoxGeometry(2.55, 0.105, 0.11), woodLight, 12);
+    let postIndex = 0, railIndex = 0;
+    for (const x of [-1.42, 1.42]) {
+      for (const z of [-1.9, -0.15, 1.6]) {
+        dummy.position.set(x, 1.16, z);
+        dummy.rotation.set(0, 0, 0);
+        dummy.scale.set(1, 1, 1);
+        dummy.updateMatrix();
+        stallPosts.setMatrixAt(postIndex++, dummy.matrix);
+      }
+      for (const z of [-1.1, 0.72]) {
+        for (const y of [0.82, 1.3]) {
+          dummy.position.set(x, y, z);
+          dummy.rotation.set(0, Math.PI / 2, 0);
+          dummy.scale.set(1, 1, 1);
+          dummy.updateMatrix();
+          stallRails.setMatrixAt(railIndex++, dummy.matrix);
+        }
+      }
+    }
+    stallPosts.instanceMatrix.needsUpdate = true;
+    stallRails.instanceMatrix.needsUpdate = true;
+    stallPosts.castShadow = true;
+    stallRails.castShadow = true;
+    barn.add(stallPosts, stallRails);
+    box(barn, 5.65, 0.2, 0.72, woodLight, 0, 0.92, -2.42);
+    box(barn, 5.4, 0.18, 0.48, strawMat, 0, 1.1, -2.42);
+    for (let x = -2.55; x <= 2.56; x += 0.42) {
+      const slat = box(barn, 0.055, 0.75, 0.07, woodLight, x, 1.38, -2.08);
+      slat.rotation.x = -0.28;
+    }
+    for (const side of [-1, 1]) {
+      for (const z of [-1.55, 1.45]) {
+        box(barn, 0.09, 0.88, 1.12, woodLight, side * 4.43, 2.55, z);
+        box(barn, 0.045, 0.66, 0.9, mat("#91b4b2"), side * 4.49, 2.55, z);
+        box(barn, 0.07, 0.08, 1.18, wood, side * 4.52, 2.55, z);
+        box(barn, 0.07, 0.9, 0.08, wood, side * 4.52, 2.55, z);
+        box(barn, 0.07, 0.08, 1.18, wood, side * 4.52, 2.55, z);
+        box(barn, 0.07, 0.9, 0.08, wood, side * 4.52, 2.55, z);
+      }
+    }
+    const lanternGlow = new MeshBasicMaterial({ color: "#ffd58a" });
+    for (const x of [-2.65, 0, 2.65]) {
+      box(barn, 0.08, 0.08, 0.08, woodLight, x, 3.68, -0.1);
+      const cord = box(barn, 0.035, 0.48, 0.035, wood, x, 3.43, -0.1);
+      const lamp = box(barn, 0.24, 0.32, 0.24, lanternGlow, x, 3.13, -0.1);
+      box(barn, 0.32, 0.055, 0.32, wood, x, 3.31, -0.1);
+    }
+    for (const x of [-3.65, 3.65]) {
+      const beam = box(barn, 0.16, 0.16, 5.55, woodLight, x, 3.42, 0);
+    }
     const toolShed = new Group();
     toolShed.position.set(4.9, 0, -1.15);
     barn.add(toolShed);
