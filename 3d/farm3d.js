@@ -841,7 +841,7 @@ function addPomegranateOrchard(){
  const fruit=new THREE.InstancedMesh(new THREE.SphereGeometry(.13,8,6),fruitMats[0],90);
  const rootRings=new THREE.InstancedMesh(new THREE.CylinderGeometry(.72,.84,.055,12),soil,9);
  let ti=0,ci=0,fi=0;
- const rows=[-5,0,5],cols=[31.5,36.5,41.2];
+ const rows=[-1,4,8],cols=[31.5,36.5,41.2];
  rows.forEach((z,ri)=>cols.forEach((x,ciRow)=>{
   d.position.set(x,.88,z);d.rotation.set(0,(ri+ciRow)*.37,0);d.scale.set(1,1,1);d.updateMatrix();trunkMesh.setMatrixAt(ti,d.matrix);
   d.position.set(x,.045,z);d.rotation.set(0,0,0);d.updateMatrix();rootRings.setMatrixAt(ti,d.matrix);
