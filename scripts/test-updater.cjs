@@ -40,3 +40,9 @@ const loader = index.slice(index.indexOf('async function loadFarm3dRuntime'), in
 assert.match(loader,/script\.textContent=js/,'live runtime must be inserted as raw JavaScript without escaped newline wrappers');
 assert.doesNotMatch(loader,/script\.text='try \{\\\\n/,'loader must not inject literal backslash-n sequences into JavaScript');
 console.log('Live runtime script injection regression checks passed');
+
+assert.doesNotMatch(engine,/\bspotMaterial\b/,'cow creation must not reference the removed undefined spotMaterial');
+assert.match(engine,/const tailMaterial=mat\(index%2\?/,'cow tail must use a material defined inside makeCow');
+assert.match(engine,/tailStem=part\(new THREE\.CylinderGeometry\([^\n]+tailMaterial/,'cow tail stem must use the locally defined tail material');
+assert.match(engine,/tailTuft=part\(new THREE\.SphereGeometry\([^\n]+tailMaterial/,'cow tail tuft must use the locally defined tail material');
+console.log('Cow material scope regression checks passed');
