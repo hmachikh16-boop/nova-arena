@@ -13374,6 +13374,228 @@
       return new this.constructor().copy(this);
     }
   };
+  var LineBasicMaterial = class extends Material {
+    /**
+     * Constructs a new line basic material.
+     *
+     * @param {Object} [parameters] - An object with one or more properties
+     * defining the material's appearance. Any property of the material
+     * (including any property from inherited materials) can be passed
+     * in here. Color values can be passed any type of value accepted
+     * by {@link Color#set}.
+     */
+    constructor(parameters) {
+      super();
+      this.isLineBasicMaterial = true;
+      this.type = "LineBasicMaterial";
+      this.color = new Color(16777215);
+      this.map = null;
+      this.linewidth = 1;
+      this.linecap = "round";
+      this.linejoin = "round";
+      this.fog = true;
+      this.setValues(parameters);
+    }
+    copy(source) {
+      super.copy(source);
+      this.color.copy(source.color);
+      this.map = source.map;
+      this.linewidth = source.linewidth;
+      this.linecap = source.linecap;
+      this.linejoin = source.linejoin;
+      this.fog = source.fog;
+      return this;
+    }
+  };
+  var _vStart = /* @__PURE__ */ new Vector3();
+  var _vEnd = /* @__PURE__ */ new Vector3();
+  var _inverseMatrix$1 = /* @__PURE__ */ new Matrix4();
+  var _ray$1 = /* @__PURE__ */ new Ray();
+  var _sphere$1 = /* @__PURE__ */ new Sphere();
+  var _intersectPointOnRay = /* @__PURE__ */ new Vector3();
+  var _intersectPointOnSegment = /* @__PURE__ */ new Vector3();
+  var Line = class extends Object3D {
+    /**
+     * Constructs a new line.
+     *
+     * @param {BufferGeometry} [geometry] - The line geometry.
+     * @param {Material|Array<Material>} [material] - The line material.
+     */
+    constructor(geometry = new BufferGeometry(), material = new LineBasicMaterial()) {
+      super();
+      this.isLine = true;
+      this.type = "Line";
+      this.geometry = geometry;
+      this.material = material;
+      this.morphTargetDictionary = void 0;
+      this.morphTargetInfluences = void 0;
+      this.updateMorphTargets();
+    }
+    copy(source, recursive) {
+      super.copy(source, recursive);
+      this.material = Array.isArray(source.material) ? source.material.slice() : source.material;
+      this.geometry = source.geometry;
+      return this;
+    }
+    /**
+     * Computes an array of distance values which are necessary for rendering dashed lines.
+     * For each vertex in the geometry, the method calculates the cumulative length from the
+     * current point to the very beginning of the line.
+     *
+     * @return {Line} A reference to this line.
+     */
+    computeLineDistances() {
+      const geometry = this.geometry;
+      if (geometry.index === null) {
+        const positionAttribute = geometry.attributes.position;
+        const lineDistances = [0];
+        for (let i = 1, l = positionAttribute.count; i < l; i++) {
+          _vStart.fromBufferAttribute(positionAttribute, i - 1);
+          _vEnd.fromBufferAttribute(positionAttribute, i);
+          lineDistances[i] = lineDistances[i - 1];
+          lineDistances[i] += _vStart.distanceTo(_vEnd);
+        }
+        geometry.setAttribute("lineDistance", new Float32BufferAttribute(lineDistances, 1));
+      } else {
+        console.warn("THREE.Line.computeLineDistances(): Computation only possible with non-indexed BufferGeometry.");
+      }
+      return this;
+    }
+    /**
+     * Computes intersection points between a casted ray and this line.
+     *
+     * @param {Raycaster} raycaster - The raycaster.
+     * @param {Array<Object>} intersects - The target array that holds the intersection points.
+     */
+    raycast(raycaster2, intersects2) {
+      const geometry = this.geometry;
+      const matrixWorld = this.matrixWorld;
+      const threshold = raycaster2.params.Line.threshold;
+      const drawRange = geometry.drawRange;
+      if (geometry.boundingSphere === null) geometry.computeBoundingSphere();
+      _sphere$1.copy(geometry.boundingSphere);
+      _sphere$1.applyMatrix4(matrixWorld);
+      _sphere$1.radius += threshold;
+      if (raycaster2.ray.intersectsSphere(_sphere$1) === false) return;
+      _inverseMatrix$1.copy(matrixWorld).invert();
+      _ray$1.copy(raycaster2.ray).applyMatrix4(_inverseMatrix$1);
+      const localThreshold = threshold / ((this.scale.x + this.scale.y + this.scale.z) / 3);
+      const localThresholdSq = localThreshold * localThreshold;
+      const step = this.isLineSegments ? 2 : 1;
+      const index = geometry.index;
+      const attributes = geometry.attributes;
+      const positionAttribute = attributes.position;
+      if (index !== null) {
+        const start = Math.max(0, drawRange.start);
+        const end = Math.min(index.count, drawRange.start + drawRange.count);
+        for (let i = start, l = end - 1; i < l; i += step) {
+          const a = index.getX(i);
+          const b = index.getX(i + 1);
+          const intersect2 = checkIntersection(this, raycaster2, _ray$1, localThresholdSq, a, b, i);
+          if (intersect2) {
+            intersects2.push(intersect2);
+          }
+        }
+        if (this.isLineLoop) {
+          const a = index.getX(end - 1);
+          const b = index.getX(start);
+          const intersect2 = checkIntersection(this, raycaster2, _ray$1, localThresholdSq, a, b, end - 1);
+          if (intersect2) {
+            intersects2.push(intersect2);
+          }
+        }
+      } else {
+        const start = Math.max(0, drawRange.start);
+        const end = Math.min(positionAttribute.count, drawRange.start + drawRange.count);
+        for (let i = start, l = end - 1; i < l; i += step) {
+          const intersect2 = checkIntersection(this, raycaster2, _ray$1, localThresholdSq, i, i + 1, i);
+          if (intersect2) {
+            intersects2.push(intersect2);
+          }
+        }
+        if (this.isLineLoop) {
+          const intersect2 = checkIntersection(this, raycaster2, _ray$1, localThresholdSq, end - 1, start, end - 1);
+          if (intersect2) {
+            intersects2.push(intersect2);
+          }
+        }
+      }
+    }
+    /**
+     * Sets the values of {@link Line#morphTargetDictionary} and {@link Line#morphTargetInfluences}
+     * to make sure existing morph targets can influence this 3D object.
+     */
+    updateMorphTargets() {
+      const geometry = this.geometry;
+      const morphAttributes = geometry.morphAttributes;
+      const keys = Object.keys(morphAttributes);
+      if (keys.length > 0) {
+        const morphAttribute = morphAttributes[keys[0]];
+        if (morphAttribute !== void 0) {
+          this.morphTargetInfluences = [];
+          this.morphTargetDictionary = {};
+          for (let m = 0, ml = morphAttribute.length; m < ml; m++) {
+            const name = morphAttribute[m].name || String(m);
+            this.morphTargetInfluences.push(0);
+            this.morphTargetDictionary[name] = m;
+          }
+        }
+      }
+    }
+  };
+  function checkIntersection(object, raycaster2, ray, thresholdSq, a, b, i) {
+    const positionAttribute = object.geometry.attributes.position;
+    _vStart.fromBufferAttribute(positionAttribute, a);
+    _vEnd.fromBufferAttribute(positionAttribute, b);
+    const distSq = ray.distanceSqToSegment(_vStart, _vEnd, _intersectPointOnRay, _intersectPointOnSegment);
+    if (distSq > thresholdSq) return;
+    _intersectPointOnRay.applyMatrix4(object.matrixWorld);
+    const distance = raycaster2.ray.origin.distanceTo(_intersectPointOnRay);
+    if (distance < raycaster2.near || distance > raycaster2.far) return;
+    return {
+      distance,
+      // What do we want? intersection point on the ray or on the segment??
+      // point: raycaster.ray.at( distance ),
+      point: _intersectPointOnSegment.clone().applyMatrix4(object.matrixWorld),
+      index: i,
+      face: null,
+      faceIndex: null,
+      barycoord: null,
+      object
+    };
+  }
+  var _start = /* @__PURE__ */ new Vector3();
+  var _end = /* @__PURE__ */ new Vector3();
+  var LineSegments = class extends Line {
+    /**
+     * Constructs a new line segments.
+     *
+     * @param {BufferGeometry} [geometry] - The line geometry.
+     * @param {Material|Array<Material>} [material] - The line material.
+     */
+    constructor(geometry, material) {
+      super(geometry, material);
+      this.isLineSegments = true;
+      this.type = "LineSegments";
+    }
+    computeLineDistances() {
+      const geometry = this.geometry;
+      if (geometry.index === null) {
+        const positionAttribute = geometry.attributes.position;
+        const lineDistances = [];
+        for (let i = 0, l = positionAttribute.count; i < l; i += 2) {
+          _start.fromBufferAttribute(positionAttribute, i);
+          _end.fromBufferAttribute(positionAttribute, i + 1);
+          lineDistances[i] = i === 0 ? 0 : lineDistances[i - 1];
+          lineDistances[i + 1] = lineDistances[i] + _start.distanceTo(_end);
+        }
+        geometry.setAttribute("lineDistance", new Float32BufferAttribute(lineDistances, 1));
+      } else {
+        console.warn("THREE.LineSegments.computeLineDistances(): Computation only possible with non-indexed BufferGeometry.");
+      }
+      return this;
+    }
+  };
   var PointsMaterial = class extends Material {
     /**
      * Constructs a new points material.
@@ -14338,6 +14560,99 @@
      */
     static fromJSON(data) {
       return new _DodecahedronGeometry(data.radius, data.detail);
+    }
+  };
+  var _v0 = /* @__PURE__ */ new Vector3();
+  var _v1$1 = /* @__PURE__ */ new Vector3();
+  var _normal = /* @__PURE__ */ new Vector3();
+  var _triangle = /* @__PURE__ */ new Triangle();
+  var EdgesGeometry = class extends BufferGeometry {
+    /**
+     * Constructs a new edges geometry.
+     *
+     * @param {?BufferGeometry} [geometry=null] - The geometry.
+     * @param {number} [thresholdAngle=1] - An edge is only rendered if the angle (in degrees)
+     * between the face normals of the adjoining faces exceeds this value.
+     */
+    constructor(geometry = null, thresholdAngle = 1) {
+      super();
+      this.type = "EdgesGeometry";
+      this.parameters = {
+        geometry,
+        thresholdAngle
+      };
+      if (geometry !== null) {
+        const precisionPoints = 4;
+        const precision = Math.pow(10, precisionPoints);
+        const thresholdDot = Math.cos(DEG2RAD * thresholdAngle);
+        const indexAttr = geometry.getIndex();
+        const positionAttr = geometry.getAttribute("position");
+        const indexCount = indexAttr ? indexAttr.count : positionAttr.count;
+        const indexArr = [0, 0, 0];
+        const vertKeys = ["a", "b", "c"];
+        const hashes = new Array(3);
+        const edgeData = {};
+        const vertices = [];
+        for (let i = 0; i < indexCount; i += 3) {
+          if (indexAttr) {
+            indexArr[0] = indexAttr.getX(i);
+            indexArr[1] = indexAttr.getX(i + 1);
+            indexArr[2] = indexAttr.getX(i + 2);
+          } else {
+            indexArr[0] = i;
+            indexArr[1] = i + 1;
+            indexArr[2] = i + 2;
+          }
+          const { a, b, c } = _triangle;
+          a.fromBufferAttribute(positionAttr, indexArr[0]);
+          b.fromBufferAttribute(positionAttr, indexArr[1]);
+          c.fromBufferAttribute(positionAttr, indexArr[2]);
+          _triangle.getNormal(_normal);
+          hashes[0] = `${Math.round(a.x * precision)},${Math.round(a.y * precision)},${Math.round(a.z * precision)}`;
+          hashes[1] = `${Math.round(b.x * precision)},${Math.round(b.y * precision)},${Math.round(b.z * precision)}`;
+          hashes[2] = `${Math.round(c.x * precision)},${Math.round(c.y * precision)},${Math.round(c.z * precision)}`;
+          if (hashes[0] === hashes[1] || hashes[1] === hashes[2] || hashes[2] === hashes[0]) {
+            continue;
+          }
+          for (let j = 0; j < 3; j++) {
+            const jNext = (j + 1) % 3;
+            const vecHash0 = hashes[j];
+            const vecHash1 = hashes[jNext];
+            const v0 = _triangle[vertKeys[j]];
+            const v1 = _triangle[vertKeys[jNext]];
+            const hash = `${vecHash0}_${vecHash1}`;
+            const reverseHash = `${vecHash1}_${vecHash0}`;
+            if (reverseHash in edgeData && edgeData[reverseHash]) {
+              if (_normal.dot(edgeData[reverseHash].normal) <= thresholdDot) {
+                vertices.push(v0.x, v0.y, v0.z);
+                vertices.push(v1.x, v1.y, v1.z);
+              }
+              edgeData[reverseHash] = null;
+            } else if (!(hash in edgeData)) {
+              edgeData[hash] = {
+                index0: indexArr[j],
+                index1: indexArr[jNext],
+                normal: _normal.clone()
+              };
+            }
+          }
+        }
+        for (const key in edgeData) {
+          if (edgeData[key]) {
+            const { index0, index1 } = edgeData[key];
+            _v0.fromBufferAttribute(positionAttr, index0);
+            _v1$1.fromBufferAttribute(positionAttr, index1);
+            vertices.push(_v0.x, _v0.y, _v0.z);
+            vertices.push(_v1$1.x, _v1$1.y, _v1$1.z);
+          }
+        }
+        this.setAttribute("position", new Float32BufferAttribute(vertices, 3));
+      }
+    }
+    copy(source) {
+      super.copy(source);
+      this.parameters = Object.assign({}, source.parameters);
+      return this;
     }
   };
   var Curve = class {
@@ -16481,84 +16796,6 @@
      */
     static fromJSON(data) {
       return new _PlaneGeometry(data.width, data.height, data.widthSegments, data.heightSegments);
-    }
-  };
-  var RingGeometry = class _RingGeometry extends BufferGeometry {
-    /**
-     * Constructs a new ring geometry.
-     *
-     * @param {number} [innerRadius=0.5] - The inner radius of the ring.
-     * @param {number} [outerRadius=1] - The outer radius of the ring.
-     * @param {number} [thetaSegments=32] - Number of segments. A higher number means the ring will be more round. Minimum is `3`.
-     * @param {number} [phiSegments=1] - Number of segments per ring segment. Minimum is `1`.
-     * @param {number} [thetaStart=0] - Starting angle in radians.
-     * @param {number} [thetaLength=Math.PI*2] - Central angle in radians.
-     */
-    constructor(innerRadius = 0.5, outerRadius = 1, thetaSegments = 32, phiSegments = 1, thetaStart = 0, thetaLength = Math.PI * 2) {
-      super();
-      this.type = "RingGeometry";
-      this.parameters = {
-        innerRadius,
-        outerRadius,
-        thetaSegments,
-        phiSegments,
-        thetaStart,
-        thetaLength
-      };
-      thetaSegments = Math.max(3, thetaSegments);
-      phiSegments = Math.max(1, phiSegments);
-      const indices = [];
-      const vertices = [];
-      const normals = [];
-      const uvs = [];
-      let radius = innerRadius;
-      const radiusStep = (outerRadius - innerRadius) / phiSegments;
-      const vertex2 = new Vector3();
-      const uv = new Vector2();
-      for (let j = 0; j <= phiSegments; j++) {
-        for (let i = 0; i <= thetaSegments; i++) {
-          const segment = thetaStart + i / thetaSegments * thetaLength;
-          vertex2.x = radius * Math.cos(segment);
-          vertex2.y = radius * Math.sin(segment);
-          vertices.push(vertex2.x, vertex2.y, vertex2.z);
-          normals.push(0, 0, 1);
-          uv.x = (vertex2.x / outerRadius + 1) / 2;
-          uv.y = (vertex2.y / outerRadius + 1) / 2;
-          uvs.push(uv.x, uv.y);
-        }
-        radius += radiusStep;
-      }
-      for (let j = 0; j < phiSegments; j++) {
-        const thetaSegmentLevel = j * (thetaSegments + 1);
-        for (let i = 0; i < thetaSegments; i++) {
-          const segment = i + thetaSegmentLevel;
-          const a = segment;
-          const b = segment + thetaSegments + 1;
-          const c = segment + thetaSegments + 2;
-          const d = segment + 1;
-          indices.push(a, b, d);
-          indices.push(b, c, d);
-        }
-      }
-      this.setIndex(indices);
-      this.setAttribute("position", new Float32BufferAttribute(vertices, 3));
-      this.setAttribute("normal", new Float32BufferAttribute(normals, 3));
-      this.setAttribute("uv", new Float32BufferAttribute(uvs, 2));
-    }
-    copy(source) {
-      super.copy(source);
-      this.parameters = Object.assign({}, source.parameters);
-      return this;
-    }
-    /**
-     * Factory method for creating an instance of this class from the given
-     * JSON object.
-     *
-     * @param {Object} data - A JSON object representing the serialized geometry.
-     * @return {RingGeometry} A new instance.
-     */
-    static fromJSON(data) {
-      return new _RingGeometry(data.innerRadius, data.outerRadius, data.thetaSegments, data.phiSegments, data.thetaStart, data.thetaLength);
     }
   };
   var ShapeGeometry = class _ShapeGeometry extends BufferGeometry {
@@ -22668,12 +22905,12 @@
     }
     return "vec3 " + functionName + "( vec3 color ) { return " + toneMappingName + "ToneMapping( color ); }";
   }
-  var _v0 = /* @__PURE__ */ new Vector3();
+  var _v02 = /* @__PURE__ */ new Vector3();
   function getLuminanceFunction() {
-    ColorManagement.getLuminanceCoefficients(_v0);
-    const r = _v0.x.toFixed(4);
-    const g = _v0.y.toFixed(4);
-    const b = _v0.z.toFixed(4);
+    ColorManagement.getLuminanceCoefficients(_v02);
+    const r = _v02.x.toFixed(4);
+    const g = _v02.y.toFixed(4);
+    const b = _v02.z.toFixed(4);
     return [
       "float luminance( const in vec3 rgb ) {",
       `	const vec3 weights = vec3( ${r}, ${g}, ${b} );`,
@@ -32639,32 +32876,37 @@ void main() {
   moteGeometry.setAttribute("position", new BufferAttribute(motePositions, 3));
   var motes = new Points(moteGeometry, new PointsMaterial({ color: "#fff0c4", size: 0.075, transparent: true, opacity: 0.48, depthWrite: false, sizeAttenuation: true }));
   scene.add(motes);
+  var FIELD_SURFACE_Y = 0.138;
+  var FIELD_HALF_SIZE = 7.81;
+  var FIELD_CENTER_Z = 1.28;
   function buildBeds() {
     const fieldSoil = mat("#ffffff");
     fieldSoil.map = soilTexture;
     fieldSoil.map.repeat.set(4, 4);
-    const fieldBase = new Mesh(new BoxGeometry(15.62, 0.09, 15.62), fieldSoil);
-    fieldBase.position.set(0, 5e-3, 1.28);
+    const fieldBase = new Mesh(new BoxGeometry(FIELD_HALF_SIZE * 2, 0.09, FIELD_HALF_SIZE * 2), fieldSoil);
+    fieldBase.position.set(0, 5e-3, FIELD_CENTER_Z);
     fieldBase.receiveShadow = true;
     grid.add(fieldBase);
+    const cellWidth = FIELD_HALF_SIZE * 2 / 12, cellDepth = FIELD_HALF_SIZE * 2 / 10;
     for (let i = 0; i < 120; i++) {
-      const col = i % 10, row = Math.floor(i / 10), x = (col - 4.5) * 1.3, z = (row - 5.5) * 1.3 + 1.28;
+      const col = i % 12, row = Math.floor(i / 12);
+      const x = (col - 5.5) * cellWidth, z = (row - 4.5) * cellDepth + FIELD_CENTER_Z;
       const group = new Group();
       group.position.set(x, 0, z);
       grid.add(group);
-      const border = box(group, 1.3, 0.055, 1.3, fieldSoil, 0, 0.075, 0);
-      const dirt = box(group, 1.292, 0.035, 1.292, soil, 0, 0.12, 0);
+      const border = box(group, cellWidth, 0.055, cellDepth, fieldSoil, 0, 0.075, 0);
+      const dirt = box(group, cellWidth - 8e-3, 0.035, cellDepth - 8e-3, soil, 0, 0.12, 0);
       const lines = new Group();
       for (let k = -1; k <= 1; k++) {
-        box(lines, 0.035, 0.018, 1.12, soilDark, k * 0.31, 0.148, 0);
+        box(lines, 0.035, 0.018, cellDepth - 0.22, soilDark, k * 0.31, 0.148, 0);
         const ridge = new Mesh(ridgeGeometry, ridgeMat);
-        ridge.scale.set(1, 1, 1.28);
+        ridge.scale.set(1, 1, 1.55);
         ridge.position.set(k * 0.31 + 0.105, 0.15, 0);
         ridge.receiveShadow = true;
         lines.add(ridge);
       }
       group.add(lines);
-      const hit = new Mesh(new BoxGeometry(1.3, 0.62, 1.3), new MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }));
+      const hit = new Mesh(new BoxGeometry(cellWidth, 0.62, cellDepth), new MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }));
       hit.position.y = 0.25;
       hit.userData.plot = i;
       group.add(hit);
@@ -32714,10 +32956,10 @@ void main() {
   box(exhaust, 0.075, 0.035, 0.075, tractorMetal, 0, 0.36, 0);
   var exhaustCap = box(exhaust, 0.09, 0.025, 0.08, tractorDark, 0, 0.39, 0);
   var tractorWheels = [];
-  for (const z of [-0.43, 0.43]) {
+  for (const sideX of [-0.43, 0.43]) {
     for (const [front, radius] of [[-0.39, 0.27], [0.43, 0.19]]) {
       const wheelGroup = new Group();
-      wheelGroup.position.set(0, radius, front);
+      wheelGroup.position.set(sideX, radius, front);
       tractorActor.add(wheelGroup);
       const tire = new Mesh(new CylinderGeometry(radius, radius, 0.16, 16, 1), tractorRubber);
       tire.rotation.z = Math.PI / 2;
@@ -32737,7 +32979,7 @@ void main() {
     }
   }
   var ploughHitch = new Group();
-  ploughHitch.position.set(0, 0.36, -0.55);
+  ploughHitch.position.set(0, 0.31, -0.55);
   tractorActor.add(ploughHitch);
   box(ploughHitch, 0.08, 0.08, 0.52, tractorMetal, 0, 0, -0.22);
   box(ploughHitch, 0.62, 0.07, 0.08, tractorDark, 0, -0.08, -0.42);
@@ -32754,6 +32996,17 @@ void main() {
     blade.position.set(-0.24 + i * 0.16, -0.24, -0.48);
     ploughHitch.add(blade);
   }
+  for (const sideX of [-1, 1]) {
+    box(tractorActor, 0.22, 0.065, 0.78, tractorPaint, sideX * 0.43, 0.535, -0.39);
+    box(tractorActor, 0.25, 0.055, 0.38, tractorPaint, sideX * 0.43, 0.405, 0.43);
+    box(tractorActor, 0.28, 0.065, 0.36, tractorMetal, sideX * 0.47, 0.31, -0.08);
+    box(tractorActor, 0.045, 0.2, 0.04, tractorDark, sideX * 0.36, 1.32, 0.12);
+    box(tractorActor, 0.16, 0.12, 0.035, tractorGlass, sideX * 0.36, 1.43, 0.12);
+    for (let vent = 0; vent < 4; vent++) box(tractorActor, 0.012, 0.018, 0.17, tractorMetal, sideX * 0.414, 0.68 + vent * 0.045, 0.34);
+    box(tractorActor, 0.09, 0.075, 0.035, mat("#a83e32"), sideX * 0.27, 0.83, -0.68);
+  }
+  box(tractorActor, 0.9, 0.12, 0.12, tractorDark, 0, 0.39, 0.94);
+  box(tractorActor, 0.78, 0.1, 0.12, tractorMetal, 0, 0.35, -0.68);
   var workerActors = [];
   function makeFieldWorker(index) {
     const g = new Group(), shirt = mat(index ? "#b86e45" : "#527d9b"), pants = mat("#3c5261"), skin = mat("#d5a47c");
@@ -32788,6 +33041,11 @@ void main() {
       const p = game.plots[i];
       return type === "plow" ? !p.crop && !p.tilled : type === "plant" ? p.tilled && !p.crop && !p.weed && game.seeds > 0 : isRipe(p);
     });
+    indices.sort((a, b) => {
+      const rowA = Math.floor(a / 12), rowB = Math.floor(b / 12);
+      if (rowA !== rowB) return rowA - rowB;
+      return rowA % 2 === 0 ? a - b : b - a;
+    });
     if (!indices.length) {
       say("\u0644\u0627 \u062A\u0648\u062C\u062F \u0642\u0637\u0639 \u0645\u0646\u0627\u0633\u0628\u0629 \u0644\u0647\u0630\u0647 \u0627\u0644\u0645\u0647\u0645\u0629 \u0641\u064A \u0627\u0644\u062A\u062D\u062F\u064A\u062F.");
       return;
@@ -32796,13 +33054,15 @@ void main() {
       say("\u062A\u062D\u062A\u0627\u062C \u0625\u0644\u0649 " + indices.length + " \u0628\u0630\u0631\u0629 \u0644\u0625\u0643\u0645\u0627\u0644 \u0632\u0631\u0627\u0639\u0629 \u0643\u0644 \u0627\u0644\u0642\u0637\u0639 \u0627\u0644\u0645\u062D\u062F\u062F\u0629.");
       return;
     }
-    farmJob = { type, plots: indices, index: 0, progress: 0, crop: selectedCrop, workerStarts: [], tractorStart: new Vector3(-9.2, 0.08, 7.6) };
+    const first = plotViews[indices[0]].group.position;
+    const tractorStart = new Vector3(first.x, FIELD_SURFACE_Y, FIELD_CENTER_Z + FIELD_HALF_SIZE + 0.36);
+    farmJob = { type, plots: indices, index: 0, progress: 0, crop: selectedCrop, workerStarts: [], tractorStart };
     tractorActor.visible = type === "plow";
     tractorActor.position.copy(farmJob.tractorStart);
-    tractorActor.rotation.y = 0;
+    tractorActor.rotation.set(0, Math.PI, 0);
     workerActors.forEach((w, i) => {
       w.group.visible = type !== "plow";
-      w.group.position.set(-9.2 + i * 0.75, 0.02, 7.6);
+      w.group.position.set(first.x + i * 0.75, 0.02, FIELD_CENTER_Z + FIELD_HALF_SIZE + 0.36);
     });
     farmJob.workerStarts = workerActors.map((w) => w.group.position.clone());
     farmJobStatus.classList.add("visible");
@@ -32813,12 +33073,15 @@ void main() {
   function updateFarmJob(delta, t) {
     if (!farmJob) return;
     const job = farmJob, plot = plotViews[job.plots[job.index]], target = plot.group.position;
-    const duration = job.type === "plow" ? 2.35 : 1.8;
+    const duration = job.type === "plow" ? 2.8 : 1.8;
     job.progress = Math.min(1, job.progress + delta / duration);
     const x = target.x, z = target.z, ease = job.progress * job.progress * (3 - 2 * job.progress);
     if (job.type === "plow") {
-      tractorActor.position.set(MathUtils.lerp(job.tractorStart.x, x, ease), 0.02, MathUtils.lerp(job.tractorStart.z, z, ease));
-      tractorActor.rotation.y = Math.atan2(x - job.tractorStart.x, z - job.tractorStart.z);
+      const dx = x - job.tractorStart.x, dz = z - job.tractorStart.z, length = Math.hypot(dx, dz) || 1;
+      const forwardX = dx / length, forwardZ = dz / length;
+      const tractorTargetX = x + forwardX * 1.03, tractorTargetZ = z + forwardZ * 1.03;
+      tractorActor.position.set(MathUtils.lerp(job.tractorStart.x, tractorTargetX, ease), FIELD_SURFACE_Y, MathUtils.lerp(job.tractorStart.z, tractorTargetZ, ease));
+      tractorActor.rotation.set(0, Math.atan2(forwardX, forwardZ), 0);
       tractorWheels.forEach((w) => w.rotation.x += delta * 6.4);
       ploughDiscs.forEach((disc, i) => {
         disc.rotation.z += delta * 1.7;
@@ -32862,6 +33125,7 @@ void main() {
         game.stock++;
         game.stockValue += crop.value;
       }
+      if (job.type === "plow") refreshPlots();
       job.index++;
       job.progress = 0;
       job.tractorStart = tractorActor.position.clone();
@@ -33162,11 +33426,10 @@ void main() {
     selectedPlots.forEach((index) => {
       const p = plotViews[index];
       if (!p) return;
-      const ring = new Mesh(new RingGeometry(0.48, 0.59, 28), new MeshBasicMaterial({ color: "#ffe28a", side: DoubleSide, transparent: true, opacity: 0.98, depthWrite: false }));
-      ring.rotation.x = -Math.PI / 2;
-      ring.position.set(p.group.position.x, 0.22, p.group.position.z);
-      scene.add(ring);
-      selectionVisuals.push(ring);
+      const outline = new LineSegments(new EdgesGeometry(new BoxGeometry(1.26, 0.012, 1.52)), new LineBasicMaterial({ color: "#ffe28a", transparent: true, opacity: 0.98 }));
+      outline.position.set(p.group.position.x, 0.148, p.group.position.z);
+      scene.add(outline);
+      selectionVisuals.push(outline);
     });
     const count = selectedPlots.size, indices = [...selectedPlots];
     farmActionPanel.classList.toggle("visible", count > 0);
@@ -33189,20 +33452,34 @@ void main() {
       showFarmSelection();
       return;
     }
-    const corners = [[-0.65, -0.65], [0.65, -0.65], [0.65, 0.65], [-0.65, 0.65]];
+    const corners = [[-0.65, -0.78], [0.65, -0.78], [0.65, 0.78], [-0.65, 0.78]];
+    const rectCorners = [[clipped.left, clipped.top], [clipped.right, clipped.top], [clipped.right, clipped.bottom], [clipped.left, clipped.bottom]];
+    const pointInRect = (p) => p[0] >= clipped.left && p[0] <= clipped.right && p[1] >= clipped.top && p[1] <= clipped.bottom;
+    const pointInPolygon = (p, poly) => {
+      let inside = false;
+      for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+        const a = poly[i], b = poly[j];
+        if (a[1] > p[1] !== b[1] > p[1] && p[0] < (b[0] - a[0]) * (p[1] - a[1]) / (b[1] - a[1]) + a[0]) inside = !inside;
+      }
+      return inside;
+    };
+    const segmentsCross = (a, b, c, d) => {
+      const orient = (p, q, r) => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]);
+      const o1 = orient(a, b, c), o2 = orient(a, b, d), o3 = orient(c, d, a), o4 = orient(c, d, b);
+      return (o1 > 0 && o2 < 0 || o1 < 0 && o2 > 0) && (o3 > 0 && o4 < 0 || o3 < 0 && o4 > 0);
+    };
+    const polygonTouchesRect = (poly) => {
+      if (poly.some(pointInRect) || rectCorners.some((p) => pointInPolygon(p, poly))) return true;
+      for (let i = 0; i < poly.length; i++) for (let j = 0; j < 4; j++) if (segmentsCross(poly[i], poly[(i + 1) % poly.length], rectCorners[j], rectCorners[(j + 1) % 4])) return true;
+      return false;
+    };
     plotViews.forEach((plot, index) => {
       const center = plot.group.position;
-      const projected = corners.map(([x, z]) => new Vector3(center.x + x, 0.32, center.z + z).project(camera));
-      const xs = projected.map((p) => bounds.left + (p.x + 1) * 0.5 * bounds.width), ys = projected.map((p) => bounds.top + (1 - p.y) * 0.5 * bounds.height);
-      const left = Math.min(...xs), right = Math.max(...xs), top = Math.min(...ys), bottom = Math.max(...ys);
-      const inside = projected.some((p, i) => {
-        const x = xs[i], y = ys[i];
-        return x >= clipped.left && x <= clipped.right && y >= clipped.top && y <= clipped.bottom;
+      const poly = corners.map(([x, z]) => {
+        const p = new Vector3(center.x + x, 0.145, center.z + z).project(camera);
+        return [bounds.left + (p.x + 1) * 0.5 * bounds.width, bounds.top + (1 - p.y) * 0.5 * bounds.height];
       });
-      const overlap = right >= clipped.left && left <= clipped.right && bottom >= clipped.top && top <= clipped.bottom;
-      const centerX = (left + right) / 2, centerY = (top + bottom) / 2;
-      const centerInside = centerX >= clipped.left && centerX <= clipped.right && centerY >= clipped.top && centerY <= clipped.bottom;
-      if (inside || overlap || centerInside) selectedPlots.add(index);
+      if (polygonTouchesRect(poly)) selectedPlots.add(index);
     });
     showFarmSelection();
   }
