@@ -2205,7 +2205,7 @@ function fitWholeIsland(){
  const safeZoom=Math.min(availableWidth/projectedWidth,availableHeight/projectedHeight)*.88;
  camera.zoom=THREE.MathUtils.clamp(safeZoom,.0001,2.4);
  camera.updateProjectionMatrix();
- cameraFollowEnabled=false;cameraFitOnResize=true;controls.update();
+ cameraFollowEnabled=false;cameraFitOnResize=false;controls.update();
 }
 function rotateFarmView(direction){controls.rotateLeft(direction*Math.PI/10);controls.update();cameraFollowEnabled=false;cameraFitOnResize=false}
 cameraTools.addEventListener('click',event=>{
@@ -2215,7 +2215,7 @@ cameraTools.addEventListener('click',event=>{
  else if(action==='right'){rotateFarmView(-1);say('تم تدوير المنظور لليمين.')}
 });
 const farmerKeyName=e=>({ArrowUp:'w',ArrowLeft:'a',ArrowDown:'s',ArrowRight:'d',' ':'space'}[e.key]||e.key.toLowerCase());
-function recenterFarmCamera(){const next=new THREE.Vector3(farmerActor.group.position.x,.45,farmerActor.group.position.z),shift=next.clone().sub(controls.target);camera.position.add(shift);controls.target.copy(next);cameraFollowEnabled=true;cameraFitOnResize=false;controls.update()}
+function recenterFarmCamera(){const next=new THREE.Vector3(farmerActor.group.position.x,.45,farmerActor.group.position.z),shift=next.clone().sub(controls.target);camera.position.add(shift);controls.target.copy(next);cameraFollowEnabled=false;cameraFitOnResize=false;controls.update()}
 window.addEventListener('keydown',e=>{
  const tag=e.target?.tagName?.toLowerCase();
  if(tag==='input'||tag==='textarea'||e.target?.isContentEditable)return;
@@ -2405,6 +2405,7 @@ function animate(now=0){requestAnimationFrame(animate);if(now-lastRenderTime<FRA
      else{a.state='peck';a.stateTimer=.8+Math.random()*1.2}
     }
     a.group.position.y=.12+Math.abs(stride)*.018;
+    for(const other of actors){if(other===a||other.type!=='chicken')continue;const sx=p.x-other.group.position.x,sz=p.z-other.group.position.z,sd=Math.hypot(sx,sz);if(sd>0&&sd<.58){const push=(.58-sd)*delta*1.8;p.x=THREE.MathUtils.clamp(p.x+sx/sd*push,20.35,23.65);p.z=THREE.MathUtils.clamp(p.z+sz/sd*push,-10.8,-7.0)}}
     if(a.head){const peck=a.state==='peck'?Math.max(0,Math.sin(t*8+a.phase))*.48:0;a.head.rotation.x=peck;a.head.rotation.z=Math.sin(t*1.6+a.phase)*.035}
     if(a.tail)a.tail.rotation.z=Math.sin(t*2.2+a.phase)*.12;
     a.legs.forEach((leg,j)=>{leg.rotation.x=stride*Math.sin(t*7+a.phase+j*Math.PI)*.32+Math.sin(t*1.8+a.phase+j)*.018});
