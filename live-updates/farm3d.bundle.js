@@ -32480,11 +32480,11 @@ void main() {
     outerSeed = outerSeed * 1664525 + 1013904223 >>> 0;
     return outerSeed / 4294967296;
   };
-  var outerGrass = new InstancedMesh(new ConeGeometry(0.055, 0.42, 5), grassLight, 1500);
+  var outerGrass = new InstancedMesh(new ConeGeometry(0.055, 0.42, 5), grassLight, 4800);
   var outerGrassDummy = new Object3D();
   var outerGrassCount = 0;
-  for (let i = 0; i < 1500; i++) {
-    const x = -64 + outerRand() * 128, z = -55 + outerRand() * 110;
+  for (let i = 0; i < 4800; i++) {
+    const x = -146 + outerRand() * 292, z = -125 + outerRand() * 250;
     if (Math.abs(x) < 22 && Math.abs(z) < 18) continue;
     outerGrassDummy.position.set(x, 0.2, z);
     outerGrassDummy.rotation.set(0, outerRand() * Math.PI * 2, (outerRand() - 0.5) * 0.28);
@@ -32498,10 +32498,10 @@ void main() {
   outerGrass.instanceMatrix.needsUpdate = true;
   outerMeadow.add(outerGrass);
   var outerFlowerMaterials = [mat("#e8d6a0"), mat("#d99a91"), mat("#d7c5e8")];
-  var outerFlowers = new InstancedMesh(new SphereGeometry(0.085, 6, 5), outerFlowerMaterials[0], 260);
+  var outerFlowers = new InstancedMesh(new SphereGeometry(0.085, 6, 5), outerFlowerMaterials[0], 520);
   var outerFlowerCount = 0;
-  for (let i = 0; i < 260; i++) {
-    const x = -63 + outerRand() * 126, z = -54 + outerRand() * 108;
+  for (let i = 0; i < 520; i++) {
+    const x = -145 + outerRand() * 290, z = -124 + outerRand() * 248;
     if (Math.abs(x) < 23 && Math.abs(z) < 19) continue;
     outerGrassDummy.position.set(x, 0.16, z);
     outerGrassDummy.rotation.set(0, outerRand() * Math.PI * 2, 0);
@@ -32516,13 +32516,15 @@ void main() {
   outerFlowers.instanceMatrix.needsUpdate = true;
   if (outerFlowers.instanceColor) outerFlowers.instanceColor.needsUpdate = true;
   outerMeadow.add(outerFlowers);
+  var islandHalfWidth = 148.45;
+  var islandHalfDepth = 127.2;
   var islandRim = new InstancedMesh(new DodecahedronGeometry(0.72, 0), stone, 240);
   var rimCount = 0;
   for (let i = 0; i < 240; i++) {
     const perimeter = i / 240 * 4, edge = perimeter < 1 ? "north" : perimeter < 2 ? "east" : perimeter < 3 ? "south" : "west";
     const t = perimeter % 1;
-    const x = edge === "north" ? -64 + t * 128 : edge === "south" ? 64 - t * 128 : edge === "east" ? 64 : -64;
-    const z = edge === "east" ? -55 + t * 110 : edge === "west" ? 55 - t * 110 : edge === "north" ? -55 : 55;
+    const x = edge === "north" ? -islandHalfWidth + t * islandHalfWidth * 2 : edge === "south" ? islandHalfWidth - t * islandHalfWidth * 2 : edge === "east" ? islandHalfWidth : -islandHalfWidth;
+    const z = edge === "east" ? -islandHalfDepth + t * islandHalfDepth * 2 : edge === "west" ? islandHalfDepth - t * islandHalfDepth * 2 : edge === "north" ? -islandHalfDepth : islandHalfDepth;
     outerGrassDummy.position.set(x, 0.08 + i % 4 * 0.025, z);
     outerGrassDummy.rotation.set(outerRand() * 0.2, outerRand() * Math.PI * 2, outerRand() * 0.2);
     const scale = 0.75 + outerRand() * 0.85;
