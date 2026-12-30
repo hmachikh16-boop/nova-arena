@@ -1843,15 +1843,19 @@ let farmJob=null;
 function startFarmJob(type){
  if(farmJob){say('العمال مشغولون حالياً. انتظر انتهاء المهمة.');return}
  const indices=[...selectedPlots].filter(i=>{const p=game.plots[i];return type==='plow'?!p.crop&&!p.tilled:type==='plant'?p.tilled&&!p.crop&&!p.weed&&game.seeds>0:isRipe(p)});
+ // Serpentine row order keeps the tractor moving naturally across the square field.
+ indices.sort((a,b)=>{const rowA=Math.floor(a/12),rowB=Math.floor(b/12);if(rowA!==rowB)return rowA-rowB;return rowA%2===0?a-b:b-a});
  if(!indices.length){say('لا توجد قطع مناسبة لهذه المهمة في التحديد.');return}
  if(type==='plant'&&game.seeds<indices.length){say('تحتاج إلى '+indices.length+' بذرة لإكمال زراعة كل القطع المحددة.');return}
- farmJob={type,plots:indices,index:0,progress:0,crop:selectedCrop,workerStarts:[],tractorStart:new THREE.Vector3(-9.2,.08,7.6)};
+ const first=plotViews[indices[0]].group.position;
+ const tractorStart=new THREE.Vector3(first.x,FIELD_SURFACE_Y,FIELD_CENTER_Z+FIELD_HALF_SIZE+.36);
+ farmJob={type,plots:indices,index:0,progress:0,crop:selectedCrop,workerStarts:[],tractorStart};
  // The tractor was built hidden and never made visible when a plough job began.
  // Explicitly reveal it at the field entrance before its first movement frame.
  tractorActor.visible=type==='plow';
  tractorActor.position.copy(farmJob.tractorStart);
- tractorActor.rotation.y=0;
- workerActors.forEach((w,i)=>{w.group.visible=type!=='plow';w.group.position.set(-9.2+i*.75,.02,7.6);});
+ tractorActor.rotation.set(0,Math.PI,0);
+ workerActors.forEach((w,i)=>{w.group.visible=type!=='plow';w.group.position.set(first.x+i*.75,.02,FIELD_CENTER_Z+FIELD_HALF_SIZE+.36);});
  farmJob.workerStarts=workerActors.map(w=>w.group.position.clone());
  farmJobStatus.classList.add('visible');farmJobStatus.querySelector('span').textContent=type==='plow'?'الجرار يستعد لحرث الأرض':type==='plant'?'العمال يستعدون لزراعة البذور':'العمال يستعدون للحصاد';
  farmJobStatus.querySelector('em').style.width='0%';
@@ -1860,12 +1864,16 @@ function startFarmJob(type){
 function updateFarmJob(delta,t){
  if(!farmJob)return;
  const job=farmJob,plot=plotViews[job.plots[job.index]],target=plot.group.position;
- const duration=job.type==='plow'?2.35:1.8;
+ const duration=job.type==='plow'?2.8:1.8;
  job.progress=Math.min(1,job.progress+delta/duration);
  const x=target.x,z=target.z,ease=job.progress*job.progress*(3-2*job.progress);
  if(job.type==='plow'){
-  tractorActor.position.set(THREE.MathUtils.lerp(job.tractorStart.x,x,ease),.02,THREE.MathUtils.lerp(job.tractorStart.z,z,ease));
-  tractorActor.rotation.y=Math.atan2(x-job.tractorStart.x,z-job.tractorStart.z);
+  const dx=x-job.tractorStart.x,dz=z-job.tractorStart.z,length=Math.hypot(dx,dz)||1;
+  const forwardX=dx/length,forwardZ=dz/length;
+  // The plough trails the tractor; its discs stay centered over the selected soil cell.
+  const tractorTargetX=x+forwardX*1.03,tractorTargetZ=z+forwardZ*1.03;
+  tractorActor.position.set(THREE.MathUtils.lerp(job.tractorStart.x,tractorTargetX,ease),FIELD_SURFACE_Y,THREE.MathUtils.lerp(job.tractorStart.z,tractorTargetZ,ease));
+  tractorActor.rotation.set(0,Math.atan2(forwardX,forwardZ),0);
   tractorWheels.forEach(w=>w.rotation.x+=delta*6.4);
   ploughDiscs.forEach((disc,i)=>{disc.rotation.z+=delta*1.7;disc.rotation.y=Math.sin(t*2.4+i*.7)*.08});
   ploughHitch.rotation.x=Math.sin(t*3.2)*.025;
@@ -1879,6 +1887,7 @@ function updateFarmJob(delta,t){
   if(job.type==='plow'){p.tilled=true;p.weed=false;p.water=0}
   else if(job.type==='plant'){p.crop=true;p.kind=job.crop;p.age=0;p.water=0;game.seeds--}
   else{const crop=crops[p.kind]||crops.wheat;p.crop=false;p.age=0;p.water=0;p.fertility=Math.max(0,p.fertility-15);game.stock++;game.stockValue+=crop.value}
+  if(job.type==='plow')refreshPlots(); // Show each newly ploughed cell immediately.
   job.index++;job.progress=0;job.tractorStart=tractorActor.position.clone();job.workerStarts=workerActors.map(w=>w.group.position.clone());
   if(job.index>=job.plots.length){
    const completed=job.plots.length;farmJob=null;tractorActor.visible=false;workerActors.forEach(w=>w.group.visible=false);
@@ -1979,7 +1988,7 @@ const selectionRaycaster=new THREE.Raycaster();
 function clearSelectionVisuals(){for(const mesh of selectionVisuals){scene.remove(mesh);mesh.geometry.dispose();mesh.material.dispose()}selectionVisuals.length=0}
 function showFarmSelection(){
  clearSelectionVisuals();
- selectedPlots.forEach(index=>{const p=plotViews[index];if(!p)return;const ring=new THREE.Mesh(new THREE.RingGeometry(.48,.59,28),new THREE.MeshBasicMaterial({color:'#ffe28a',side:THREE.DoubleSide,transparent:true,opacity:.98,depthWrite:false}));ring.rotation.x=-Math.PI/2;ring.position.set(p.group.position.x,.22,p.group.position.z);scene.add(ring);selectionVisuals.push(ring)});
+ selectedPlots.forEach(index=>{const p=plotViews[index];if(!p)return;const outline=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1.26,.012,1.52)),new THREE.LineBasicMaterial({color:'#ffe28a',transparent:true,opacity:.98}));outline.position.set(p.group.position.x,.148,p.group.position.z);scene.add(outline);selectionVisuals.push(outline)});
  const count=selectedPlots.size,indices=[...selectedPlots];
  farmActionPanel.classList.toggle('visible',count>0);
  farmActionPanel.querySelector('#farmSelectionCount').textContent=count+' قطعة محددة';
