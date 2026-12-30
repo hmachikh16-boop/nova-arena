@@ -31675,15 +31675,29 @@ void main() {
         knee.position.set(0, -0.39, 0);
         hip.add(knee);
         part(new CylinderGeometry(0.075, 0.07, 0.34, 8), coatMaterial, 0, -0.16, 0, knee);
-        const hoofMesh = part(new CylinderGeometry(0.105, 0.12, 0.15, 8), hoof, 0, -0.38, 0.015, knee);
-        const cleft = part(new BoxGeometry(0.025, 0.075, 0.16), detailDark, 0, -0.43, 0.085, knee);
+        const hoofMesh = part(new CylinderGeometry(0.105, 0.12, 0.15, 10), hoof, 0, -0.38, 0.015, knee);
+        hoofMesh.rotation.y = 0.08;
+        for (const toeSide of [-1, 1]) {
+          const toe = part(new SphereGeometry(0.067, 9, 7), hoof, toeSide * 0.047, -0.405, 0.045, knee);
+          toe.scale.set(0.78, 0.72, 1.08);
+        }
+        const cleft = part(new BoxGeometry(0.018, 0.072, 0.125), detailDark, 0, -0.427, 0.105, knee);
+        const sole = part(new CylinderGeometry(0.092, 0.098, 0.025, 10), mat("#302a25"), 0, -0.462, 0.018, knee);
+        sole.rotation.x = 0.06;
         part(new SphereGeometry(0.07, 8, 6), hoof, 0, -0.39, -0.07, knee).scale.set(1, 0.55, 1);
         legs.push({ hip, knee, front: lz > 0, side: lx });
       }
-      const udder = part(new SphereGeometry(0.2, 10, 8), muzzleMaterial, 0, 0.77, 0.02);
-      udder.scale.set(1, 0.7, 1.2);
+      const udder = part(new SphereGeometry(0.2, 14, 10), muzzleMaterial, 0, 0.77, 0.02);
+      udder.scale.set(1.04, 0.74, 1.22);
+      const udderCrease = part(new TorusGeometry(0.115, 0.012, 5, 14), mat("#a96f68"), 0, 0.835, 0.018);
+      udderCrease.rotation.x = Math.PI / 2;
+      udderCrease.scale.set(1.08, 0.9, 1);
       const teats = [];
-      for (const [ux, uz] of [[-0.1, 0.1], [0.1, 0.1], [-0.1, -0.1], [0.1, -0.1]]) teats.push(part(new CylinderGeometry(0.025, 0.022, 0.12, 6), pink, ux, 0.63, uz));
+      for (const [ux, uz] of [[-0.1, 0.1], [0.1, 0.1], [-0.1, -0.1], [0.1, -0.1]]) {
+        const teat = part(new CylinderGeometry(0.022, 0.03, 0.13, 8), pink, ux, 0.625, uz);
+        teat.rotation.x = uz * 0.12;
+        teats.push(teat);
+      }
       const tailPivot = new Group();
       tailPivot.position.set(0, 1.28, -0.92);
       cow.add(tailPivot);
@@ -33942,19 +33956,27 @@ void main() {
       cow.ears.forEach((ear) => {
         ear.pivot.rotation.z = ear.side * (0.05 + Math.sin(t * 1.7 + cow.phase + ear.side) * 0.08 + (Math.sin(t * 5.3 + cow.phase * 2) > 0.94 ? 0.12 : 0));
       });
-      cow.blink -= delta;
-      if (cow.blink <= 0) {
-        cow.blinkAt -= delta;
-        if (cow.blinkAt <= 0) {
-          cow.blink = 0.16;
-          cow.blinkAt = 3.4 + i % 3 * 1.35;
-        }
+      cow.blink = Math.max(0, cow.blink - delta);
+      cow.blinkAt -= delta;
+      if (cow.blinkAt <= 0 && cow.blink <= 0) {
+        cow.blink = 0.16;
+        cow.blinkAt = 3.4 + i % 3 * 1.35;
       }
       const eyeScale = cow.blink > 0 ? 0.12 : 1;
       cow.eyes.forEach((eye) => {
         eye.scale.y = eyeScale;
       });
       cow.udder.rotation.z = walking ? Math.sin(t * 6.2 + cow.phase) * 0.06 : Math.sin(t * 0.9 + cow.phase) * 0.018;
+      cow.udder.scale.y = (cow.milkReady ? 1.1 : 0.74) + Math.sin(t * 1.35 + cow.phase) * 9e-3;
+      cow.teats.forEach((teat, j) => {
+        teat.rotation.x = Math.sin(t * 1.7 + cow.phase + j * 1.4) * 0.035 + (walking ? Math.sin(t * 6.2 + cow.phase) * 0.045 : 0);
+        teat.rotation.z = Math.sin(t * 1.25 + cow.phase + j) * 0.025;
+      });
+      cow.nostrils.forEach((nostril, j) => {
+        const breath = 1 + Math.sin(t * 1.8 + cow.phase + j * 0.45) * 0.045;
+        nostril.scale.x = breath;
+        nostril.scale.y = 0.72 * breath;
+      });
       cow.tail.rotation.x = -0.12 + Math.sin(t * 2.1 + cow.phase) * 0.38;
       cow.tail.rotation.z = Math.sin(t * 1.55 + cow.phase) * 0.18;
       cow.tailTip.rotation.x = Math.sin(t * 2.1 + cow.phase - 0.65) * 0.22;
