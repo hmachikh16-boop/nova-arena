@@ -2167,7 +2167,7 @@ renderer.domElement.addEventListener('pointerup',e=>{
     cattleActors.forEach(c=>{if(c.milkReady){c.milkReady=false;c.udder.scale.y=.45}});
     game.animalGoods.milk+=count;updateHud();say('جمعت '+count+' وحدات حليب من الحظيرة.');
    }else{
-    const hungry=cattleActors.filter(c=>!c.fedDay);
+    const hungry=cattleActors.filter(c=>c.fedDay!==game.day);
     let fed=0;
     for(const cow of hungry){if(game.feed>=2){game.feed-=2;cow.fedDay=game.day;fed++}}
     if(fed){updateHud();say('أطعمت '+fed+' أبقار. ستنتج الحليب في اليوم التالي.')}
@@ -2205,7 +2205,7 @@ $('#nextDay').addEventListener('click',()=>{if(!game.cattleFarmOwned&&!game.anim
  cattleActors.forEach(cow=>{
   if(cow.fedDay===game.day){cow.milkReady=true;cow.udder.scale.y=1.1}
  });
-}game.day++;if((game.day-1)%7===0)game.seasonIndex=(game.seasonIndex+1)%4;if(currentWeather().key==='rainy')game.plots.forEach(p=>{if(p.tilled)p.water=1});syncAnimals();refreshPlots();let message='بدأ اليوم '+game.day+'. نمت '+grown+' نبتة وحصلت على '+produced+' منتج حيواني.';if(weakened)message+=' '+weakened+' نبتة توقّف نموها بسبب ضعف التربة.';if(newWeeds)message+=' ظهرت '+newWeeds+' بقعة أعشاب.';say(message)});
+}game.day++;if(game.cattleFarmOwned){cattleActors.forEach(cow=>{if(cow.fedDay!==game.day&&game.feed>=2){game.feed-=2;cow.fedDay=game.day}})}if((game.day-1)%7===0)game.seasonIndex=(game.seasonIndex+1)%4;if(currentWeather().key==='rainy')game.plots.forEach(p=>{if(p.tilled)p.water=1});syncAnimals();refreshPlots();let message='بدأ اليوم '+game.day+'. نمت '+grown+' نبتة وحصلت على '+produced+' منتج حيواني.';if(weakened)message+=' '+weakened+' نبتة توقّف نموها بسبب ضعف التربة.';if(newWeeds)message+=' ظهرت '+newWeeds+' بقعة أعشاب.';say(message)});
 $('#saveButton').addEventListener('click',()=>{save();$('#saveStatus').textContent='تم الحفظ الآن ✓';say('تم حفظ تقدم مزرعتك بنجاح.')});
 function showUpdateNotice(data){if(!data)return;$('#updateText').textContent=data.message||'حالة التحديث';$('#updateToast').classList.add('show')}
 function applyRuntimeNotice(data){if(!data)return;showUpdateNotice(data);$('#installUpdate').hidden=data.status!=='downloaded'}
