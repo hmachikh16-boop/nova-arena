@@ -2007,17 +2007,21 @@ function selectPlotsInRect(rect,additive=false){
  const bounds=renderer.domElement.getBoundingClientRect();
  const clipped={left:Math.max(rect.left,bounds.left),right:Math.min(rect.right,bounds.right),top:Math.max(rect.top,bounds.top),bottom:Math.min(rect.bottom,bounds.bottom)};
  if(clipped.right<=clipped.left||clipped.bottom<=clipped.top){showFarmSelection();return}
- const corners=[[-.65,-.65],[.65,-.65],[.65,.65],[-.65,.65]];
+ const corners=[[-.65,-.78],[.65,-.78],[.65,.78],[-.65,.78]];
+ const rectCorners=[[clipped.left,clipped.top],[clipped.right,clipped.top],[clipped.right,clipped.bottom],[clipped.left,clipped.bottom]];
+ const pointInRect=p=>p[0]>=clipped.left&&p[0]<=clipped.right&&p[1]>=clipped.top&&p[1]<=clipped.bottom;
+ const pointInPolygon=(p,poly)=>{let inside=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const a=poly[i],b=poly[j];if(((a[1]>p[1])!==(b[1]>p[1]))&&(p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0]))inside=!inside}return inside};
+ const segmentsCross=(a,b,c,d)=>{const orient=(p,q,r)=>(q[0]-p[0])*(r[1]-p[1])-(q[1]-p[1])*(r[0]-p[0]);const o1=orient(a,b,c),o2=orient(a,b,d),o3=orient(c,d,a),o4=orient(c,d,b);return ((o1>0&&o2<0)||(o1<0&&o2>0))&&((o3>0&&o4<0)||(o3<0&&o4>0))};
+ const polygonTouchesRect=poly=>{
+  if(poly.some(pointInRect)||rectCorners.some(p=>pointInPolygon(p,poly)))return true;
+  for(let i=0;i<poly.length;i++)for(let j=0;j<4;j++)if(segmentsCross(poly[i],poly[(i+1)%poly.length],rectCorners[j],rectCorners[(j+1)%4]))return true;
+  return false;
+ };
  plotViews.forEach((plot,index)=>{
   const center=plot.group.position;
-  const projected=corners.map(([x,z])=>new THREE.Vector3(center.x+x,.32,center.z+z).project(camera));
-  const xs=projected.map(p=>bounds.left+(p.x+1)*.5*bounds.width),ys=projected.map(p=>bounds.top+(1-p.y)*.5*bounds.height);
-  const left=Math.min(...xs),right=Math.max(...xs),top=Math.min(...ys),bottom=Math.max(...ys);
-  const inside=projected.some((p,i)=>{const x=xs[i],y=ys[i];return x>=clipped.left&&x<=clipped.right&&y>=clipped.top&&y<=clipped.bottom});
-  const overlap=right>=clipped.left&&left<=clipped.right&&bottom>=clipped.top&&top<=clipped.bottom;
-  const centerX=(left+right)/2,centerY=(top+bottom)/2;
-  const centerInside=centerX>=clipped.left&&centerX<=clipped.right&&centerY>=clipped.top&&centerY<=clipped.bottom;
-  if(inside||overlap||centerInside)selectedPlots.add(index);
+  const poly=corners.map(([x,z])=>{const p=new THREE.Vector3(center.x+x,.145,center.z+z).project(camera);return [bounds.left+(p.x+1)*.5*bounds.width,bounds.top+(1-p.y)*.5*bounds.height]});
+  // Exact projected cell polygons prevent selection of empty ground outside the field.
+  if(polygonTouchesRect(poly))selectedPlots.add(index);
  });
  showFarmSelection();
 }
