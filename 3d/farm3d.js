@@ -131,8 +131,15 @@ const tilledTexture=makeFarmTexture('#68452f',['#875c3d','#4d3326','#a27550','#5
 const wetTilledTexture=makeFarmTexture('#4b3428',['#674832','#39271e','#78543b','#54382a'],83,'soil');
 const tilledSoil=mat('#ffffff');tilledSoil.map=tilledTexture;
 const wetTilledSoil=mat('#ffffff');wetTilledSoil.map=wetTilledTexture;
-const ridgeMat=mat('#906345'),wetRidgeMat=mat('#654633');
-const ridgeGeometry=new THREE.BoxGeometry(.16,.035,.82);
+const ridgeMat=new THREE.MeshStandardMaterial({color:'#a27650',roughness:1,metalness:0});
+const ridgeShadeMat=new THREE.MeshStandardMaterial({color:'#39271e',roughness:1,metalness:0});
+const ridgeHighlightMat=new THREE.MeshStandardMaterial({color:'#c09264',roughness:1,metalness:0});
+const ridgeGeometry=new THREE.CylinderGeometry(.092,.092,FIELD_HALF_SIZE*2-.12,10,1,false);
+ridgeGeometry.rotateZ(Math.PI/2);
+const furrowGrooveGeometry=new THREE.CylinderGeometry(.018,.018,FIELD_HALF_SIZE*2-.16,6,1,false);
+furrowGrooveGeometry.rotateZ(Math.PI/2);
+const furrowHighlightGeometry=new THREE.CylinderGeometry(.012,.012,FIELD_HALF_SIZE*2-.2,6,1,false);
+furrowHighlightGeometry.rotateZ(Math.PI/2);
 function box(parent,w,h,d,material,x,y,z){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
 function sphere(parent,r,material,x,y,z,sx=1,sy=1,sz=1){const m=new THREE.Mesh(new THREE.SphereGeometry(r,10,8),material);m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
 function addTree(x,z,size=1,kind='oak'){
@@ -1785,11 +1792,30 @@ const FIELD_SURFACE_Y=.138,FIELD_HALF_SIZE=7.81,FIELD_CENTER_Z=1.28;
 function buildBeds(){
  const fieldSoil=mat('#ffffff');fieldSoil.map=soilTexture;fieldSoil.map.repeat.set(4,4);
  const fieldBase=new THREE.Mesh(new THREE.BoxGeometry(FIELD_HALF_SIZE*2,.09,FIELD_HALF_SIZE*2),fieldSoil);fieldBase.position.set(0,.005,FIELD_CENTER_Z);fieldBase.receiveShadow=true;grid.add(fieldBase);
- const cellWidth=(FIELD_HALF_SIZE*2)/12,cellDepth=(FIELD_HALF_SIZE*2)/10,ridgeGeometryFull=new THREE.BoxGeometry(FIELD_HALF_SIZE*2-.08,.035,.13);
+ const cellWidth=(FIELD_HALF_SIZE*2)/12,cellDepth=(FIELD_HALF_SIZE*2)/10;
  for(let row=0;row<10;row++){
   const rowGroup=new THREE.Group();rowGroup.position.set(0,0,FIELD_CENTER_Z+(row-4.5)*cellDepth);grid.add(rowGroup);
-  const surface=new THREE.Mesh(new THREE.BoxGeometry(FIELD_HALF_SIZE*2,.025,cellDepth+.012),soil);surface.position.y=.065;surface.receiveShadow=true;rowGroup.add(surface);
-  const furrows=new THREE.Group();for(let k=-2.5;k<=2.5;k++){const ridge=new THREE.Mesh(ridgeGeometryFull,ridgeMat);ridge.position.set(0,.105,k*.26);ridge.receiveShadow=true;furrows.add(ridge)}
+  const surface=new THREE.Mesh(new THREE.BoxGeometry(FIELD_HALF_SIZE*2,.025,cellDepth+.006),soil);surface.position.y=.065;surface.receiveShadow=true;rowGroup.add(surface);
+  // Permanent, rounded soil ridges with dark recessed furrows and a narrow sunlit shoulder.
+  // All geometry is static: no per-frame movement, texture scrolling, or animated offsets.
+  const furrows=new THREE.Group();
+  const ridgeBatch=new THREE.InstancedMesh(ridgeGeometry,ridgeMat,6);
+  const grooveBatch=new THREE.InstancedMesh(furrowGrooveGeometry,ridgeShadeMat,5);
+  const highlightBatch=new THREE.InstancedMesh(furrowHighlightGeometry,ridgeHighlightMat,6);
+  const dummy=new THREE.Object3D();
+  let index=0;
+  for(let k=-2.5;k<=2.5;k++){
+   dummy.position.set(0,.112,k*.26);dummy.rotation.set(0,0,0);dummy.scale.set(1,1,1);dummy.updateMatrix();ridgeBatch.setMatrixAt(index,dummy.matrix);
+   dummy.position.set(0,.086,k*.26-.105);dummy.updateMatrix();highlightBatch.setMatrixAt(index,dummy.matrix);
+   index++;
+  }
+  index=0;
+  for(let k=-2;k<=2;k++){
+   dummy.position.set(0,.082,k*.26+.13);dummy.rotation.set(0,0,0);dummy.scale.set(1,1,1);dummy.updateMatrix();grooveBatch.setMatrixAt(index++,dummy.matrix);
+  }
+  ridgeBatch.instanceMatrix.needsUpdate=true;grooveBatch.instanceMatrix.needsUpdate=true;highlightBatch.instanceMatrix.needsUpdate=true;
+  for(const batch of [ridgeBatch,grooveBatch,highlightBatch]){batch.castShadow=true;batch.receiveShadow=true;batch.frustumCulled=true;furrows.add(batch)}
+  furrows.add(ridgeBatch);furrows.add(grooveBatch);furrows.add(highlightBatch);
   rowGroup.add(furrows);furrows.visible=false;fieldRows.push({surface,furrows});
  }
  for(let i=0;i<120;i++){const col=i%12,row=Math.floor(i/12),x=(col-5.5)*cellWidth,z=(row-4.5)*cellDepth+FIELD_CENTER_Z;const group=new THREE.Group();group.position.set(x,0,z);grid.add(group);plotViews.push({group,row})}
