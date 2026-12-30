@@ -85,7 +85,6 @@
   };
   const clearFailedScene=attempt=>{
     diagnostics.attempt=attempt;
-    diagnostics.errors=[];
     window.__terraFarm3dError=null;
     window.__terraFarm3dReady=false;
     if(stage)stage.replaceChildren();
