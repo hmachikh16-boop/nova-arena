@@ -32128,11 +32128,11 @@ void main() {
         return m;
       };
       const body = part(new SphereGeometry(0.78, 24, 18), coatMaterial, 0, 1.08, 0);
-      body.scale.set(1.32, 0.76, 0.84);
-      const shoulder = part(new SphereGeometry(0.48, 18, 14), coatMaterial, 0, 1.19, 0.49);
-      shoulder.scale.set(0.98, 0.9, 0.86);
-      const rump = part(new SphereGeometry(0.48, 18, 14), coatMaterial, 0, 1.17, -0.49);
-      rump.scale.set(1.02, 0.88, 0.92);
+      body.scale.set(1.16, 0.66, 0.82);
+      const shoulder = part(new SphereGeometry(0.43, 18, 14), coatMaterial, 0, 1.16, 0.47);
+      shoulder.scale.set(0.82, 0.78, 0.78);
+      const rump = part(new SphereGeometry(0.43, 18, 14), coatMaterial, 0, 1.15, -0.47);
+      rump.scale.set(0.86, 0.78, 0.82);
       const coatPatterns = [
         [[-0.56, 0.35, [0.18, 0.72, 0.82]], [0.34, 0.34, [0.22, 0.62, 0.7]], [-0.28, -0.34, [0.2, 0.65, 0.78]], [0.56, -0.22, [0.16, 0.58, 0.7]]],
         [[-0.48, 0.38, [0.2, 0.66, 0.78]], [0.42, 0.28, [0.2, 0.72, 0.68]], [-0.18, -0.38, [0.17, 0.58, 0.8]], [0.62, -0.12, [0.18, 0.62, 0.72]]],
@@ -32143,13 +32143,13 @@ void main() {
         const patch = part(new SphereGeometry(0.3, 14, 10), spotMaterial, px2, 1.34, pz2);
         patch.scale.set(...sz);
       }
-      const neck = part(new SphereGeometry(0.38, 12, 10), coatMaterial, 0, 1.35, 0.62);
-      neck.scale.set(0.78, 1.08, 0.78);
+      const neck = part(new SphereGeometry(0.34, 12, 10), coatMaterial, 0, 1.34, 0.61);
+      neck.scale.set(0.72, 0.98, 0.72);
       const headPivot = new Group();
       headPivot.position.set(0, 1.52, 0.82);
       cow.add(headPivot);
-      const skull = part(new SphereGeometry(0.38, 14, 11), coatMaterial, 0, 0.02, 0.12, headPivot);
-      skull.scale.set(0.78, 0.9, 0.92);
+      const skull = part(new SphereGeometry(0.35, 14, 11), coatMaterial, 0, 0.02, 0.12, headPivot);
+      skull.scale.set(0.76, 0.86, 0.88);
       const muzzleMesh = part(new SphereGeometry(0.25, 18, 12), muzzleMaterial, 0, -0.17, 0.43, headPivot);
       muzzleMesh.scale.set(1.1, 0.74, 0.78);
       const noseBridge = part(new SphereGeometry(0.13, 12, 9), coatMaterial, 0, -0.035, 0.39, headPivot);
@@ -32188,24 +32188,24 @@ void main() {
       const legs = [];
       for (const [lx, lz] of [[-0.48, 0.42], [0.48, 0.42], [-0.48, -0.42], [0.48, -0.42]]) {
         const hip = new Group();
-        hip.position.set(lx, 0.82, lz);
+        hip.position.set(lx * 0.9, 0.79, lz * 0.94);
         cow.add(hip);
-        const upper = part(new CylinderGeometry(0.105, 0.09, 0.42, 8), coatMaterial, 0, -0.2, 0, hip);
+        const upper = part(new CylinderGeometry(0.085, 0.075, 0.41, 8), coatMaterial, 0, -0.2, 0, hip);
         const knee = new Group();
-        knee.position.set(0, -0.39, 0);
+        knee.position.set(0, -0.38, 0);
         hip.add(knee);
-        part(new CylinderGeometry(0.075, 0.07, 0.34, 8), coatMaterial, 0, -0.16, 0, knee);
-        const hoofMesh = part(new CylinderGeometry(0.105, 0.12, 0.15, 10), hoof, 0, -0.38, 0.015, knee);
+        part(new CylinderGeometry(0.064, 0.058, 0.32, 8), coatMaterial, 0, -0.15, 0, knee);
+        const hoofMesh = part(new CylinderGeometry(0.09, 0.105, 0.13, 10), hoof, 0, -0.355, 0.015, knee);
         hoofMesh.rotation.y = 0.08;
         for (const toeSide of [-1, 1]) {
-          const toe = part(new SphereGeometry(0.067, 9, 7), hoof, toeSide * 0.047, -0.405, 0.045, knee);
-          toe.scale.set(0.78, 0.72, 1.08);
+          const toe = part(new SphereGeometry(0.055, 9, 7), hoof, toeSide * 0.04, -0.375, 0.045, knee);
+          toe.scale.set(0.78, 0.72, 1.02);
         }
-        const cleft = part(new BoxGeometry(0.018, 0.072, 0.125), detailDark, 0, -0.427, 0.105, knee);
-        const sole = part(new CylinderGeometry(0.092, 0.098, 0.025, 10), mat("#302a25"), 0, -0.462, 0.018, knee);
+        const cleft = part(new BoxGeometry(0.014, 0.055, 0.105), detailDark, 0, -0.397, 0.095, knee);
+        const sole = part(new CylinderGeometry(0.078, 0.084, 0.02, 10), mat("#302a25"), 0, -0.415, 0.018, knee);
         sole.rotation.x = 0.06;
-        part(new SphereGeometry(0.07, 8, 6), hoof, 0, -0.39, -0.07, knee).scale.set(1, 0.55, 1);
-        legs.push({ hip, knee, hoof: hoofMesh, front: lz > 0, side: lx, phase: (lx > 0 ? Math.PI : 0) + (lz > 0 ? 0 : Math.PI) });
+        part(new SphereGeometry(0.055, 8, 6), hoof, 0, -0.37, -0.065, knee).scale.set(1, 0.55, 1);
+        legs.push({ hip, knee, hoof: hoofMesh, front: lz > 0, side: lx, phase: (lx > 0 ? Math.PI : 0) + (lz > 0 ? 0 : Math.PI / 2) });
       }
       const udder = part(new SphereGeometry(0.2, 14, 10), muzzleMaterial, 0, 0.77, 0.02);
       udder.scale.set(1.04, 0.74, 1.22);
@@ -34735,7 +34735,7 @@ void main() {
           p.z += dz / dist * step;
           const desired = Math.atan2(dx, dz);
           cow.group.rotation.y += Math.atan2(Math.sin(desired - cow.group.rotation.y), Math.cos(desired - cow.group.rotation.y)) * Math.min(1, delta * 3.5);
-          stride = Math.sin(t * 6.2 + cow.phase);
+          stride = Math.sin(t * 4.6 + cow.phase);
         }
       } else {
         cow.stateTimer -= delta;
@@ -34758,11 +34758,11 @@ void main() {
         }
       }
       cow.restBlend += ((resting ? 1 : 0) - cow.restBlend) * Math.min(1, delta * 2.2);
-      const gait = Math.sin(t * 6.2 + cow.phase), idleShift = Math.sin(t * 0.72 + cow.phase) * 0.018;
+      const gait = Math.sin(t * 4.6 + cow.phase), idleShift = Math.sin(t * 0.72 + cow.phase) * 0.012;
       cow.weightShift += ((walking ? 0 : Math.sin(t * 0.58 + cow.phase) * 0.035) - cow.weightShift) * Math.min(1, delta * 1.8);
-      p.y = 0.012 + (walking ? Math.abs(gait) * 0.042 : Math.abs(idleShift) * 0.3) - cow.restBlend * 0.28;
-      cow.group.rotation.z = walking ? Math.sin(t * 3.1 + cow.phase) * 0.032 : idleShift * 0.55;
-      cow.group.rotation.x = walking ? Math.sin(t * 6.2 + cow.phase + Math.PI / 2) * 0.018 : Math.sin(t * 0.66 + cow.phase) * 8e-3;
+      p.y = 0.012 + (walking ? Math.abs(gait) * 0.014 : Math.abs(idleShift) * 0.25) - cow.restBlend * 0.28;
+      cow.group.rotation.z = walking ? Math.sin(t * 2.3 + cow.phase) * 0.014 : idleShift * 0.45;
+      cow.group.rotation.x = walking ? Math.sin(t * 4.6 + cow.phase + Math.PI / 2) * 9e-3 : Math.sin(t * 0.66 + cow.phase) * 6e-3;
       cow.group.rotation.y += Math.sin(t * 0.45 + cow.phase) * 7e-4;
       const look = farmerDistance < 3.5 && !walking && !drinking && !grazing;
       const headTarget = grazing ? 0.62 : drinking ? 0.72 : resting ? 0.2 : 0;
@@ -34786,11 +34786,11 @@ void main() {
       cow.eyes.forEach((eye) => {
         eye.scale.y = eyeScale;
       });
-      cow.udder.rotation.z = walking ? Math.sin(t * 6.2 + cow.phase) * 0.06 : Math.sin(t * 0.9 + cow.phase) * 0.018;
+      cow.udder.rotation.z = walking ? Math.sin(t * 4.6 + cow.phase) * 0.035 : Math.sin(t * 0.9 + cow.phase) * 0.012;
       cow.udder.scale.y = (cow.milkReady ? 1.1 : 0.74) + Math.sin(t * 1.35 + cow.phase) * 9e-3;
       cow.teats.forEach((teat, j) => {
-        teat.rotation.x = Math.sin(t * 1.7 + cow.phase + j * 1.4) * 0.035 + (walking ? Math.sin(t * 6.2 + cow.phase) * 0.045 : 0);
-        teat.rotation.z = Math.sin(t * 1.25 + cow.phase + j) * 0.025;
+        teat.rotation.x = Math.sin(t * 1.7 + cow.phase + j * 1.4) * 0.025 + (walking ? Math.sin(t * 4.6 + cow.phase) * 0.022 : 0);
+        teat.rotation.z = Math.sin(t * 1.25 + cow.phase + j) * 0.018;
       });
       cow.nostrils.forEach((nostril, j) => {
         const breath2 = 1 + Math.sin(t * 1.8 + cow.phase + j * 0.45) * 0.045;
@@ -34806,7 +34806,7 @@ void main() {
       cow.body.scale.x = 1.32 + breath * 8e-3;
       cow.shoulder.scale.y = 0.9 + breath * 0.012;
       cow.rump.scale.y = 0.88 + breath * 0.01;
-      cow.bell.rotation.z = walking ? Math.sin(t * 6.2 + cow.phase) * 0.12 : Math.sin(t * 1.2 + cow.phase) * 0.035;
+      cow.bell.rotation.z = walking ? Math.sin(t * 4.6 + cow.phase) * 0.075 : Math.sin(t * 1.2 + cow.phase) * 0.025;
       cow.legs.forEach((leg, j) => {
         const oldHip = leg.hip.rotation.x, oldKnee = leg.knee.rotation.x, oldHoof = leg.hoof.rotation.x;
         const offset = leg.phase;
@@ -34814,10 +34814,10 @@ void main() {
           leg.hip.rotation.x = leg.front ? -0.75 : 0.85;
           leg.knee.rotation.x = leg.front ? 1.35 : -1.3;
         } else if (walking) {
-          const legSwing = Math.sin(t * 6.2 + cow.phase + offset);
-          leg.hip.rotation.x = legSwing * 0.38;
-          leg.knee.rotation.x = Math.max(0, -legSwing) * 0.42;
-          leg.hoof.rotation.x = Math.max(0, -legSwing) * -0.16;
+          const legSwing = Math.sin(t * 4.6 + cow.phase + offset);
+          leg.hip.rotation.x = legSwing * 0.24;
+          leg.knee.rotation.x = Math.max(0, -legSwing) * 0.34;
+          leg.hoof.rotation.x = Math.max(0, -legSwing) * -0.11;
         } else {
           leg.hip.rotation.x = Math.sin(t * 0.8 + cow.phase + j) * 0.025;
           leg.knee.rotation.x = 0.015 + Math.max(0, Math.sin(t * 0.9 + cow.phase + j * 1.7)) * 0.035;
