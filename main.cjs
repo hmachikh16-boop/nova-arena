@@ -60,7 +60,7 @@ function checkRuntimeUpdates() {
 async function performRuntimeUpdateCheck() {
   sendRuntimeUpdate('checking', 'جارٍ فحص تحديثات اللعبة والميزات...');
   try {
-    const response = await fetch(RUNTIME_RAW + 'manifest.json', { headers: { 'Cache-Control': 'no-cache' } });
+    const response = await fetch(RUNTIME_RAW + 'manifest.json?check=' + Date.now(), { headers: { 'Cache-Control': 'no-cache' } });
     if (!response.ok) throw new Error('تعذر الوصول إلى بيان تحديثات الميزات (' + response.status + ')');
     const manifest = await response.json();
     if (!manifest || !/^\d+\.\d+\.\d+$/.test(String(manifest.version || '')) || !manifest.files) {
@@ -78,9 +78,23 @@ async function performRuntimeUpdateCheck() {
     }
     let current = null;
     try { current = JSON.parse(await fs.readFile(path.join(RUNTIME_DIR(), 'current-runtime.json'), 'utf8')); } catch {}
-    if (current && compareVersions(manifest.version, current.version) <= 0) {
-      sendRuntimeUpdate('latest', 'ميزات اللعبة محدثة (' + current.version + ').');
-      return { ok: true, updated: false, version: current.version };
+    if (current && compareVersions(manifest.version, current.version) < 0) {
+      throw new Error('الإصدار المحلي أحدث من البيان المنشور؛ لم يتم التراجع عن التحديث.');
+    }
+    let repair = false;
+    if (current && current.version === manifest.version) {
+      const folder = path.join(RUNTIME_DIR(), manifest.version);
+      for (const name of filesToDownload) {
+        try {
+          const bytes = await fs.readFile(path.join(folder, name));
+          if (crypto.createHash('sha256').update(bytes).digest('hex') !== manifest.files[name].sha256.toLowerCase()) { repair = true; break; }
+        } catch { repair = true; break; }
+      }
+      if (!repair) {
+        sendRuntimeUpdate('latest', 'ميزات اللعبة محدثة وتم التحقق من سلامة الملفات (' + current.version + ').');
+        return { ok: true, updated: false, version: current.version };
+      }
+      sendRuntimeUpdate('checking', 'اكتُشف ملف تحديث ناقص أو تالف؛ جارٍ إصلاحه...');
     }
     const root = RUNTIME_DIR();
     let previousManifest = null;
@@ -131,7 +145,7 @@ async function performRuntimeUpdateCheck() {
     await fs.writeFile(pointerTemp, JSON.stringify({ version: manifest.version }), 'utf8');
     await fs.rename(pointerTemp, path.join(root, 'current-runtime.json'));
     sendRuntimeUpdate('downloaded', 'تم تنزيل تحسينات اللعبة ' + manifest.version + '. اضغط «تطبيق التحسينات» لإظهارها.');
-    return { ok: true, updated: true, version: manifest.version };
+    return { ok: true, updated: true, repaired: repair, version: manifest.version };
   } catch (error) {
     const detail = error && error.message ? error.message : String(error);
     console.error('[Terra Verde runtime updater]', detail);
