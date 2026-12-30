@@ -1010,6 +1010,24 @@ function addCattleFarm(){
  const barn=new THREE.Group();barn.position.set(69.3,0,-7.1);ranch.add(barn);
  box(barn,9.2,.35,6.5,stone,0,.2,0);
  box(barn,8.8,3.55,6.05,wood,0,2.05,0);
+ // Stone plinth trim and corner masonry make the barn feel grounded.
+ for(const z of [-3.08,3.08]){
+  box(barn,9.05,.22,.16,mat('#887967'),0,.43,z);
+  for(const x of [-4.35,4.35])box(barn,.42,.42,.22,mat('#9a8873'),x,.43,z);
+ }
+ // Heavy timber corner posts and continuous wall plates.
+ for(const x of [-4.34,4.34])for(const z of [-3.02,3.02])box(barn,.2,3.35,.2,woodLight,x,2.08,z);
+ for(const y of [.78,3.28]){
+  box(barn,8.72,.13,.13,woodLight,0,y,3.13);
+  box(barn,8.72,.13,.13,woodLight,0,y,-3.13);
+  for(const side of [-1,1])box(barn,.13,.13,5.95,woodLight,side*4.43,y,0);
+ }
+ // Individual horizontal timber boards on the front, clear of the sliding doors.
+ for(const y of [.72,1.12,2.92])for(const side of [-1,1])box(barn,2.45,.075,.075,woodLight,side*3.08,y,3.13);
+ // Ventilated hayloft opening below the front gable.
+ box(barn,1.12,.52,.09,soilDark,0,4.02,3.12);
+ for(let x=-.42;x<=.43;x+=.28)box(barn,.075,.48,.11,woodLight,x,4.02,3.19);
+ box(barn,1.28,.09,.12,woodLight,0,4.31,3.18);
  for(let x=-4.1;x<=4.11;x+=.52)box(barn,.045,3.25,.055,woodLight,x,2.05,3.06);
  for(const side of [-1,1]){
   // The two roof planes rise toward the centre ridge and fall toward the outer eaves.
