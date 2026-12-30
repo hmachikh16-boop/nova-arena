@@ -1742,6 +1742,7 @@ function buildBeds(){
  const fieldBase=new THREE.Mesh(new THREE.BoxGeometry(FIELD_HALF_SIZE*2,.09,FIELD_HALF_SIZE*2),fieldSoil);
  fieldBase.position.set(0,.005,FIELD_CENTER_Z);fieldBase.receiveShadow=true;grid.add(fieldBase);
  const cellWidth=(FIELD_HALF_SIZE*2)/12,cellDepth=(FIELD_HALF_SIZE*2)/10;
+ const alignedRidgeGeometry=new THREE.BoxGeometry(cellWidth-.08,.035,.13);
  for(let i=0;i<120;i++){
   const col=i%12,row=Math.floor(i/12);
   const x=(col-5.5)*cellWidth,z=(row-4.5)*cellDepth+FIELD_CENTER_Z;
@@ -1750,12 +1751,12 @@ function buildBeds(){
   const border=box(group,cellWidth,.055,cellDepth,fieldSoil,0,.075,0);
   const dirt=box(group,cellWidth-.008,.035,cellDepth-.008,soil,0,.12,0);
   const lines=new THREE.Group();
-  for(let k=-1;k<=1;k++){
-    box(lines,.035,.018,cellDepth-.22,soilDark,k*.31,.148,0);
-    const ridge=new THREE.Mesh(ridgeGeometry,ridgeMat);
-    ridge.scale.set(1,1,1.55);
-    ridge.position.set(k*.31+.105,.15,0);ridge.receiveShadow=true;lines.add(ridge);
-   }
+  // Six evenly spaced furrows run across each cell on the same X axis.
+  for(let k=-2.5;k<=2.5;k++){
+   const zOffset=k*.26;
+   const ridge=new THREE.Mesh(alignedRidgeGeometry,ridgeMat);
+   ridge.position.set(0,.15,zOffset+.075);ridge.receiveShadow=true;lines.add(ridge);
+  }
   group.add(lines);
   const hit=new THREE.Mesh(new THREE.BoxGeometry(cellWidth,.62,cellDepth),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));
   hit.position.y=.25;hit.userData.plot=i;group.add(hit);
@@ -1763,72 +1764,103 @@ function buildBeds(){
  }
 }
 buildBeds();
-/* Detailed compact farm tractor with articulated rear plough attachment. */
+/* Detailed agricultural tractor: sculpted hood, enclosed glass cab, working lights and rear disc harrow. */
 const tractorActor=new THREE.Group();scene.add(tractorActor);tractorActor.visible=false;
-const tractorPaint=mat('#39783b',.68),tractorDark=mat('#26352a',.78),tractorYellow=mat('#e6bd4d',.58);
-const tractorGlass=new THREE.MeshStandardMaterial({color:'#8fc0c8',roughness:.24,metalness:.12,transparent:true,opacity:.72});
-const tractorMetal=mat('#87918b',.48),tractorRubber=mat('#202522',.96),tractorRim=mat('#b5b9a6',.52);
-box(tractorActor,.82,.2,.34,tractorDark,0,.49,-.02);
-box(tractorActor,.68,.34,.43,tractorPaint,0,.68,.28);
-box(tractorActor,.62,.3,.44,tractorYellow,0,.76,.55);
-box(tractorActor,.57,.28,.4,tractorPaint,0,.78,.72);
-box(tractorActor,.55,.035,.38,tractorDark,0,.94,.65);
-const tractorGrille=box(tractorActor,.43,.22,.025,tractorDark,0,.69,.945);
-for(let i=0;i<7;i++)box(tractorActor,.018,.17,.018,tractorMetal,-.17+i*.057,.69,.965);
-for(const x of [-.205,.205]){
- const lamp=sphere(tractorActor,.065,mat('#fff0b5',.3),x,.88,.91,.9,.75,.45);
- const indicator=sphere(tractorActor,.035,tractorYellow,x*1.12,.77,.94,.8,.8,.45);
+const tractorPaint=new THREE.MeshStandardMaterial({color:'#2f7138',roughness:.52,metalness:.16});
+const tractorPaintLight=mat('#4d914b',.5),tractorDark=mat('#202b25',.72),tractorYellow=mat('#e7bd4c',.5);
+const tractorGlass=new THREE.MeshStandardMaterial({color:'#83b9c3',roughness:.16,metalness:.08,transparent:true,opacity:.58});
+const tractorMetal=new THREE.MeshStandardMaterial({color:'#a4aaa1',roughness:.38,metalness:.62});
+const tractorRubber=new THREE.MeshStandardMaterial({color:'#171d1b',roughness:.98});
+const tractorRim=new THREE.MeshStandardMaterial({color:'#b8b9a8',roughness:.36,metalness:.72});
+const tractorLamp=new THREE.MeshStandardMaterial({color:'#fff0b9',emissive:'#d9b96b',emissiveIntensity:.45,roughness:.24});
+const tractorRed=mat('#a83e32',.42),tractorBolt=mat('#d7d4c4',.38);
+box(tractorActor,.76,.24,.92,tractorDark,0,.54,.02);
+box(tractorActor,.66,.37,.83,tractorPaint,0,.76,.49);
+box(tractorActor,.58,.055,.68,tractorPaintLight,0,.975,.48);
+box(tractorActor,.69,.27,.09,tractorPaint,0,.72,.91);
+box(tractorActor,.48,.235,.025,tractorDark,0,.72,.963);
+for(let i=0;i<9;i++)box(tractorActor,.018,.19,.012,tractorMetal,-.19+i*.047,.72,.982);
+box(tractorActor,.72,.045,.08,tractorMetal,0,.56,.97);
+box(tractorActor,.78,.09,.13,tractorDark,0,.48,.94);
+for(const x of [-.255,.255]){
+ box(tractorActor,.16,.13,.045,tractorDark,x,.91,.91);
+ sphere(tractorActor,.066,tractorLamp,x,.92,.944,.95,.82,.38);
+ sphere(tractorActor,.035,tractorYellow,x*1.08,.79,.955,.9,.8,.4);
 }
-box(tractorActor,.48,.045,.39,tractorPaint,0,1.43,-.22);
-for(const x of [-.225,.225]){
- box(tractorActor,.045,.52,.045,tractorPaint,x,1.17,-.39);
- box(tractorActor,.045,.5,.045,tractorPaint,x,1.17,-.04);
- box(tractorActor,.035,.035,.36,tractorPaint,x,1.42,-.215);
+const cab=new THREE.Group();cab.position.set(0,0,-.23);tractorActor.add(cab);
+box(cab,.58,.055,.48,tractorPaint,0,1.43,-.02);
+box(cab,.52,.035,.42,tractorDark,0,1.395,-.02);
+for(const x of [-.255,.255])for(const z of [-.235,.205])box(cab,.045,.53,.045,tractorPaint,x,1.14,z);
+const windshield=new THREE.Mesh(new THREE.PlaneGeometry(.46,.43),tractorGlass);
+windshield.position.set(0,1.14,.218);cab.add(windshield);
+const rearGlass=new THREE.Mesh(new THREE.PlaneGeometry(.46,.42),tractorGlass);
+rearGlass.position.set(0,1.14,-.258);rearGlass.rotation.y=Math.PI;cab.add(rearGlass);
+for(const side of [-1,1]){
+ const sideGlass=new THREE.Mesh(new THREE.PlaneGeometry(.43,.42),tractorGlass);
+ sideGlass.rotation.y=side*Math.PI/2;sideGlass.position.set(side*.258,1.14,-.02);cab.add(sideGlass);
+ box(cab,.035,.045,.44,tractorPaint,side*.27,1.39,-.02);
 }
-box(tractorActor,.39,.025,.32,tractorGlass,0,1.17,-.215);
-box(tractorActor,.025,.39,.31,tractorGlass,0,1.17,-.215);
-box(tractorActor,.34,.09,.28,tractorDark,0,.96,-.22);
-box(tractorActor,.24,.22,.2,mat('#654b35'),0,1.08,-.28);
-const steering=new THREE.Mesh(new THREE.TorusGeometry(.105,.014,6,16),tractorDark);steering.position.set(0,1.12,.02);steering.rotation.x=.55;tractorActor.add(steering);
-const exhaust= new THREE.Group();exhaust.position.set(.22,1.0,.55);tractorActor.add(exhaust);
-box(exhaust,.045,.36,.045,tractorDark,0,.17,0);box(exhaust,.075,.035,.075,tractorMetal,0,.36,0);
-const exhaustCap=box(exhaust,.09,.025,.08,tractorDark,0,.39,0);
+box(cab,.5,.055,.5,tractorPaintLight,0,1.43,-.02);
+box(cab,.22,.045,.2,tractorDark,0,1.465,-.02);
+box(cab,.32,.09,.28,mat('#453b2c'),0,.99,-.17);
+box(cab,.25,.2,.22,mat('#5a4936'),0,1.07,-.16);
+const seatBack=box(cab,.24,.24,.08,mat('#342f29'),0,1.22,-.25);seatBack.rotation.x=-.12;
+const steering=new THREE.Mesh(new THREE.TorusGeometry(.105,.014,7,18),tractorDark);
+steering.position.set(0,1.15,.13);steering.rotation.x=.58;cab.add(steering);
+const steeringColumn=box(cab,.035,.23,.035,tractorMetal,0,1.04,.13);steeringColumn.rotation.x=-.28;
+const exhaust=new THREE.Group();exhaust.position.set(.29,.95,.54);tractorActor.add(exhaust);
+box(exhaust,.045,.36,.045,tractorDark,0,.17,0);
+box(exhaust,.07,.035,.07,tractorMetal,0,.36,0);
+box(exhaust,.09,.025,.08,tractorDark,0,.39,0);
+for(let i=0;i<5;i++)box(tractorActor,.012,.018,.22,tractorMetal,.34,.65+i*.045,.34);
 const tractorWheels=[];
 for(const sideX of [-.43,.43]){
- for(const [front,radius] of [[-.39,.27],[.43,.19]]){
+ for(const [front,radius,width] of [[-.39,.29,.19],[.43,.205,.16]]){
   const wheelGroup=new THREE.Group();wheelGroup.position.set(sideX,radius,front);tractorActor.add(wheelGroup);
-  const tire=new THREE.Mesh(new THREE.CylinderGeometry(radius,radius,.16,16,1),tractorRubber);tire.rotation.z=Math.PI/2;wheelGroup.add(tire);
-  const rim=new THREE.Mesh(new THREE.CylinderGeometry(radius*.56,radius*.56,.174,12),tractorRim);rim.rotation.z=Math.PI/2;wheelGroup.add(rim);
-  const hub=new THREE.Mesh(new THREE.CylinderGeometry(radius*.22,radius*.22,.185,10),tractorDark);hub.rotation.z=Math.PI/2;wheelGroup.add(hub);
-  for(let tread=0;tread<12;tread++){
-   const angle=tread*Math.PI/6;
-   const lug=box(wheelGroup,.19,.075,.055,tractorDark,0,Math.cos(angle)*radius,Math.sin(angle)*radius);
-   lug.rotation.x=angle;
+  const tire=new THREE.Mesh(new THREE.CylinderGeometry(radius,radius,width,20,1),tractorRubber);tire.rotation.z=Math.PI/2;wheelGroup.add(tire);
+  const rim=new THREE.Mesh(new THREE.CylinderGeometry(radius*.58,radius*.58,width+.012,16),tractorRim);rim.rotation.z=Math.PI/2;wheelGroup.add(rim);
+  const inner=new THREE.Mesh(new THREE.CylinderGeometry(radius*.39,radius*.39,width+.02,12),tractorDark);inner.rotation.z=Math.PI/2;wheelGroup.add(inner);
+  const hub=new THREE.Mesh(new THREE.CylinderGeometry(radius*.2,radius*.2,width+.03,12),tractorMetal);hub.rotation.z=Math.PI/2;wheelGroup.add(hub);
+  for(let bolt=0;bolt<8;bolt++){
+   const a=bolt*Math.PI/4;
+   sphere(wheelGroup,.018,tractorBolt,sideX>0?width*.54:-width*.54,Math.cos(a)*radius*.34,Math.sin(a)*radius*.34,.8,.8,.8);
+  }
+  for(let tread=0;tread<18;tread++){
+   const angle=tread*Math.PI/9;
+   const lug=box(wheelGroup,width*.9,.075,.09,tractorDark,0,Math.cos(angle)*radius,Math.sin(angle)*radius);
+   lug.rotation.x=angle+(tread%2?.16:-.16);
   }
   tractorWheels.push(wheelGroup);
  }
 }
-const ploughHitch=new THREE.Group();ploughHitch.position.set(0,.31,-.55);tractorActor.add(ploughHitch);
-box(ploughHitch,.08,.08,.52,tractorMetal,0,0,-.22);
-box(ploughHitch,.62,.07,.08,tractorDark,0,-.08,-.42);
-const ploughDiscs=[];
-for(let i=0;i<4;i++){
- const disc=new THREE.Mesh(new THREE.CylinderGeometry(.17,.17,.035,12),tractorMetal);
- disc.rotation.x=Math.PI/2;disc.rotation.z=.28;disc.position.set(-.24+i*.16,-.16,-.48);ploughHitch.add(disc);ploughDiscs.push(disc);
- const blade= new THREE.Mesh(new THREE.ConeGeometry(.105,.2,8),tractorDark);blade.rotation.x=Math.PI;blade.position.set(-.24+i*.16,-.24,-.48);ploughHitch.add(blade);
-}
-// Practical finishing details: wheel arches, side steps, engine vents and rear safety lights.
 for(const sideX of [-1,1]){
- box(tractorActor,.22,.065,.78,tractorPaint,sideX*.43,.535,-.39);
- box(tractorActor,.25,.055,.38,tractorPaint,sideX*.43,.405,.43);
- box(tractorActor,.28,.065,.36,tractorMetal,sideX*.47,.31,-.08);
- box(tractorActor,.045,.2,.04,tractorDark,sideX*.36,1.32,.12);
- box(tractorActor,.16,.12,.035,tractorGlass,sideX*.36,1.43,.12);
- for(let vent=0;vent<4;vent++)box(tractorActor,.012,.018,.17,tractorMetal,sideX*.414,.68+vent*.045,.34);
- box(tractorActor,.09,.075,.035,mat('#a83e32'),sideX*.27,.83,-.68);
+ const rearArch=new THREE.Mesh(new THREE.TorusGeometry(.34,.055,6,22,Math.PI),tractorPaint);
+ rearArch.rotation.y=Math.PI/2;rearArch.position.set(sideX*.43,.29,-.39);tractorActor.add(rearArch);
+ box(tractorActor,.12,.055,.56,tractorPaint,sideX*.43,.43,-.39);
+ box(tractorActor,.28,.055,.34,tractorMetal,sideX*.49,.31,-.05);
+ box(tractorActor,.045,.22,.04,tractorDark,sideX*.38,1.31,.02);
+ const mirror=new THREE.Mesh(new THREE.BoxGeometry(.16,.1,.035),tractorGlass);
+ mirror.position.set(sideX*.39,1.43,.02);tractorActor.add(mirror);
+ const mirrorArm=box(tractorActor,.025,.18,.025,tractorMetal,sideX*.37,1.34,.06);mirrorArm.rotation.z=sideX*.18;
+ box(tractorActor,.09,.075,.035,tractorRed,sideX*.27,.84,-.72);
 }
-box(tractorActor,.9,.12,.12,tractorDark,0,.39,.94);
-box(tractorActor,.78,.1,.12,tractorMetal,0,.35,-.68);
+box(tractorActor,.82,.09,.12,tractorDark,0,.38,.94);
+box(tractorActor,.76,.09,.12,tractorMetal,0,.35,-.69);
+const ploughHitch=new THREE.Group();ploughHitch.position.set(0,.34,-.56);tractorActor.add(ploughHitch);
+box(ploughHitch,.09,.09,.48,tractorMetal,0,0,-.2);
+box(ploughHitch,.7,.075,.09,tractorDark,0,-.07,-.43);
+box(ploughHitch,.62,.045,.055,tractorMetal,0,-.13,-.48);
+const ploughDiscs=[];
+for(let i=0;i<5;i++){
+ const x=-.32+i*.16;
+ const disc=new THREE.Mesh(new THREE.CylinderGeometry(.18,.18,.045,18),tractorMetal);
+ disc.rotation.x=Math.PI/2;disc.rotation.z=.25;disc.position.set(x,-.2,-.5);ploughHitch.add(disc);ploughDiscs.push(disc);
+ const hub=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,.06,10),tractorDark);
+ hub.rotation.x=Math.PI/2;hub.position.set(x,-.2,-.5);ploughHitch.add(hub);
+ const share=new THREE.Mesh(new THREE.ConeGeometry(.11,.22,8),tractorDark);
+ share.rotation.x=Math.PI;share.position.set(x,-.27,-.47);ploughHitch.add(share);
+}
+box(ploughHitch,.08,.08,.36,tractorYellow,0,-.13,-.68);
 const workerActors=[];
 function makeFieldWorker(index){
  const g=new THREE.Group(),shirt=mat(index?'#b86e45':'#527d9b'),pants=mat('#3c5261'),skin=mat('#d5a47c');
