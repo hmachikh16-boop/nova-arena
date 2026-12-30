@@ -46,3 +46,10 @@ assert.match(engine,/const tailMaterial=mat\(index%2\?/,'cow tail must use a mat
 assert.match(engine,/tailStem=part\(new THREE\.CylinderGeometry\([^\n]+tailMaterial/,'cow tail stem must use the locally defined tail material');
 assert.match(engine,/tailTuft=part\(new THREE\.SphereGeometry\([^\n]+tailMaterial/,'cow tail tuft must use the locally defined tail material');
 console.log('Cow material scope regression checks passed');
+
+const workflow = fs.readFileSync('.github/workflows/windows-build.yml','utf8');
+assert.match(workflow,/for \(\$attempt = 1; \$attempt -le 3; \$attempt\+\+\)/,'release upload must retry transient failures');
+assert.match(workflow,/gh release view \$tag --json assets/,'release assets must be checked on GitHub after upload');
+assert.match(workflow,/latest\.yml/,'update metadata must be published');
+assert.match(workflow,/Release assets were not verified/,'an incomplete release must fail the workflow');
+console.log('Release publication regression checks passed');
