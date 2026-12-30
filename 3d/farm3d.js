@@ -2386,6 +2386,38 @@ cliffMoss.instanceMatrix.needsUpdate=true;
 if(cliffMoss.instanceColor)cliffMoss.instanceColor.needsUpdate=true;
 cliffMoss.castShadow=false;cliffMoss.receiveShadow=true;
 outerMeadow.add(cliffMoss);
+/* Broken horizontal rock shelves create depth, ledges and shadow gaps on the cliff face. */
+const cliffShelfMaterial=mat('#77766a',.96),cliffShelfGeometry=new THREE.BoxGeometry(1,1,1);
+const cliffShelves=new THREE.InstancedMesh(cliffShelfGeometry,cliffShelfMaterial,420);
+const shelfPalette=['#77766a','#625f55','#898777','#6c7569','#8b8170'];
+for(let i=0;i<420;i++){
+ const perimeter=((i+.5)/420)*4,edge=perimeter<1?'north':perimeter<2?'east':perimeter<3?'south':'west',t=perimeter%1;
+ let x=edge==='north'?-islandHalfWidth+t*islandHalfWidth*2:edge==='south'?islandHalfWidth-t*islandHalfWidth*2:edge==='east'?islandHalfWidth:-islandHalfWidth;
+ let z=edge==='east'?-islandHalfDepth+t*islandHalfDepth*2:edge==='west'?islandHalfDepth-t*islandHalfDepth*2:edge==='north'?-islandHalfDepth:islandHalfDepth;
+ const outward=.45+outerRand()*1.35;
+ if(edge==='north')z-=outward;else if(edge==='south')z+=outward;else if(edge==='east')x+=outward;else x-=outward;
+ cliffDummy.position.set(x,-.58-outerRand()*.82,z);
+ cliffDummy.rotation.set((outerRand()-.5)*.1,edge==='north'||edge==='south'?0:Math.PI/2,(outerRand()-.5)*.12);
+ cliffDummy.scale.set(7+outerRand()*15,.18+outerRand()*.28,1.2+outerRand()*2.2);
+ cliffDummy.updateMatrix();cliffShelves.setMatrixAt(i,cliffDummy.matrix);
+ cliffShelves.setColorAt(i,new THREE.Color(shelfPalette[i%shelfPalette.length]).multiplyScalar(.86+outerRand()*.28));
+}
+cliffShelves.instanceMatrix.needsUpdate=true;if(cliffShelves.instanceColor)cliffShelves.instanceColor.needsUpdate=true;
+cliffShelves.castShadow=false;cliffShelves.receiveShadow=true;outerMeadow.add(cliffShelves);
+/* Fine dark fractures sit in the gaps between selected rock shelves. */
+const cliffSeams=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),mat('#454b45',1),260);
+for(let i=0;i<260;i++){
+ const perimeter=((i*73)%260)/260*4,edge=perimeter<1?'north':perimeter<2?'east':perimeter<3?'south':'west',t=perimeter%1;
+ let x=edge==='north'?-islandHalfWidth+t*islandHalfWidth*2:edge==='south'?islandHalfWidth-t*islandHalfWidth*2:edge==='east'?islandHalfWidth:-islandHalfWidth;
+ let z=edge==='east'?-islandHalfDepth+t*islandHalfDepth*2:edge==='west'?islandHalfDepth-t*islandHalfDepth*2:edge==='north'?-islandHalfDepth:islandHalfDepth;
+ const outward=.9+outerRand()*1.4;
+ if(edge==='north')z-=outward;else if(edge==='south')z+=outward;else if(edge==='east')x+=outward;else x-=outward;
+ cliffDummy.position.set(x,-.9-outerRand()*.85,z);
+ cliffDummy.rotation.set(0,edge==='north'||edge==='south'?0:Math.PI/2,0);
+ cliffDummy.scale.set(1.5+outerRand()*4,.035+outerRand()*.045,.12+outerRand()*.28);
+ cliffDummy.updateMatrix();cliffSeams.setMatrixAt(i,cliffDummy.matrix);
+}
+cliffSeams.instanceMatrix.needsUpdate=true;cliffSeams.castShadow=false;cliffSeams.receiveShadow=false;outerMeadow.add(cliffSeams);
 
 const pondRipples=[];
 for(let i=0;i<3;i++){
