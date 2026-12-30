@@ -56,7 +56,15 @@ try{
  host.appendChild(renderer.domElement);
 }catch(error){host.innerHTML='<div class="webgl-error"><b>تعذر تشغيل الرسوم ثلاثية الأبعاد</b><p>تأكد من تفعيل تسريع الرسوميات في Windows وتحديث تعريف بطاقة العرض.</p><small>'+String(error.message||error)+'</small></div>';throw error}
 const controls=new OrbitControls(camera,renderer.domElement);controls.target.set(0,0,0);controls.enableDamping=true;controls.dampingFactor=.085;controls.panSpeed=.9;controls.screenSpacePanning=true;controls.enablePan=true;controls.mouseButtons={LEFT:THREE.MOUSE.PAN,MIDDLE:THREE.MOUSE.DOLLY,RIGHT:THREE.MOUSE.ROTATE};controls.minPolarAngle=.35;controls.maxPolarAngle=1.48;controls.minZoom=.0045;controls.maxZoom=2.4;controls.rotateSpeed=.8;controls.zoomSpeed=1;controls.enableRotate=true;camera.far=10000;camera.updateProjectionMatrix();controls.update();
-let cameraFollowEnabled=true,cameraFitOnResize=true;controls.addEventListener('start',()=>{cameraFollowEnabled=false;cameraFitOnResize=false});
+let cameraFollowEnabled=true,cameraFitOnResize=true;
+// Only disable automatic camera framing after a real pointer drag, not a simple field click.
+let farmPointerGesture=null;
+renderer.domElement.addEventListener('pointerdown',e=>{farmPointerGesture={id:e.pointerId,x:e.clientX,y:e.clientY,moved:false,button:e.button}});
+renderer.domElement.addEventListener('pointermove',e=>{
+ if(!farmPointerGesture||farmPointerGesture.id!==e.pointerId||farmPointerGesture.moved)return;
+ if(Math.hypot(e.clientX-farmPointerGesture.x,e.clientY-farmPointerGesture.y)>5){farmPointerGesture.moved=true;cameraFollowEnabled=false;cameraFitOnResize=false}
+});
+renderer.domElement.addEventListener('pointercancel',e=>{if(farmPointerGesture?.id===e.pointerId)farmPointerGesture=null});
 scene.add(new THREE.HemisphereLight(0xeaf4d9,0x65734e,1.85));
 const sun=new THREE.DirectionalLight(0xffe5bd,2.25);sun.position.set(-12,22,10);sun.castShadow=true;sun.shadow.mapSize.set(512,512);sun.shadow.camera.left=-150;sun.shadow.camera.right=150;sun.shadow.camera.top=132;sun.shadow.camera.bottom=-132;sun.shadow.bias=-.00025;scene.add(sun);
 function makeFarmTexture(base,tones,seed,style='speckle'){
@@ -2034,7 +2042,7 @@ farmActionPanel.className='farm-selection-actions';
 farmActionPanel.innerHTML='<div class="farm-selection-heading"><b>الحقل الزراعي الكامل</b><span id="farmSelectionCount">مساحة واحدة</span><button type="button" data-job="cancel" aria-label="إغلاق">×</button></div><div class="farm-selection-crops"><button type="button" data-field-crop="wheat">🌾 قمح</button><button type="button" data-field-crop="carrot">🥕 جزر</button><button type="button" data-field-crop="pumpkin">🎃 قرع</button></div><div class="farm-selection-buttons"><button type="button" data-job="plow">🚜 حرث الحقل</button><button type="button" data-job="plant">🌱 زراعة المحصول</button><button type="button" data-job="water" hidden>💧 سقي الحقل</button><button type="button" data-job="harvest">🌾 حصاد الحقل</button></div><small id="farmSelectionHint">اختر محصولاً واحداً للحقل كله.</small>';
 host.appendChild(farmActionPanel);
 const farmJobStatus=document.createElement('div');farmJobStatus.className='farm-job-status';farmJobStatus.innerHTML='<b>عمل المزرعة</b><span></span><i><em></em></i>';host.appendChild(farmJobStatus);
-controls.mouseButtons.LEFT=null;
+controls.mouseButtons.LEFT=THREE.MOUSE.PAN;
 const selectionRaycaster=new THREE.Raycaster();
 function clearSelectionVisuals(){selectionVisuals.length=0}
 function showFarmSelection(){
@@ -2050,7 +2058,9 @@ function showFarmSelection(){
  farmActionPanel.querySelector('#farmSelectionHint').textContent=hasCrop?'المحصول الحالي: '+crops[game.fieldCrop||selectedCrop].name+' · اختر السقي لترطيب النباتات قبل الحصاد.':'اختر محصولاً واحداً للحقل كله · الزراعة والحصاد دقيقتان لكل مهمة.';
 }
 renderer.domElement.addEventListener('pointerup',e=>{
- if(e.button!==0)return;
+ const gesture=farmPointerGesture?.id===e.pointerId?farmPointerGesture:null;
+ if(gesture)farmPointerGesture=null;
+ if(e.button!==0||gesture?.moved)return;
  const rect=renderer.domElement.getBoundingClientRect();
  pointer.x=((e.clientX-rect.left)/rect.width)*2-1;
  pointer.y=-((e.clientY-rect.top)/rect.height)*2+1;
