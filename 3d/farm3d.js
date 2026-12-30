@@ -1868,6 +1868,25 @@ function makeFieldWorker(index){
 }
 makeFieldWorker(0);makeFieldWorker(1);
 let farmJob=null;
+// Lightweight animated water droplets emitted from the workers' hose nozzles.
+const sprayCount=64,sprayPositions=new Float32Array(sprayCount*3),sprayGeometry=new THREE.BufferGeometry();
+sprayGeometry.setAttribute('position',new THREE.BufferAttribute(sprayPositions,3));
+const sprayMaterial=new THREE.PointsMaterial({color:'#bcecff',size:.095,transparent:true,opacity:.88,depthWrite:false,sizeAttenuation:true});
+const sprayPoints=new THREE.Points(sprayGeometry,sprayMaterial);sprayPoints.visible=false;scene.add(sprayPoints);
+function updateWaterSpray(t){
+ if(!farmJob||farmJob.type!=='water'){sprayPoints.visible=false;return}
+ sprayPoints.visible=true;
+ workerActors.forEach(w=>w.group.updateMatrixWorld(true));
+ for(let i=0;i<sprayCount;i++){
+  const worker=workerActors[i%workerActors.length],phase=(t*2.35+i*.173)%1,spread=Math.sin(i*2.41)*.24;
+  const origin=new THREE.Vector3(-.35,.69,.25).applyMatrix4(worker.group.matrixWorld);
+  const forwardX=Math.sin(worker.group.rotation.y),forwardZ=Math.cos(worker.group.rotation.y);
+  sprayPositions[i*3]=origin.x+forwardX*(.28+phase*.9)+spread;
+  sprayPositions[i*3+1]=Math.max(.075,origin.y+Math.sin(phase*Math.PI)*.34-phase*.72+Math.cos(i*1.7)*.045);
+  sprayPositions[i*3+2]=origin.z+forwardZ*(.28+phase*.9)+Math.cos(i*2.41)*.2;
+ }
+ sprayGeometry.attributes.position.needsUpdate=true;
+}
 function startFarmJob(type){
  if(farmJob){say('الجرار أو العمال مشغولون حالياً. انتظر انتهاء المهمة.');return}
  const rowPath=Array.from({length:120},(_,i)=>i).sort((a,b)=>{const ra=Math.floor(a/12),rb=Math.floor(b/12);if(ra!==rb)return ra-rb;return ra%2===0?a-b:b-a});
@@ -1888,7 +1907,7 @@ function startFarmJob(type){
  say(type==='plow'?'بدأ الجرار حرث الحقل المتصل بخطوط مستقيمة لمدة دقيقة ونصف.':type==='plant'?'بدأ العاملان زراعة '+crops[farmJob.crop].name+' في كامل الحقل لمدة دقيقتين.':type==='water'?'بدأ العاملان سقي '+jobPlots.length+' موضعاً بخرطوم الماء، صفاً بعد صف.':'بدأ العاملان حصاد كامل الحقل لمدة دقيقتين.');
 }
 function finishFarmJob(job){
- const completed=job.completedCells||job.plots.length;farmJob=null;tractorActor.visible=false;workerActors.forEach(w=>w.group.visible=false);farmJobStatus.classList.remove('visible');
+ const completed=job.completedCells||job.plots.length;farmJob=null;sprayPoints.visible=false;tractorActor.visible=false;workerActors.forEach(w=>w.group.visible=false);farmJobStatus.classList.remove('visible');
  if(job.type==='harvest')game.fieldCrop=null;refreshPlots();selectedPlots.clear();for(let i=0;i<120;i++)selectedPlots.add(i);showFarmSelection();
  say(job.type==='plow'?'أكمل الجرار حرث الحقل كاملاً خلال 90 ثانية.':job.type==='plant'?'أنهى العاملان زراعة الحقل كله بمحصول '+crops[job.crop].name+' خلال دقيقتين.':job.type==='water'?'انتهى السقي! أصبحت التربة رطبة ووصل الماء إلى النباتات.':'أنهى العاملان حصاد الحقل كله خلال دقيقتين وأضيف المحصول إلى المخزن.');
 }
@@ -1918,6 +1937,7 @@ function updateFarmJob(delta,t){
    w.arms.forEach((a,j)=>{a.rotation.x=-.22+Math.sin(t*7+w.phase+j)*.12;a.rotation.z=(j===0?-.48:.48)+Math.sin(t*4+w.phase)*.06});
    w.legs.forEach((l,j)=>{l.rotation.x=Math.sin(t*5+w.phase+j*Math.PI)*.12});
   });
+  updateWaterSpray(t);
   const percent=job.elapsed/duration*100;
   farmJobStatus.querySelector('span').textContent='العاملان يرشّان الماء بالخرطوم على خطوط الزرع · '+Math.floor(percent)+'%';
   farmJobStatus.querySelector('em').style.width=percent+'%';
