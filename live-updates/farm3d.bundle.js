@@ -30180,7 +30180,7 @@ void main() {
   };
   var seasons = [{ name: "\u0627\u0644\u0631\u0628\u064A\u0639", icon: "\u{1F337}" }, { name: "\u0627\u0644\u0635\u064A\u0641", icon: "\u2600\uFE0F" }, { name: "\u0627\u0644\u062E\u0631\u064A\u0641", icon: "\u{1F342}" }, { name: "\u0627\u0644\u0634\u062A\u0627\u0621", icon: "\u2744\uFE0F" }];
   var weatherTypes = [{ key: "sunny", name: "\u0645\u0634\u0645\u0633", icon: "\u2600\uFE0F", temp: 24 }, { key: "cloudy", name: "\u063A\u0627\u0626\u0645", icon: "\u26C5", temp: 19 }, { key: "rainy", name: "\u0645\u0645\u0637\u0631", icon: "\u{1F327}\uFE0F", temp: 16 }, { key: "windy", name: "\u0639\u0627\u0635\u0641", icon: "\u{1F32C}\uFE0F", temp: 21 }];
-  var fresh = () => ({ money: 100, seeds: 10, stock: 0, stockValue: 0, activeCrop: "wheat", fieldCrop: null, day: 1, seasonIndex: 0, weather: "sunny", animals: [], feed: 0, compost: 2, animalGoods: { eggs: 0, milk: 0, wool: 0 }, pomegranateOrchardOwned: false, cattleFarmOwned: false, plots: Array.from({ length: 120 }, () => ({ tilled: false, crop: false, water: 0, age: 0, kind: "wheat", fertility: 100, weed: false })) });
+  var fresh = () => ({ money: 100, seeds: 10, stock: 0, stockValue: 0, activeCrop: "wheat", fieldCrop: null, day: 1, seasonIndex: 0, weather: "sunny", animals: [], feed: 0, compost: 2, animalGoods: { eggs: 0, milk: 0, wool: 0 }, pomegranateOrchardOwned: false, cattleFarmOwned: false, cattleStatus: [], plots: Array.from({ length: 120 }, () => ({ tilled: false, crop: false, water: 0, age: 0, kind: "wheat", fertility: 100, weed: false })) });
   var game = fresh();
   try {
     const saved = JSON.parse(localStorage.getItem("terra-verde-save") || "null");
@@ -30228,6 +30228,7 @@ void main() {
   }
   var save = () => {
     if (farmJob) return;
+    if (typeof cattleActors !== "undefined") game.cattleStatus = cattleActors.map((c) => ({ fedDay: c.fedDay, milkReady: c.milkReady }));
     try {
       localStorage.setItem("terra-verde-save", JSON.stringify(game));
     } catch (e) {
@@ -31618,10 +31619,18 @@ void main() {
       const bell = part(new SphereGeometry(0.11, 10, 8), bellMetal, 0, -0.08, 0, bellPivot);
       bell.scale.set(0.8, 1.15, 0.65);
       part(new SphereGeometry(0.035, 8, 6), detailDark, 0, -0.17, 0, bellPivot);
-      return { group: cow, body, head: headPivot, jaw, ears, eyes, udder, teats, tail: tailPivot, tailTip: tailTipPivot, bell: bellPivot, legs, phase: index * 2.17, homeX: x, homeZ: z, targetX: x, targetZ: z, state: "travel", activity: index % 3 === 0 ? "graze" : index % 3 === 1 ? "drink" : "rest", stateTimer: 0, restBlend: 0, roamX: 1.15 + index % 2 * 0.35, roamZ: 1.35, speed: 0.52 + index % 3 * 0.07, turn, blinkAt: 3 + index * 1.7, blink: 0 };
+      return { group: cow, body, head: headPivot, jaw, ears, eyes, udder, teats, tail: tailPivot, tailTip: tailTipPivot, bell: bellPivot, legs, phase: index * 2.17, homeX: x, homeZ: z, targetX: x, targetZ: z, state: "travel", activity: index % 3 === 0 ? "graze" : index % 3 === 1 ? "drink" : "rest", stateTimer: 0, restBlend: 0, fedDay: 0, milkReady: false, roamX: 1.15 + index % 2 * 0.35, roamZ: 1.35, speed: 0.52 + index % 3 * 0.07, turn, blinkAt: 3 + index * 1.7, blink: 0 };
     };
     const cows = [makeCow(58.8, 5.5, 0.9, 0.3, 0), makeCow(64.2, 7.4, 1.02, -0.35, 1), makeCow(70.1, 5.6, 0.88, 0.65, 2), makeCow(60.5, 12.2, 0.92, -0.2, 3)];
     cattleActors = cows;
+    cows.forEach((cow, i) => {
+      const saved = game.cattleStatus?.[i];
+      if (saved) {
+        cow.fedDay = saved.fedDay || 0;
+        cow.milkReady = !!saved.milkReady;
+        if (cow.milkReady) cow.udder.scale.y = 1.1;
+      }
+    });
     const trough = new Group();
     trough.position.set(72, 0, 7.6);
     ranch.add(trough);
@@ -33178,6 +33187,38 @@ void main() {
         return;
       }
     }
+    if (game.cattleFarmOwned) {
+      const ranchHits = selectionRaycaster.intersectObject(cattleFarm.ranch, true);
+      if (ranchHits.length) {
+        if (cattleActors.some((c) => c.milkReady)) {
+          const count = cattleActors.filter((c) => c.milkReady).length;
+          cattleActors.forEach((c) => {
+            if (c.milkReady) {
+              c.milkReady = false;
+              c.udder.scale.y = 0.45;
+            }
+          });
+          game.animalGoods.milk += count;
+          updateHud();
+          say("\u062C\u0645\u0639\u062A " + count + " \u0648\u062D\u062F\u0627\u062A \u062D\u0644\u064A\u0628 \u0645\u0646 \u0627\u0644\u062D\u0638\u064A\u0631\u0629.");
+        } else {
+          const hungry = cattleActors.filter((c) => !c.fedDay);
+          let fed = 0;
+          for (const cow of hungry) {
+            if (game.feed >= 2) {
+              game.feed -= 2;
+              cow.fedDay = game.day;
+              fed++;
+            }
+          }
+          if (fed) {
+            updateHud();
+            say("\u0623\u0637\u0639\u0645\u062A " + fed + " \u0623\u0628\u0642\u0627\u0631. \u0633\u062A\u0646\u062A\u062C \u0627\u0644\u062D\u0644\u064A\u0628 \u0641\u064A \u0627\u0644\u064A\u0648\u0645 \u0627\u0644\u062A\u0627\u0644\u064A.");
+          } else say(hungry.length ? "\u062A\u062D\u062A\u0627\u062C \u0625\u0644\u0649 \u0648\u062D\u062F\u062A\u064A\u0646 \u0645\u0646 \u0627\u0644\u0639\u0644\u0641 \u0644\u0643\u0644 \u0628\u0642\u0631\u0629." : "\u0644\u0627 \u064A\u0648\u062C\u062F \u062D\u0644\u064A\u0628 \u062C\u0627\u0647\u0632. \u0623\u0637\u0639\u0645 \u0627\u0644\u0623\u0628\u0642\u0627\u0631 \u0648\u0627\u0646\u062A\u0638\u0631 \u0627\u0644\u064A\u0648\u0645 \u0627\u0644\u062A\u0627\u0644\u064A.");
+        }
+        return;
+      }
+    }
     const hits = selectionRaycaster.intersectObject(fieldHit, false);
     if (hits.length) {
       selectedPlots.clear();
@@ -33306,7 +33347,7 @@ void main() {
     say("\u0628\u0639\u062A " + units + " \u0645\u0646 \u0627\u0644\u0645\u0646\u062A\u062C\u0627\u062A \u0627\u0644\u062D\u064A\u0648\u0627\u0646\u064A\u0629 \u0645\u0642\u0627\u0628\u0644 " + total + " \u0630\u0647\u0628\u0627\u064B.");
   });
   $("#nextDay").addEventListener("click", () => {
-    if (!game.animals.length && !game.plots.some((p) => p.crop)) {
+    if (!game.cattleFarmOwned && !game.animals.length && !game.plots.some((p) => p.crop)) {
       say("\u0627\u0632\u0631\u0639 \u0623\u0648 \u0627\u0634\u062A\u0631\u0650 \u062D\u064A\u0648\u0627\u0646\u0627\u064B \u0642\u0628\u0644 \u0627\u0644\u0627\u0646\u062A\u0642\u0627\u0644 \u0625\u0644\u0649 \u064A\u0648\u0645 \u062C\u062F\u064A\u062F.");
       return;
     }
@@ -33335,6 +33376,14 @@ void main() {
       }
     }
     if (fed) game.compost = Math.min(30, game.compost + Math.max(1, Math.ceil(fed / 2)));
+    if (game.cattleFarmOwned) {
+      cattleActors.forEach((cow) => {
+        if (cow.fedDay === game.day) {
+          cow.milkReady = true;
+          cow.udder.scale.y = 1.1;
+        }
+      });
+    }
     game.day++;
     if ((game.day - 1) % 7 === 0) game.seasonIndex = (game.seasonIndex + 1) % 4;
     if (currentWeather().key === "rainy") game.plots.forEach((p) => {
