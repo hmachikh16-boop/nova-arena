@@ -1814,7 +1814,7 @@ function buildBeds(){
    dummy.position.set(0,.082,k*.26+.13);dummy.rotation.set(0,0,0);dummy.scale.set(1,1,1);dummy.updateMatrix();grooveBatch.setMatrixAt(index++,dummy.matrix);
   }
   ridgeBatch.instanceMatrix.needsUpdate=true;grooveBatch.instanceMatrix.needsUpdate=true;highlightBatch.instanceMatrix.needsUpdate=true;
-  for(const batch of [ridgeBatch,grooveBatch,highlightBatch]){batch.castShadow=true;batch.receiveShadow=true;batch.frustumCulled=true;furrows.add(batch)}
+  for(const batch of [ridgeBatch,grooveBatch,highlightBatch]){batch.castShadow=true;batch.receiveShadow=true;batch.frustumCulled=true}
   furrows.add(ridgeBatch);furrows.add(grooveBatch);furrows.add(highlightBatch);
   rowGroup.add(furrows);furrows.visible=false;fieldRows.push({surface,furrows});
  }
