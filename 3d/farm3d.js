@@ -446,7 +446,7 @@ function addGardenPatch(x,z,seed=1){
 }
 function addBarn(x,z){
  const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);registerFarmBuilding(g,'الحظيرة','مخزن المزرعة والأدوات','🏚️');
- const wall=mat('#9a6843'),darkWood=mat('#70482f'),roofMat=mat('#914e39'),roofEdge=mat('#673d31');
+ const wall=mat('#c58a4f'),darkWood=mat('#70452b'),roofMat=mat('#b94f3f'),roofEdge=mat('#74382f');
  /* Stone footing lifts the timber walls visually off the grass. */
  box(g,3.95,.28,3.02,stone,0,.14,0);
  box(g,3.7,2.5,2.8,wall,0,1.42,0);
@@ -1360,7 +1360,7 @@ const CATTLE_FARM_COST=650;
 const cattleFarmPurchasePoint=new THREE.Vector3(51.35,0,0);
 function addCattleFarm(){
  const ranch=new THREE.Group();scene.add(ranch);
- const ground=new THREE.Mesh(new THREE.BoxGeometry(24.5,.075,30.5),makeFarmTexture('#8c9b6a',['#a9b77e','#738657','#bdc08c'],319));
+ const ground=new THREE.Mesh(new THREE.BoxGeometry(24.5,.075,30.5),makeFarmTexture('#91b85d',['#b2ce72','#789b4b','#d0d887'],319));
  ground.position.set(64.75,-.005,2.25);ground.receiveShadow=true;ranch.add(ground);
  /* Broad central lane from the entrance to the cattle barn. */
  const lane=new THREE.Mesh(new THREE.BoxGeometry(2.2,.05,25.2),pathMaterial);
@@ -1396,7 +1396,7 @@ function addCattleFarm(){
  /* Large traditional cattle barn with stone foundation, timber siding and pitched roof. */
  const barn=new THREE.Group();barn.position.set(69.3,0,-7.1);ranch.add(barn);
  box(barn,9.2,.35,6.5,stone,0,.2,0);
- box(barn,8.8,3.55,6.05,wood,0,2.05,0);
+ box(barn,8.8,3.55,6.05,mat('#bd8750'),0,2.05,0);
  // Stone plinth trim and corner masonry make the barn feel grounded.
  for(const z of [-3.08,3.08]){
   box(barn,9.05,.22,.16,mat('#887967'),0,.43,z);
@@ -1418,7 +1418,7 @@ function addCattleFarm(){
  for(let x=-4.1;x<=4.11;x+=.52)box(barn,.045,3.25,.055,woodLight,x,2.05,3.06);
  // Rebuilt symmetrical roof: both planes meet cleanly at one ridge.
  for(const side of [-1,1]){
-  const roof=box(barn,4.75,.2,7.1,mat('#82483a'),side*2.3,4.55,0);
+  const roof=box(barn,4.75,.2,7.1,mat('#bd5945'),side*2.3,4.55,0);
   roof.rotation.z=-side*.32;
   // Matching eaves and full-length exposed rafters.
   box(barn,.14,.18,7.2,woodLight,side*4.62,3.8,0);
@@ -1877,7 +1877,7 @@ function addFarmer(){
 }
 function addFarmhouse(x,z){
  const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);registerFarmBuilding(g,'منزل المزارع','البيت الرئيسي للمزرعة','🏡');
- const plaster=mat('#d4c39a'),trim=mat('#75523b'),roofMat=mat('#70443a'),roofTile=mat('#9b5944');
+ const plaster=mat('#f0d69b'),trim=mat('#80502f'),roofMat=mat('#a94c3d'),roofTile=mat('#d8794c');
  box(g,4.15,.28,3.55,stone,0,.14,0);
  box(g,3.85,2.45,3.25,plaster,0,1.48,0);
  /* Two sloped roof panels meet at a raised ridge. */
@@ -2831,26 +2831,26 @@ function updateHud(){const weather=currentWeather(),season=seasons[game.seasonIn
 function renderAnimalList(){const root=$('#animalList');root.replaceChildren();if(!game.animals.length){const p=document.createElement('p');p.className='empty';p.textContent='لا توجد حيوانات بعد. ابدأ بشراء دجاجة.';root.append(p);return}game.animals.forEach((a,i)=>{const row=document.createElement('div');row.className='animal-row';const icon=document.createElement('span');icon.textContent=animalTypes[a.type].icon;const info=document.createElement('div');const name=document.createElement('b');name.textContent=animalTypes[a.type].name+' #'+(i+1);const status=document.createElement('small');status.textContent=a.fedToday?'تم إطعامها اليوم ✓':'تحتاج إلى الطعام';info.append(name,status);row.append(icon,info);root.append(row)})}
 const actors=[];
 function makeLivestock(type,index){
- const g=new THREE.Group(),white=mat('#f0eadb'),black=mat('#33383a'),cream=mat('#e9dfc7'),brown=mat('#95643d'),pink=mat('#d58d83'),orange=mat('#e8a23f');
+ const g=new THREE.Group(),white=mat('#fff7e8'),black=mat('#292522'),cream=mat('#f4dfb7'),brown=mat('#a66b3e'),pink=mat('#e58b83'),orange=mat('#f0a52e');
  const legs=[],wings=[];
  const addLeg=(x,z,color)=>{const leg=box(g,.075,.34,.075,color,x,.17,z);legs.push(leg);return leg};
  let head=null,tail=null;
  if(type==='chicken'){
   sphere(g,.3,white,0,.34,0,1.2,.82,.92);
   head=new THREE.Group();head.position.set(.25,.57,0);g.add(head);
-  sphere(head,.17,white,0,0,0);sphere(head,.065,mat('#d84d3f'),.02,.19,0,1,.75,.7);
+  sphere(head,.17,white,0,0,0);sphere(head,.065,mat('#e34b3e'),.02,.19,0,1,.75,.7);sphere(head,.04,mat('#f47b62'),.025,.235,0,1,.55,.65);
   const beak=new THREE.Mesh(new THREE.ConeGeometry(.065,.16,5),orange);beak.rotation.z=-Math.PI/2;beak.position.set(.19,-.015,0);head.add(beak);
   sphere(head,.035,black,.09,.025,.12);sphere(head,.035,black,.09,.025,-.12);
-  for(const z of [-.14,.14])addLeg(-.04,z,orange);
+  for(const z of [-.14,.14]){addLeg(-.04,z,orange);sphere(g,.055,mat('#d98222'),-.04,.035,z,1,.5,1.25)}
   for(const side of [-1,1]){const wing=new THREE.Group();wing.position.set(-.02,.42,side*.2);g.add(wing);sphere(wing,.15,white,0,0,0,.82,1.05,.34);for(let feather=0;feather<3;feather++)sphere(wing,.065,cream,-.12-feather*.025,-.045,side*.015,.72,1,.35);wings.push(wing)}
   sphere(g,.055,pink,.34,.29,0,.75,1.25,.8);
   tail=new THREE.Group();tail.position.set(-.31,.47,0);g.add(tail);
   for(let n=0;n<4;n++){const feather=sphere(tail,.105,white,-.05-n*.04,.08+n*.04,(n-1.5)*.1,.55,1.35,.55);feather.rotation.z=-.5}
  }else{
-  const isCow=type==='cow',bodyMat=isCow?white:cream;
+  const isCow=type==='cow',bodyMat=isCow?mat('#fffaf0'):mat('#f7e8c8');
   sphere(g,isCow?.42:.34,bodyMat,0,.42,0,isCow?1.45:1.25,.9,1);
   if(isCow){for(const [x,z] of [[-.2,.27],[.22,-.25],[-.3,-.23],[.18,.2]])sphere(g,.12,black,x,.55,z,1.2,.8,.35)}
-  else{for(let n=0;n<7;n++)sphere(g,.12,white,-.38+n*.13,.68,Math.sin(n*1.2)*.18,1,1,1)}
+  else{for(let n=0;n<9;n++){const fleece=mat(n%3===0?'#fff8e8':n%3===1?'#f1dfbd':'#e6d2ae');sphere(g,.13,fleece,-.4+n*.1,.68,Math.sin(n*1.2)*.19,1.08,1.04,1.02)}}
   head=new THREE.Group();head.position.set(.4,.62,0);g.add(head);
   sphere(head,.23,bodyMat,0,0,0,1,.95,.9);
   sphere(head,.045,black,.16,.06,.15);sphere(head,.045,black,.16,.06,-.15);
