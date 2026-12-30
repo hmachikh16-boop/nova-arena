@@ -2364,51 +2364,36 @@ function animate(now=0){requestAnimationFrame(animate);if(now-lastRenderTime<FRA
  weatherGeometry.attributes.position.needsUpdate=true;
  scene.background.set(isRain?'#9eafb0':seasonalSky[game.seasonIndex]);scene.fog.color.copy(scene.background);
  cattleActors.forEach((cow,i)=>{
-  cow.stateTimer-=delta;
-  if(cow.stateTimer<=0){
-   const choice=(Math.sin(t*.17+cow.phase*2.7)+1)*.5;
-   if(choice<.18){
-    cow.state='graze';cow.stateTimer=1.6+((i*7)%4)*.45;
-   }else if(choice<.29){
-    cow.state='rest';cow.stateTimer=1.1+((i*3)%3)*.45;
-   }else if(choice<.42){
-    cow.state='drink';cow.stateTimer=3.2;
-    cow.targetX=70.4+(i%2)*1.7;cow.targetZ=6.8+(i%3)*.65;
-   }else{
-    // Regular short roaming routes keep the herd visibly active.
-    cow.state='walk';cow.stateTimer=5.5+((i*5)%4)*1.1;
-    cow.targetX=56.8+(Math.sin(t*.31+cow.phase*2.4)+1)*8.7;
-    cow.targetZ=-9.2+(Math.cos(t*.27+cow.phase*2.1)+1)*11.0;
-   }
-  }
-  const walking=cow.state==='walk'||cow.state==='drink';
-  let stride=0;
+  // Drive roaming from each cow's own home point. This avoids a stalled
+  // target/state timer leaving the whole herd frozen in place.
+  const phase=t*.31+cow.phase;
+  const grazing=Math.sin(t*.19+cow.phase*1.7)>.82;
+  const desiredX=THREE.MathUtils.clamp(cow.homeX+Math.sin(phase)*2.25,56.3,74.5);
+  const desiredZ=THREE.MathUtils.clamp(cow.homeZ+Math.cos(phase*.78)*2.65,-10.1,14.7);
+  const dx=desiredX-cow.group.position.x,dz=desiredZ-cow.group.position.z;
+  const distance=Math.hypot(dx,dz);
+  let stride=0,walking=!grazing&&distance>.035;
   if(walking){
-   const dx=cow.targetX-cow.group.position.x,dz=cow.targetZ-cow.group.position.z;
-   const distance=Math.hypot(dx,dz);
-   if(distance>.16){
-    const step=Math.min(distance,cow.speed*delta);
-    cow.group.position.x=THREE.MathUtils.clamp(cow.group.position.x+dx/distance*step,56.1,74.8);
-    cow.group.position.z=THREE.MathUtils.clamp(cow.group.position.z+dz/distance*step,-10.8,15.2);
-    cow.group.rotation.y=Math.atan2(dx,dz);
-    stride=Math.sin(t*cow.speed*5+cow.phase);
-   }else if(cow.state==='walk'){
-    cow.targetX=56.8+(Math.sin(t*.43+cow.phase*3.1)+1)*8.7;
-    cow.targetZ=-9.2+(Math.cos(t*.37+cow.phase*2.6)+1)*11.0;
-    cow.stateTimer=Math.max(cow.stateTimer,2.4);
-   }
+   const step=Math.min(distance,cow.speed*1.55*delta);
+   cow.group.position.x+=dx/distance*step;
+   cow.group.position.z+=dz/distance*step;
+   cow.group.rotation.y=Math.atan2(dx,dz);
+   stride=Math.sin(t*6.2+cow.phase);
   }
-  const grazing=cow.state==='graze';
-  const drinking=cow.state==='drink';
-  const resting=cow.state==='rest';
-  // Lightweight herd spacing prevents cows from clipping through one another.
+  // Keep a small gap between animals without allowing spacing to cancel movement.
   for(const other of cattleActors){
    if(other===cow)continue;
    const sx=cow.group.position.x-other.group.position.x,sz=cow.group.position.z-other.group.position.z,dist=Math.hypot(sx,sz);
-   if(dist>0&&dist<1.18){const push=(1.18-dist)*delta*1.15;cow.group.position.x=THREE.MathUtils.clamp(cow.group.position.x+sx/dist*push,56.1,74.8);cow.group.position.z=THREE.MathUtils.clamp(cow.group.position.z+sz/dist*push,-10.8,15.2)}
+   if(dist>0&&dist<1.12){
+    const push=Math.min(.035,(1.12-dist)*delta*1.4);
+    cow.group.position.x=THREE.MathUtils.clamp(cow.group.position.x+sx/dist*push,56.3,74.5);
+    cow.group.position.z=THREE.MathUtils.clamp(cow.group.position.z+sz/dist*push,-10.1,14.7);
+   }
   }
-  cow.group.position.y=resting?-.045:.012+Math.abs(stride)*.025+(!walking&&!resting?Math.abs(Math.sin(t*1.7+cow.phase))*.012:0);
-  cow.group.rotation.z=walking?Math.sin(t*3+cow.phase)*.018:Math.sin(t*.85+cow.phase)*.009;
+  const drinking=Math.sin(t*.13+cow.phase*2.1)>.94;
+  const resting=!walking&&!grazing&&!drinking;
+  cow.group.position.y=resting?-.025:.012+Math.abs(stride)*.035;
+  cow.group.rotation.z=walking?Math.sin(t*3.2+cow.phase)*.022:Math.sin(t*.85+cow.phase)*.009;
   const headTarget=grazing?.48:drinking?.72:resting?.2:Math.sin(t*.8+cow.phase)*.035;
   cow.head.rotation.x=headTarget+Math.sin(t*1.65+cow.phase)*.025;
   cow.head.rotation.z=Math.sin(t*.72+cow.phase)*.04;
@@ -2418,17 +2403,17 @@ function animate(now=0){requestAnimationFrame(animate);if(now-lastRenderTime<FRA
   if(cow.blink<=0){cow.blinkAt-=delta;if(cow.blinkAt<=0){cow.blink=.16;cow.blinkAt=3.4+(i%3)*1.35}}
   const eyeScale=cow.blink>0?.12:1;
   cow.eyes.forEach(eye=>{eye.scale.y=eyeScale});
-  cow.udder.rotation.z=walking?Math.sin(t*cow.speed*5+cow.phase)*.055:Math.sin(t*.9+cow.phase)*.018;
+  cow.udder.rotation.z=walking?Math.sin(t*6.2+cow.phase)*.06:Math.sin(t*.9+cow.phase)*.018;
   cow.tail.rotation.x=-.12+Math.sin(t*2.1+cow.phase)*.38;
   cow.tail.rotation.z=Math.sin(t*1.55+cow.phase)*.18;
   cow.legs.forEach((leg,j)=>{
    const offset=(j===0||j===3)?0:Math.PI;
    if(resting){
-    leg.hip.rotation.x=.58+(leg.front?-.12:.12);
-    leg.knee.rotation.x=.92;
+    leg.hip.rotation.x=.12;
+    leg.knee.rotation.x=.015;
    }else if(walking){
-    leg.hip.rotation.x=Math.sin(t*cow.speed*5+cow.phase+offset)*.3;
-    leg.knee.rotation.x=Math.max(0,-Math.sin(t*cow.speed*5+cow.phase+offset))*.32;
+    leg.hip.rotation.x=Math.sin(t*6.2+cow.phase+offset)*.34;
+    leg.knee.rotation.x=Math.max(0,-Math.sin(t*6.2+cow.phase+offset))*.3;
    }else{
     leg.hip.rotation.x=Math.sin(t*.8+cow.phase+j)*.025;
     leg.knee.rotation.x=.015;
