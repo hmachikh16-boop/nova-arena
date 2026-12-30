@@ -30277,9 +30277,20 @@ void main() {
   controls.update();
   var cameraFollowEnabled = true;
   var cameraFitOnResize = true;
-  controls.addEventListener("start", () => {
-    cameraFollowEnabled = false;
-    cameraFitOnResize = false;
+  var farmPointerGesture = null;
+  renderer.domElement.addEventListener("pointerdown", (e) => {
+    farmPointerGesture = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false, button: e.button };
+  });
+  renderer.domElement.addEventListener("pointermove", (e) => {
+    if (!farmPointerGesture || farmPointerGesture.id !== e.pointerId || farmPointerGesture.moved) return;
+    if (Math.hypot(e.clientX - farmPointerGesture.x, e.clientY - farmPointerGesture.y) > 5) {
+      farmPointerGesture.moved = true;
+      cameraFollowEnabled = false;
+      cameraFitOnResize = false;
+    }
+  });
+  renderer.domElement.addEventListener("pointercancel", (e) => {
+    if (farmPointerGesture?.id === e.pointerId) farmPointerGesture = null;
   });
   scene.add(new HemisphereLight(15398105, 6648654, 1.85));
   var sun = new DirectionalLight(16770493, 2.25);
@@ -33367,7 +33378,7 @@ void main() {
   farmJobStatus.className = "farm-job-status";
   farmJobStatus.innerHTML = "<b>\u0639\u0645\u0644 \u0627\u0644\u0645\u0632\u0631\u0639\u0629</b><span></span><i><em></em></i>";
   host.appendChild(farmJobStatus);
-  controls.mouseButtons.LEFT = null;
+  controls.mouseButtons.LEFT = MOUSE.PAN;
   var selectionRaycaster = new Raycaster();
   function showFarmSelection() {
     farmActionPanel.classList.toggle("visible", selectedPlots.size > 0);
@@ -33385,7 +33396,9 @@ void main() {
     farmActionPanel.querySelector("#farmSelectionHint").textContent = hasCrop ? "\u0627\u0644\u0645\u062D\u0635\u0648\u0644 \u0627\u0644\u062D\u0627\u0644\u064A: " + crops[game.fieldCrop || selectedCrop].name + " \xB7 \u0627\u062E\u062A\u0631 \u0627\u0644\u0633\u0642\u064A \u0644\u062A\u0631\u0637\u064A\u0628 \u0627\u0644\u0646\u0628\u0627\u062A\u0627\u062A \u0642\u0628\u0644 \u0627\u0644\u062D\u0635\u0627\u062F." : "\u0627\u062E\u062A\u0631 \u0645\u062D\u0635\u0648\u0644\u0627\u064B \u0648\u0627\u062D\u062F\u0627\u064B \u0644\u0644\u062D\u0642\u0644 \u0643\u0644\u0647 \xB7 \u0627\u0644\u0632\u0631\u0627\u0639\u0629 \u0648\u0627\u0644\u062D\u0635\u0627\u062F \u062F\u0642\u064A\u0642\u062A\u0627\u0646 \u0644\u0643\u0644 \u0645\u0647\u0645\u0629.";
   }
   renderer.domElement.addEventListener("pointerup", (e) => {
-    if (e.button !== 0) return;
+    const gesture = farmPointerGesture?.id === e.pointerId ? farmPointerGesture : null;
+    if (gesture) farmPointerGesture = null;
+    if (e.button !== 0 || gesture?.moved) return;
     const rect = renderer.domElement.getBoundingClientRect();
     pointer.x = (e.clientX - rect.left) / rect.width * 2 - 1;
     pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
