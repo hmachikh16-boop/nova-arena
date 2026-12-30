@@ -212,26 +212,40 @@ setInterval(persistGame,15000);
 window.addEventListener('beforeunload',persistGame);
 
 // Desktop updater: only available in the installed Electron application.
-const toast=document.querySelector('#updateToast'),updateText=document.querySelector('#updateText'),installButton=document.querySelector('#installUpdate'),applyRuntimeButton=document.querySelector('#applyRuntimeUpdate');
-function updateNotice(data){if(!data)return;updateText.textContent=data.message||'حالة التحديث';toast.classList.add('show');installButton.hidden=data.status!=='downloaded';if(data.status==='latest')setTimeout(()=>toast.classList.remove('show'),5000)}
+const toast=document.querySelector('#updateToast'),updateText=document.querySelector('#updateText'),installButton=document.querySelector('#installUpdate'),applyRuntimeButton=document.querySelector('#applyRuntimeUpdate'),checkButton=document.querySelector('#checkUpdates');
+let runtimePending=false,manualChecking=false;
+function showUpdateMessage(message){updateText.textContent=message;toast.classList.add('show');}
+function updateNotice(data){if(!data)return;if(data.status==='downloaded')installButton.hidden=false;if(data.status==='latest'&&runtimePending)return;showUpdateMessage(data.message||'حالة التحديث');}
 if(window.terraDesktop){
  window.terraDesktop.onUpdateStatus(updateNotice);
  window.terraDesktop.onRuntimeUpdateStatus(data=>{
   if(!data)return;
-  updateText.textContent=data.message||'تحديث ميزات اللعبة';
-  toast.classList.add('show');
-  applyRuntimeButton.hidden=data.status!=='downloaded';
+  if(data.status==='downloaded'){runtimePending=true;applyRuntimeButton.hidden=false;applyRuntimeButton.disabled=false;}
+  if(runtimePending&&data.status==='latest')return;
+  showUpdateMessage(data.message||'تحديث ميزات اللعبة');
  });
  applyRuntimeButton?.addEventListener('click',()=>{
   persistGame();
-  updateText.textContent='جارٍ تطبيق التحسينات وإعادة تحميل اللعبة...';
+  showUpdateMessage('جارٍ تطبيق التحسينات وإعادة تحميل اللعبة...');
   applyRuntimeButton.disabled=true;
   setTimeout(()=>window.location.reload(),350);
  });
- window.terraDesktop.onContentUpdateStatus(data=>{if(!data)return;updateText.textContent=data.message||'تحديث المحتوى';toast.classList.add('show');installButton.hidden=true;if(data.status==='latest')setTimeout(()=>toast.classList.remove('show'),5000)});
+ window.terraDesktop.onContentUpdateStatus(data=>{if(!data)return;if(!runtimePending)showUpdateMessage(data.message||'تحديث المحتوى');});
  applyLiveContent();
- document.querySelector('#checkUpdates').addEventListener('click',()=>window.terraDesktop.checkUpdates());
+ checkButton?.addEventListener('click',async()=>{
+  if(manualChecking)return;
+  manualChecking=true;checkButton.disabled=true;
+  showUpdateMessage('جارٍ فحص تحديثات اللعبة...');
+  try{
+   const result=await window.terraDesktop.checkUpdates();
+   if(result?.runtime?.updated){runtimePending=true;applyRuntimeButton.hidden=false;applyRuntimeButton.disabled=false;showUpdateMessage('تم تنزيل تحسينات المزرعة '+result.runtime.version+' — اضغط لإعادة تحميل اللعبة.');}
+   else if(runtimePending){showUpdateMessage('التحديث جاهز — اضغط لإعادة تحميل اللعبة.');}
+   else if(result?.runtime?.ok){showUpdateMessage('ميزات اللعبة محدثة: '+result.runtime.version);}
+   else if(!result?.runtime?.ok){showUpdateMessage('تعذر فحص تحديث اللعبة: '+(result?.runtime?.error||result?.error||'خطأ غير معروف'));}
+  }catch(error){showUpdateMessage('تعذر الاتصال بنظام التحديث: '+(error?.message||String(error)));}
+  finally{manualChecking=false;checkButton.disabled=false;}
+ });
  installButton.addEventListener('click',()=>window.terraDesktop.installUpdate());
 }else{
- document.querySelector('#checkUpdates').addEventListener('click',()=>{say('التحديث التلقائي يعمل في نسخة سطح المكتب المثبتة فقط.');});
+ checkButton?.addEventListener('click',()=>{showUpdateMessage('التحديث التلقائي يعمل في نسخة سطح المكتب المثبتة فقط.');});
 }
