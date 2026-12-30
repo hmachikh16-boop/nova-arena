@@ -191,3 +191,56 @@ body.management-open aside{border:3px solid #d9b66b;border-radius:23px;backgroun
   #stage .farm-selection-actions { top: calc(var(--terra-overlay-top, 112px) + 6px) !important; }
   #stage .farm-building-card { top: calc(var(--terra-overlay-top, 112px) + 4px) !important; }
 }
+
+/* Phase 2: adaptive, non-overlapping farm HUD. */
+.topbar{display:grid!important;grid-template-columns:minmax(150px,1fr) auto auto auto auto;grid-template-areas:"brand meta resources management update";align-items:center;justify-content:stretch;gap:8px;min-height:0;padding:8px 12px}
+.brand{grid-area:brand;min-width:0;overflow:hidden;flex:none}.brand>div{min-width:0}
+.brand h1{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:clamp(12px,1.05vw,16px)}
+.header-meta{grid-area:meta;display:flex!important;align-items:center;gap:6px;min-width:0;flex-wrap:nowrap}
+.header-meta span{padding:7px 8px;white-space:nowrap;border-radius:10px}
+.resources{grid-area:resources;display:flex;align-items:center;gap:5px;min-width:0;margin:0}
+.resources span{display:flex;align-items:center;gap:3px;padding:7px 8px;white-space:nowrap}
+#toggleManagement{grid-area:management;min-height:38px;white-space:nowrap}
+.update-button{grid-area:update;min-height:38px;white-space:nowrap}
+.fullscreen-quickbar{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;justify-content:flex-start;scrollbar-width:none;overscroll-behavior-x:contain}
+.fullscreen-quickbar::-webkit-scrollbar{display:none}
+.fullscreen-quickbar button{flex:0 0 auto}
+#stage .terra-mission-button{top:var(--terra-overlay-top,88px)!important}
+#stage .terra-mission-panel{top:calc(var(--terra-overlay-top,88px) + 48px)!important}
+#stage .terra-market-button{top:var(--terra-overlay-top,88px)!important}
+#stage .terra-market-panel{top:calc(var(--terra-overlay-top,88px) + 48px)!important}
+#stage .farm-selection-actions{top:calc(var(--terra-overlay-top,88px) + 8px)!important}
+#stage .farm-building-card{top:calc(var(--terra-overlay-top,88px) + 4px)!important}
+@media(max-width:820px){
+ .topbar{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"brand management" "resources update";gap:7px 10px;padding:8px 10px}
+ .header-meta{display:none!important}
+ .brand h1{font-size:13px}
+ .resources{width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+ .resources span{justify-content:center;padding:6px 5px;font-size:10px}
+ #toggleManagement{justify-self:end;padding:8px 10px}
+ .update-button{justify-self:end}
+ #stage .terra-mission-button{top:var(--terra-overlay-top,112px)!important}
+ #stage .terra-mission-panel{top:calc(var(--terra-overlay-top,112px) + 44px)!important}
+ #stage .terra-market-button{top:var(--terra-overlay-top,112px)!important}
+ #stage .terra-market-panel{top:calc(var(--terra-overlay-top,112px) + 44px)!important}
+ #stage .farm-selection-actions{top:calc(var(--terra-overlay-top,112px) + 6px)!important}
+ #stage .farm-building-card{top:calc(var(--terra-overlay-top,112px) + 4px)!important}
+}
+@media(max-width:600px){
+ .topbar{top:7px;left:7px;right:7px;border-radius:15px;gap:6px 8px;padding:7px 8px}
+ .brand>span{font-size:20px}.brand h1{font-size:12px}
+ .resources span{font-size:9px;padding:5px 3px}
+ #toggleManagement{font-size:9px;padding:7px 8px}
+ .update-button{font-size:0;padding:7px 9px;min-width:34px}
+ .update-button:after{content:"↻";font-size:15px}
+ .fullscreen-quickbar{max-width:calc(100vw - 12px);bottom:7px;gap:4px;padding:6px}
+ .fullscreen-quickbar button{min-width:35px;min-height:36px;padding:5px 6px;font-size:9px}
+ .fullscreen-quickbar button[data-crop]{min-width:36px;font-size:16px}
+}
+@media(max-width:360px){
+ .brand h1{font-size:11px}
+ .resources span{padding:5px 2px;font-size:8px}
+ #toggleManagement{font-size:8px;padding:7px 6px}
+ .fullscreen-quickbar{gap:3px;padding:5px}
+ .fullscreen-quickbar button{min-width:33px;padding:5px 4px}
+}
