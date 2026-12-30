@@ -30409,7 +30409,7 @@ void main() {
       return state / 4294967296;
     };
     const patchColors = ["#a5bd72", "#557a42", "#879f59", "#b5bd7a", "#496b3b", "#91a96a", "#c0c486", "#66864a", "#7e9654", "#a0ad68"];
-    for (let i = 0; i < 112; i++) {
+    for (let i = 0; i < 176; i++) {
       const x = rand() * size, y = rand() * size, rx = (28 + rand() * 112) * (size / 1024), ry = (18 + rand() * 82) * (size / 1024);
       const color = patchColors[Math.floor(rand() * patchColors.length)];
       ctx.save();
@@ -30428,14 +30428,14 @@ void main() {
       ctx.restore();
     }
     const grainTones = ["#d0d49a", "#b9c77d", "#45683a", "#527542", "#9db36b", "#785f3b", "#c1b77b", "#d5c994", "#63834b"];
-    const grainCount = size === 4096 ? 168e3 : 84e3;
+    const grainCount = size === 4096 ? 22e4 : 11e4;
     for (let i = 0; i < grainCount; i++) {
       ctx.globalAlpha = 0.07 + rand() * 0.2;
       ctx.fillStyle = grainTones[Math.floor(rand() * grainTones.length)];
       const x = rand() * size, y = rand() * size, w = 0.55 + rand() * 2.1, h = 0.4 + rand() * 1.2;
       ctx.fillRect(x, y, w, h);
     }
-    const bladeCount = size === 4096 ? 26e3 : 13e3;
+    const bladeCount = size === 4096 ? 36e3 : 18e3;
     for (let i = 0; i < bladeCount; i++) {
       const tone = rand();
       ctx.globalAlpha = 0.11 + rand() * 0.22;
@@ -30447,7 +30447,17 @@ void main() {
       ctx.quadraticCurveTo(x + lean * 0.35, y - len * 0.5, x + lean, y - len);
       ctx.stroke();
     }
-    const earthCount = size === 4096 ? 5200 : 2600;
+    const pebbleCount2 = size === 4096 ? 3400 : 1700;
+    const pebbleTones = ["#b6aa82", "#8b8268", "#d0c59a", "#6c6b53", "#a08b68"];
+    for (let i = 0; i < pebbleCount2; i++) {
+      const x = rand() * size, y = rand() * size, r = 0.45 + rand() * 1.8;
+      ctx.globalAlpha = 0.09 + rand() * 0.13;
+      ctx.fillStyle = pebbleTones[Math.floor(rand() * pebbleTones.length)];
+      ctx.beginPath();
+      ctx.ellipse(x, y, r, r * (0.45 + rand() * 0.5), rand() * Math.PI, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    const earthCount = size === 4096 ? 7600 : 3800;
     for (let i = 0; i < earthCount; i++) {
       ctx.globalAlpha = 0.07 + rand() * 0.13;
       ctx.fillStyle = rand() > 0.5 ? "#9b895b" : "#806b49";
@@ -30461,7 +30471,7 @@ void main() {
     texture.colorSpace = SRGBColorSpace;
     texture.wrapS = RepeatWrapping;
     texture.wrapT = RepeatWrapping;
-    texture.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+    texture.anisotropy = Math.min(16, renderer.capabilities.getMaxAnisotropy());
     texture.generateMipmaps = true;
     texture.minFilter = LinearMipmapLinearFilter;
     texture.magFilter = LinearFilter;
