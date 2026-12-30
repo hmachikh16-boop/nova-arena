@@ -50,7 +50,14 @@ function sendRuntimeUpdate(status, message = '') {
   if (win && !win.isDestroyed()) win.webContents.send('runtime-update-status', { status, message });
 }
 
-async function checkRuntimeUpdates() {
+let runtimeUpdateCheck = null;
+function checkRuntimeUpdates() {
+  if (runtimeUpdateCheck) return runtimeUpdateCheck;
+  runtimeUpdateCheck = performRuntimeUpdateCheck().finally(() => { runtimeUpdateCheck = null; });
+  return runtimeUpdateCheck;
+}
+
+async function performRuntimeUpdateCheck() {
   sendRuntimeUpdate('checking', 'جارٍ فحص تحديثات اللعبة والميزات...');
   try {
     const response = await fetch(RUNTIME_RAW + 'manifest.json', { headers: { 'Cache-Control': 'no-cache' } });
@@ -238,8 +245,7 @@ ipcMain.handle('get-live-content', () => readLiveContent());
 ipcMain.handle('get-runtime-files', () => readRuntimeFiles());
 ipcMain.handle('get-farm3d-runtime', () => readFarm3dRuntime());
 ipcMain.handle('check-for-updates', async () => {
-  const contentResult = await checkLiveContentUpdates();
-  const runtimeResult = await checkRuntimeUpdates();
+  const [contentResult, runtimeResult] = await Promise.all([checkLiveContentUpdates(), checkRuntimeUpdates()]);
   try {
     sendUpdate('checking', 'جارٍ فحص تحديث البرنامج...');
     await autoUpdater.checkForUpdates();
