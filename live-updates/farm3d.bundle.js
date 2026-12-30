@@ -31328,6 +31328,45 @@ void main() {
     orchardSoilPatches.castShadow = false;
     orchardSoilPatches.receiveShadow = false;
     estate.add(orchardSoilPatches);
+    const orchardFallenFruit = new InstancedMesh(new SphereGeometry(0.105, 10, 8), fruitMats[0], TREE_COUNT * 2);
+    const orchardFallenCrowns = new InstancedMesh(new TorusGeometry(0.032, 9e-3, 5, 8), mat("#704536"), TREE_COUNT * 2);
+    const orchardFallenShines = new InstancedMesh(new SphereGeometry(0.014, 6, 5), mat("#ffd7a8"), TREE_COUNT * 2);
+    let fallenFruitIndex = 0;
+    rows.forEach((z, ri) => cols.forEach((x, ciRow) => {
+      const seed = ri * 5 + ciRow;
+      if ((seed * 7 + 3) % 5 !== 0) return;
+      for (let n = 0; n < 2; n++) {
+        const angle = seed * 2.17 + n * 2.8, radius = 0.9 + (seed + n) % 3 * 0.13;
+        const fx = x + Math.cos(angle) * radius, fz = z + Math.sin(angle) * radius * 0.76;
+        const size = 0.78 + (seed + n) % 4 * 0.09;
+        d.position.set(fx, 0.105, fz);
+        d.rotation.set(0.12, angle, 0.18);
+        d.scale.set(size * 1.08, size * 0.82, size);
+        d.updateMatrix();
+        orchardFallenFruit.setMatrixAt(fallenFruitIndex, d.matrix);
+        orchardFallenFruit.setColorAt(fallenFruitIndex, new Color(["#a92535", "#c8323e", "#df4c43"][(seed + n) % 3]));
+        d.position.set(fx, 0.19, fz);
+        d.rotation.set(Math.PI / 2, angle, 0);
+        d.scale.set(size, 1, size);
+        d.updateMatrix();
+        orchardFallenCrowns.setMatrixAt(fallenFruitIndex, d.matrix);
+        d.position.set(fx - 0.027, 0.16, fz + 0.052);
+        d.rotation.set(0.2, angle, 0.1);
+        d.scale.set(0.8, 0.8, 0.8);
+        d.updateMatrix();
+        orchardFallenShines.setMatrixAt(fallenFruitIndex, d.matrix);
+        fallenFruitIndex++;
+      }
+    }));
+    orchardFallenFruit.count = fallenFruitIndex;
+    orchardFallenCrowns.count = fallenFruitIndex;
+    orchardFallenShines.count = fallenFruitIndex;
+    [orchardFallenFruit, orchardFallenCrowns, orchardFallenShines].forEach((m) => {
+      m.instanceMatrix.needsUpdate = true;
+      if (m.instanceColor) m.instanceColor.needsUpdate = true;
+      m.castShadow = false;
+      estate.add(m);
+    });
     const orchardGrassBlades = new InstancedMesh(new ConeGeometry(0.034, 0.27, 5), mat("#5f8547"), TREE_COUNT * 5 * 3);
     const orchardLeafLitter = new InstancedMesh(new SphereGeometry(1, 7, 5), mat("#b47745"), TREE_COUNT * 5);
     let grassIndex = 0, litterIndex = 0;
