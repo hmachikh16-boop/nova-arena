@@ -48,7 +48,7 @@
     clearFailedScene();
     const script=document.createElement('script');
     script.dataset.runtimeVersion='live';
-    script.text='try {\\n'+js+'\\n; if(window.__terraFarm3dReady!==true) throw new Error("محرك المزرعة لم يؤكد اكتمال التهيئة");\\n} catch(error) { window.__terraFarm3dReady=false; window.__terraFarm3dError=error; console.error("[Terra Verde] Live engine failed:",error); }';
+    script.textContent=js;
     document.body.appendChild(script);
     return window.__terraFarm3dReady===true;
   };
