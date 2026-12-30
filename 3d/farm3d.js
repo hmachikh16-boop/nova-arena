@@ -1091,6 +1091,41 @@ function addCattleFarm(){
   const slat=box(barn,.055,.75,.07,woodLight,x,1.38,-2.08);
   slat.rotation.x=-.28;
  }
+ /* Stage 3: clean drinking station, washable drain channels and practical stable details. */
+ const drinkerGroup=new THREE.Group();drinkerGroup.position.set(3.35,0,1.55);barn.add(drinkerGroup);
+ const drinkerStone=mat('#817b6b'),drinkMetal=mat('#777e78'),drinkWater=mat('#6faeb5');
+ box(drinkerGroup,1.12,.16,.72,drinkerStone,0,.58,0);
+ box(drinkerGroup,.98,.12,.59,drinkMetal,0,.72,0);
+ box(drinkerGroup,.86,.035,.47,drinkWater,0,.80,0);
+ for(const x of [-.49,.49])for(const z of [-.27,.27])box(drinkerGroup,.09,.42,.09,wood,x,.31,z);
+ for(const x of [-.43,.43])box(drinkerGroup,.045,.2,.62,woodLight,x,.91,0);
+ const tap=new THREE.Group();tap.position.set(0,.91,-.34);drinkerGroup.add(tap);
+ box(tap,.07,.32,.07,drinkMetal,0,.13,0);
+ box(tap,.25,.07,.07,drinkMetal,.09,.28,0);
+ const valve=new THREE.Mesh(new THREE.SphereGeometry(.075,8,7),woodLight);valve.position.set(.2,.28,0);tap.add(valve);
+ /* Narrow recessed drainage runs along both long walls; grates stay flush with the floor. */
+ const drainMat=mat('#514b40'),grateMat=mat('#777365');
+ for(const side of [-1,1]){
+  box(barn,.18,.035,5.25,drainMat,side*3.96,.50,0);
+  for(let z=-2.48;z<=2.49;z+=.32)box(barn,.2,.045,.045,grateMat,side*3.96,.535,z);
+  box(barn,.12,.12,5.28,stone,side*3.78,.56,0);
+ }
+ /* Stable hardware and a compact wall-mounted care-tool rack. */
+ const careRack=new THREE.Group();careRack.position.set(-3.82,0,-2.15);barn.add(careRack);
+ box(careRack,.12,1.05,1.02,wood,0,1.28,0);
+ for(const y of [.92,1.62])box(careRack,.16,.08,1.08,woodLight,0,y,0);
+ for(let i=0;i<3;i++){
+  const tool=box(careRack,.055,.62,.055,woodLight,-.03,.98,-.34+i*.32);
+  tool.rotation.z=(i-1)*.08;
+  box(careRack,.2,.06,.07,stone,-.03,1.3,-.34+i*.32);
+ }
+ /* Small straw bundles beside stall edges, clear of the central walking lane. */
+ for(const [x,z] of [[-3.55,-1.8],[-3.55,.2],[-.72,1.75],[2.05,-1.8]]){
+  for(let i=0;i<5;i++){
+   const strand=box(barn,.34,.025,.035,strawLight,x+(i%2)*.08,.57,z+(i-2)*.055);
+   strand.rotation.y=(i%2?-.22:.18);
+  }
+ }
  /* Side windows bring daylight into the stable. */
  for(const side of [-1,1]){
   for(const z of [-1.55,1.45]){
