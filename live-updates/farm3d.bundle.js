@@ -30401,14 +30401,14 @@ void main() {
     canvas.width = size;
     canvas.height = size;
     const ctx = canvas.getContext("2d", { alpha: false });
-    ctx.fillStyle = "#718e50";
+    ctx.fillStyle = "#79b943";
     ctx.fillRect(0, 0, size, size);
     let state = 20261231;
     const rand = () => {
       state = state * 1664525 + 1013904223 >>> 0;
       return state / 4294967296;
     };
-    const patchColors = ["#a5bd72", "#557a42", "#879f59", "#b5bd7a", "#496b3b", "#91a96a", "#c0c486", "#66864a", "#7e9654", "#a0ad68"];
+    const patchColors = ["#9bd45a", "#5f9d39", "#8bc34a", "#b0d96b", "#579536", "#a2cf62", "#c1dc7a", "#6fae3d", "#8fc04b", "#acd36a"];
     for (let i = 0; i < 176; i++) {
       const x = rand() * size, y = rand() * size, rx = (28 + rand() * 112) * (size / 1024), ry = (18 + rand() * 82) * (size / 1024);
       const color = patchColors[Math.floor(rand() * patchColors.length)];
@@ -30419,7 +30419,7 @@ void main() {
       const gradient = ctx.createRadialGradient(0, 0, rx * 0.04, 0, 0, rx);
       gradient.addColorStop(0, color);
       gradient.addColorStop(0.52, color);
-      gradient.addColorStop(1, "rgba(113,142,80,0)");
+      gradient.addColorStop(1, "rgba(121,185,67,0)");
       ctx.globalAlpha = 0.12 + rand() * 0.13;
       ctx.fillStyle = gradient;
       ctx.beginPath();
@@ -30427,7 +30427,7 @@ void main() {
       ctx.fill();
       ctx.restore();
     }
-    const meadowShades = ["#3f6235", "#4b6d39", "#b7bd78", "#c5c58a", "#789451"];
+    const meadowShades = ["#4f8c32", "#57983a", "#b5d96c", "#c5df83", "#76ad43"];
     for (let i = 0; i < 340; i++) {
       const x = rand() * size, y = rand() * size, rx = (10 + rand() * 58) * (size / 1024), ry = (5 + rand() * 34) * (size / 1024);
       const color = meadowShades[Math.floor(rand() * meadowShades.length)];
@@ -30438,7 +30438,7 @@ void main() {
       const g = ctx.createRadialGradient(0, 0, rx * 0.08, 0, 0, rx);
       g.addColorStop(0, color);
       g.addColorStop(0.62, color);
-      g.addColorStop(1, "rgba(113,142,80,0)");
+      g.addColorStop(1, "rgba(121,185,67,0)");
       ctx.globalAlpha = 0.08 + rand() * 0.11;
       ctx.fillStyle = g;
       ctx.beginPath();
@@ -30451,14 +30451,14 @@ void main() {
       const x = rand() * size, y = rand() * size, len = 3 + rand() * 15, lean = (rand() - 0.5) * len * 0.65;
       const tone = rand();
       ctx.globalAlpha = 0.045 + rand() * 0.1;
-      ctx.strokeStyle = tone > 0.7 ? "#d8dca2" : tone > 0.35 ? "#9eb56b" : "#365f32";
+      ctx.strokeStyle = tone > 0.7 ? "#d8ed9c" : tone > 0.35 ? "#a9d66e" : "#4b8734";
       ctx.lineWidth = 0.35 + rand() * 0.7;
       ctx.beginPath();
       ctx.moveTo(x, y);
       ctx.quadraticCurveTo(x + lean * 0.45, y - len * 0.45, x + lean, y - len);
       ctx.stroke();
     }
-    const grainTones = ["#d0d49a", "#b9c77d", "#45683a", "#527542", "#9db36b", "#785f3b", "#c1b77b", "#d5c994", "#63834b"];
+    const grainTones = ["#d5e99a", "#b8dc79", "#4b8734", "#5d9b3c", "#a5d16a", "#8b9f4d", "#c8df85", "#e0e99e", "#6da844"];
     const grainCount = size === 4096 ? 22e4 : 11e4;
     for (let i = 0; i < grainCount; i++) {
       ctx.globalAlpha = 0.07 + rand() * 0.2;
@@ -30470,7 +30470,7 @@ void main() {
     for (let i = 0; i < bladeCount; i++) {
       const tone = rand();
       ctx.globalAlpha = 0.11 + rand() * 0.22;
-      ctx.strokeStyle = tone > 0.72 ? "#d5d99c" : tone > 0.38 ? "#a9bd77" : "#3f6738";
+      ctx.strokeStyle = tone > 0.72 ? "#d9eea0" : tone > 0.38 ? "#b5db7d" : "#4a8835";
       ctx.lineWidth = 0.45 + rand() * 0.85;
       const x = rand() * size, y = rand() * size, len = 2 + rand() * 9, lean = (rand() - 0.5) * len * 0.85;
       ctx.beginPath();
