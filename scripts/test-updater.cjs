@@ -29,6 +29,12 @@ assert.match(index,/script\.onerror/,'embedded engine load failures must be dete
 assert.match(index,/window\.__terraFarm3dReady===true/,'loader must accept the engine only after its readiness flag is set');
 assert.match(engine,/animate\(\);\s*window\.__terraFarm3dReady=true;/,'engine must signal readiness only after animation starts');
 console.log('3D engine fallback regression checks passed');
+assert.match(index,/window\.addEventListener\('error'/,'3D startup errors must be captured');
+assert.match(index,/window\.addEventListener\('unhandledrejection'/,'3D startup promise failures must be captured');
+assert.match(index,/تعذر تحميل الملف 3d\/farm3d\.bundle\.js/,'embedded bundle load failures must be recorded');
+assert.match(index,/نسخ تفاصيل العطل/,'the player must be able to copy exact startup diagnostics');
+assert.match(index,/diagnostics\.errors\.map/,'both live and embedded startup failures must be retained');
+console.log('3D startup diagnostics regression checks passed');
 
 const loader = index.slice(index.indexOf('async function loadFarm3dRuntime'), index.indexOf('</script>', index.indexOf('async function loadFarm3dRuntime')));
 assert.match(loader,/script\.textContent=js/,'live runtime must be inserted as raw JavaScript without escaped newline wrappers');
