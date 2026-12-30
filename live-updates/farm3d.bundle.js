@@ -31422,10 +31422,16 @@ void main() {
     for (let x = -4.1; x <= 4.11; x += 0.52) box(barn, 0.045, 3.25, 0.055, woodLight, x, 2.05, 3.06);
     for (const side of [-1, 1]) {
       const roof = box(barn, 5, 0.2, 7.1, mat("#82483a"), side * 2.2, 4.12, 0);
-      roof.rotation.z = side * 0.48;
+      roof.rotation.z = -side * 0.48;
       box(barn, 0.14, 0.2, 7.2, woodLight, side * 4.48, 3.3, 0);
       box(barn, 0.16, 3.5, 0.18, woodLight, side * 4.32, 2.05, 3.08);
+      for (const z of [-3.35, 3.35]) {
+        const rafter = box(barn, 2.62, 0.13, 0.14, woodLight, side * 2.25, 4.13, z);
+        rafter.rotation.z = -side * 0.48;
+      }
     }
+    box(barn, 0.28, 0.22, 7.28, woodLight, 0, 5.28, 0);
+    box(barn, 0.38, 0.09, 7.34, mat("#a86a4a"), 0, 5.39, 0);
     const gable = new Mesh(new ConeGeometry(4.55, 2.25, 4), wood);
     gable.rotation.y = Math.PI / 4;
     gable.position.set(0, 4.85, 2.98);
