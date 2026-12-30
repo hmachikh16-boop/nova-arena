@@ -56,9 +56,9 @@ let renderer;
 let adaptiveRenderScale=1,renderCostAverage=16,lastScaleAdjustment=0;
 try{
  renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance',alpha:false});
- const initialRenderScale=(host.clientWidth>=2560||host.clientHeight>=1440)?(navigator.hardwareConcurrency<=4?.78:.9):1;
- adaptiveRenderScale=initialRenderScale;
- renderer.setPixelRatio(adaptiveRenderScale);renderer.setSize(host.clientWidth,host.clientHeight);
+ // Render at native CSS-pixel resolution: never downscale the image below 1:1.
+ adaptiveRenderScale=1;
+ renderer.setPixelRatio(1);renderer.setSize(host.clientWidth,host.clientHeight);
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
  renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;
  host.appendChild(renderer.domElement);
@@ -79,6 +79,7 @@ try{
 }catch(error){console.warn('Could not restore farm camera:',error)}
 // Keep the saved camera completely still unless the player deliberately moves it.
 let cameraFollowEnabled=false,cameraFitOnResize=false;
+let initialIslandFitPending=!savedCamera;
 if(savedCamera){
  controls.target.fromArray(savedCamera.target);
  camera.position.fromArray(savedCamera.position);
@@ -3092,14 +3093,14 @@ function fitWholeIsland(){
  camera.position.copy(target).addScaledVector(direction,300);
  camera.lookAt(target);camera.updateMatrixWorld(true);
  let minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity;
- for(const x of [-ISLAND_HALF_WIDTH,ISLAND_HALF_WIDTH])for(const z of [-ISLAND_HALF_DEPTH,ISLAND_HALF_DEPTH])for(const y of [-1,24]){
+ for(const x of [-ISLAND_HALF_WIDTH-12,ISLAND_HALF_WIDTH+12])for(const z of [-ISLAND_HALF_DEPTH-12,ISLAND_HALF_DEPTH+12])for(const y of [-4,24]){
   const point=new THREE.Vector3(x,y,z).applyMatrix4(camera.matrixWorldInverse);
   minX=Math.min(minX,point.x);maxX=Math.max(maxX,point.x);
   minY=Math.min(minY,point.y);maxY=Math.max(maxY,point.y);
  }
  const projectedWidth=maxX-minX,projectedHeight=maxY-minY;
  const availableWidth=camera.right-camera.left,availableHeight=camera.top-camera.bottom;
- const safeZoom=Math.min(availableWidth/projectedWidth,availableHeight/projectedHeight)*.88;
+ const safeZoom=Math.min(availableWidth/projectedWidth,availableHeight/projectedHeight)*.78;
  camera.zoom=THREE.MathUtils.clamp(safeZoom,.0001,2.4);
  camera.updateProjectionMatrix();
  cameraFollowEnabled=false;cameraFitOnResize=false;controls.update();persistFarmCamera();
@@ -3111,8 +3112,7 @@ cameraTools.addEventListener('click',event=>{
  else if(action==='left'){rotateFarmView(1);say('تم تدوير المنظور لليسار.')}
  else if(action==='right'){rotateFarmView(-1);say('تم تدوير المنظور لليمين.')}
 });
-// First launch uses a full-island fit; later launches restore the player's saved view.
-if(!savedCamera)fitWholeIsland();
+// First-launch framing runs after ResizeObserver has measured the actual viewport.
 const farmerKeyName=e=>({ArrowUp:'w',ArrowLeft:'a',ArrowDown:'s',ArrowRight:'d',' ':'space'}[e.key]||e.key.toLowerCase());
 function recenterFarmCamera(){const next=new THREE.Vector3(farmerActor.group.position.x,.45,farmerActor.group.position.z),shift=next.clone().sub(controls.target);camera.position.add(shift);controls.target.copy(next);cameraFollowEnabled=false;cameraFitOnResize=false;controls.update()}
 window.addEventListener('keydown',e=>{
@@ -3376,7 +3376,7 @@ function animate(now=0){requestAnimationFrame(animate);if(now-lastRenderTime<FRA
  const renderStart=performance.now();renderer.render(scene,camera);
  const renderCost=performance.now()-renderStart;renderCostAverage=renderCostAverage*.9+renderCost*.1;
  if(now-lastScaleAdjustment>1800){
-  const nextScale=renderCostAverage>25?Math.max(.68,adaptiveRenderScale-.05):renderCostAverage<13?Math.min(1,adaptiveRenderScale+.035):adaptiveRenderScale;
+  const nextScale=1; // Keep native-resolution output; do not blur the island to chase frame time.
   if(Math.abs(nextScale-adaptiveRenderScale)>.005){
    adaptiveRenderScale=nextScale;renderer.setPixelRatio(adaptiveRenderScale);
    renderer.setSize(host.clientWidth,host.clientHeight,false);lastScaleAdjustment=now;
@@ -3385,5 +3385,5 @@ function animate(now=0){requestAnimationFrame(animate);if(now-lastRenderTime<FRA
 }
 animate();
 window.__terraFarm3dReady=true;
-const resize=new ResizeObserver(()=>{const w=Math.max(1,host.clientWidth),h=Math.max(1,host.clientHeight),aspect=w/h,frustum=17;renderer.setSize(w,h,false);camera.left=-frustum*aspect/1.35;camera.right=frustum*aspect/1.35;camera.top=frustum/1.35;camera.bottom=-frustum/1.35;camera.updateProjectionMatrix();if(cameraFitOnResize)fitWholeIsland()});resize.observe(host);
+const resize=new ResizeObserver(()=>{const w=Math.max(1,host.clientWidth),h=Math.max(1,host.clientHeight),aspect=w/h,frustum=17;renderer.setPixelRatio(1);renderer.setSize(w,h,false);camera.left=-frustum*aspect/1.35;camera.right=frustum*aspect/1.35;camera.top=frustum/1.35;camera.bottom=-frustum/1.35;camera.updateProjectionMatrix();if(initialIslandFitPending){fitWholeIsland();initialIslandFitPending=false}else if(cameraFitOnResize)fitWholeIsland()});resize.observe(host);
 window.addEventListener('beforeunload',()=>{save();persistFarmCamera()});window.addEventListener('pagehide',persistFarmCamera);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')persistFarmCamera()});setInterval(save,15000);
