@@ -31227,18 +31227,98 @@ void main() {
     const shed = new Group();
     shed.position.set(39.6, 0, -6.65);
     estate.add(shed);
-    box(shed, 4.15, 0.22, 3.15, stone, 0, 0.12, 0);
-    box(shed, 3.85, 2.35, 2.85, wood, 0, 1.36, 0);
-    for (let y = 0.38; y < 2.48; y += 0.32) box(shed, 3.78, 0.045, 0.055, y % 0.64 < 0.32 ? woodLight : trunkLight, 0, y, 1.45);
-    for (const side of [-1, 1]) {
-      const roof = box(shed, 2.2, 0.16, 3.35, mat("#8d4d38"), side * 0.98, 2.72, 0);
-      roof.rotation.z = side * 0.58;
-      box(shed, 0.12, 0.18, 3.45, woodLight, side * 2.02, 2.13, 0);
+    const shedStone = mat("#a99b7e"), shedStoneLight = mat("#c4b394"), shedPlaster = mat("#d7c6a3"), roofTile = mat("#9e5039"), roofTileLight = mat("#bd6849"), iron = mat("#454b45");
+    box(shed, 4.25, 0.24, 3.22, shedStone, 0, 0.12, 0);
+    box(shed, 3.88, 2.28, 2.86, shedPlaster, 0, 1.34, 0);
+    for (let x = -1.82; x <= 1.83; x += 0.46) {
+      const h = 0.34 + Math.abs(Math.round(x * 10)) % 3 * 0.025;
+      box(shed, 0.43, h, 0.09, Math.round(x * 10) % 2 ? shedStone : shedStoneLight, x, 0.29, 1.47);
+      box(shed, 0.43, h, 0.09, shedStone, x, 0.29, -1.47);
     }
-    box(shed, 1.05, 1.75, 0.09, soilDark, 0, 1, 1.48);
-    for (const side of [-1, 1]) box(shed, 0.09, 1.72, 0.09, woodLight, side * 0.55, 1, 1.55);
-    box(shed, 0.55, 0.72, 0.08, mat("#9fb8a0"), 1.22, 1.63, 1.48);
-    for (const y of [1.4, 1.68, 1.96]) box(shed, 0.64, 0.045, 0.06, woodLight, 1.22, y, 1.55);
+    for (const side of [-1, 1]) {
+      for (let z = -1.15; z <= 1.16; z += 0.55) box(shed, 0.09, 0.42, 0.5, shedStoneLight, side * 1.96, 0.29, z);
+      const post2 = box(shed, 0.13, 2.28, 0.13, wood, side * 1.83, 1.38, 1.49);
+      box(shed, 0.15, 0.13, 0.14, woodLight, side * 1.83, 2.53, 1.49);
+    }
+    box(shed, 3.92, 0.13, 0.14, wood, 0, 2.42, 1.49);
+    for (let x = -1.55; x <= 1.56; x += 0.52) box(shed, 0.055, 1.72, 0.055, woodLight, x, 1.35, 1.49);
+    for (const side of [-1, 1]) {
+      const roof = box(shed, 2.28, 0.17, 3.38, roofTile, side * 1.02, 2.76, 0);
+      roof.rotation.z = side * 0.58;
+      box(shed, 0.13, 0.2, 3.5, woodLight, side * 2.08, 2.12, 0);
+    }
+    const roofTiles = new InstancedMesh(new BoxGeometry(0.34, 0.055, 0.39), roofTileLight, 84);
+    const tileDummy = new Object3D();
+    let tileIndex = 0;
+    for (const side of [-1, 1]) for (let col = 0; col < 6; col++) for (let row = 0; row < 7; row++) {
+      const x = side * (0.22 + col * 0.34), z = -1.23 + row * 0.4 + col % 2 * 0.18;
+      tileDummy.position.set(x, 3.31 - col * 0.18, z);
+      tileDummy.rotation.set(0, 0, side * 0.58);
+      tileDummy.updateMatrix();
+      roofTiles.setMatrixAt(tileIndex++, tileDummy.matrix);
+    }
+    roofTiles.instanceMatrix.needsUpdate = true;
+    roofTiles.castShadow = true;
+    shed.add(roofTiles);
+    const ridgeCap = box(shed, 0.2, 0.16, 3.55, roofTileLight, 0, 3.34, 0);
+    const gableShape = new Shape();
+    gableShape.moveTo(-1.92, 0);
+    gableShape.lineTo(1.92, 0);
+    gableShape.lineTo(0, 0.98);
+    gableShape.closePath();
+    const gable = new Mesh(new ShapeGeometry(gableShape), shedPlaster);
+    gable.position.set(0, 2.48, -1.445);
+    gable.castShadow = true;
+    shed.add(gable);
+    for (const side of [-1, 1]) {
+      const fascia = box(shed, 2.35, 0.12, 0.12, wood, side * 1.02, 2.76, 1.72);
+      fascia.rotation.z = side * 0.58;
+      const gutter = new Mesh(new CylinderGeometry(0.045, 0.045, 3.42, 8), iron);
+      gutter.rotation.x = Math.PI / 2;
+      gutter.position.set(side * 2.03, 2.08, 0);
+      shed.add(gutter);
+      box(shed, 0.055, 0.72, 0.055, iron, side * 2.03, 1.72, 1.65);
+    }
+    const chimney = new Group();
+    chimney.position.set(-1.12, 3.02, -0.72);
+    shed.add(chimney);
+    box(chimney, 0.42, 0.92, 0.48, shedStone, 0, 0.28, 0);
+    box(chimney, 0.53, 0.12, 0.57, wood, 0, 0.8, 0);
+    for (const y of [0.18, 0.43, 0.66]) box(chimney, 0.46, 0.035, 0.5, shedStoneLight, 0, y, 0);
+    box(shed, 1.08, 1.78, 0.1, wood, 0, 1.02, 1.51);
+    box(shed, 0.86, 1.56, 0.045, soilDark, 0, 1, 1.57);
+    for (const side of [-1, 1]) box(shed, 0.09, 1.72, 0.08, woodLight, side * 0.57, 1, 1.62);
+    box(shed, 0.12, 0.12, 0.06, iron, 0.36, 1, 1.65);
+    box(shed, 0.62, 0.72, 0.1, wood, 1.22, 1.63, 1.5);
+    box(shed, 0.49, 0.56, 0.035, mat("#9fb8a0"), 1.22, 1.63, 1.56);
+    for (const y of [1.38, 1.62, 1.86]) box(shed, 0.58, 0.035, 0.045, woodLight, 1.22, y, 1.59);
+    box(shed, 0.78, 0.12, 0.12, woodLight, 1.22, 2.08, 1.52);
+    const lantern = new Group();
+    lantern.position.set(-1.42, 1.9, 1.62);
+    shed.add(lantern);
+    box(lantern, 0.22, 0.3, 0.2, iron, 0, 0, 0);
+    sphere(lantern, 0.09, mat("#f5cf79"), 0, -0.01, 0.105, 0.85, 1, 0.45);
+    const lanternRoof = box(lantern, 0.3, 0.07, 0.27, wood, 0, 0.19, 0);
+    box(shed, 1.05, 0.28, 0.07, wood, 0, 2.18, 1.54);
+    const shedLabel = document.createElement("canvas");
+    shedLabel.width = 384;
+    shedLabel.height = 96;
+    const shedLabelCtx = shedLabel.getContext("2d");
+    shedLabelCtx.fillStyle = "#70442f";
+    shedLabelCtx.fillRect(0, 0, 384, 96);
+    shedLabelCtx.strokeStyle = "#e0c18b";
+    shedLabelCtx.lineWidth = 5;
+    shedLabelCtx.strokeRect(4, 4, 376, 88);
+    shedLabelCtx.fillStyle = "#fff0cf";
+    shedLabelCtx.font = "bold 38px sans-serif";
+    shedLabelCtx.textAlign = "center";
+    shedLabelCtx.textBaseline = "middle";
+    shedLabelCtx.fillText("\u0645\u062E\u0632\u0646 \u0627\u0644\u0631\u0645\u0627\u0646", 192, 49);
+    const shedLabelTexture = new CanvasTexture(shedLabel);
+    shedLabelTexture.colorSpace = SRGBColorSpace;
+    const shedLabelFace = new Mesh(new PlaneGeometry(0.98, 0.24), new MeshBasicMaterial({ map: shedLabelTexture }));
+    shedLabelFace.position.set(0, 2.18, 1.585);
+    shed.add(shedLabelFace);
     const rack = new Group();
     rack.position.set(-1.12, 0.1, -0.75);
     shed.add(rack);
