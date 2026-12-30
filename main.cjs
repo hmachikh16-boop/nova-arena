@@ -75,24 +75,51 @@ async function checkRuntimeUpdates() {
       sendRuntimeUpdate('latest', 'ميزات اللعبة محدثة (' + current.version + ').');
       return { ok: true, updated: false, version: current.version };
     }
-    const downloaded = {};
-    for (const name of filesToDownload) {
-      const fileResponse = await fetch(RUNTIME_RAW + name, { headers: { 'Cache-Control': 'no-cache' } });
-      if (!fileResponse.ok) throw new Error('تعذر تنزيل ' + name + ' (' + fileResponse.status + ')');
-      const bytes = Buffer.from(await fileResponse.arrayBuffer());
-      const digest = crypto.createHash('sha256').update(bytes).digest('hex');
-      if (digest.toLowerCase() !== manifest.files[name].sha256.toLowerCase()) {
-        throw new Error('فشل التحقق من سلامة الملف ' + name + '.');
-      }
-      downloaded[name] = bytes;
-    }
-    const root = RUNTIME_DIR(), folder = path.join(root, manifest.version);
+    const root = RUNTIME_DIR();
+    let previousManifest = null;
+    try { previousManifest = JSON.parse(await fs.readFile(path.join(root, 'current-manifest.json'), 'utf8')); } catch {}
+    const previousVersion = current && /^\\d+\\.\\d+\\.\\d+$/.test(String(current.version || '')) ? current.version : null;
+    const previousFolder = previousVersion ? path.join(root, previousVersion) : null;
+    const folder = path.join(root, manifest.version);
     await fs.mkdir(folder, { recursive: true });
-    for (const name of filesToDownload) {
+
+    // Download changed files concurrently; reuse verified unchanged files from the last runtime.
+    let completed = 0;
+    const total = filesToDownload.length;
+    const downloaded = {};
+    await Promise.all(filesToDownload.map(async name => {
+      const expectedHash = manifest.files[name].sha256.toLowerCase();
+      let bytes = null;
+      if (previousManifest && previousManifest.files && previousManifest.files[name] &&
+          String(previousManifest.files[name].sha256 || '').toLowerCase() === expectedHash && previousFolder) {
+        try {
+          const cached = await fs.readFile(path.join(previousFolder, name));
+          const cachedHash = crypto.createHash('sha256').update(cached).digest('hex');
+          if (cachedHash.toLowerCase() === expectedHash) bytes = cached;
+        } catch {}
+      }
+      if (!bytes) {
+        const fileResponse = await fetch(RUNTIME_RAW + name + '?v=' + encodeURIComponent(manifest.version), {
+          headers: { 'Cache-Control': 'no-cache' }
+        });
+        if (!fileResponse.ok) throw new Error('تعذر تنزيل ' + name + ' (' + fileResponse.status + ')');
+        bytes = Buffer.from(await fileResponse.arrayBuffer());
+      }
+      const digest = crypto.createHash('sha256').update(bytes).digest('hex');
+      if (digest.toLowerCase() !== expectedHash) throw new Error('فشل التحقق من سلامة الملف ' + name + '.');
+      downloaded[name] = bytes;
+      completed++;
+      sendRuntimeUpdate('downloading', 'تنزيل التحديث ' + manifest.version + ': ' + completed + '/' + total + ' ملفات');
+    }));
+
+    await Promise.all(filesToDownload.map(async name => {
       const temp = path.join(folder, name + '.tmp');
       await fs.writeFile(temp, downloaded[name]);
       await fs.rename(temp, path.join(folder, name));
-    }
+    }));
+    const manifestTemp = path.join(root, 'current-manifest.json.tmp');
+    await fs.writeFile(manifestTemp, JSON.stringify(manifest), 'utf8');
+    await fs.rename(manifestTemp, path.join(root, 'current-manifest.json'));
     const pointerTemp = path.join(root, 'current-runtime.json.tmp');
     await fs.writeFile(pointerTemp, JSON.stringify({ version: manifest.version }), 'utf8');
     await fs.rename(pointerTemp, path.join(root, 'current-runtime.json'));
