@@ -138,6 +138,27 @@ function makeIslandMeadowTexture(){
   ctx.globalAlpha=.12+rand()*.13;ctx.fillStyle=gradient;
   ctx.beginPath();ctx.ellipse(0,0,rx,rx,0,0,Math.PI*2);ctx.fill();ctx.restore();
  }
+ /* Second natural scale: irregular shade pockets and sun-warmed meadow islands. */
+ const meadowShades=['#3f6235','#4b6d39','#b7bd78','#c5c58a','#789451'];
+ for(let i=0;i<340;i++){
+  const x=rand()*size,y=rand()*size,rx=(10+rand()*58)*(size/1024),ry=(5+rand()*34)*(size/1024);
+  const color=meadowShades[Math.floor(rand()*meadowShades.length)];
+  ctx.save();ctx.translate(x,y);ctx.rotate(rand()*Math.PI);ctx.scale(1,ry/rx);
+  const g=ctx.createRadialGradient(0,0,rx*.08,0,0,rx);
+  g.addColorStop(0,color);g.addColorStop(.62,color);g.addColorStop(1,'rgba(113,142,80,0)');
+  ctx.globalAlpha=.08+rand()*.11;ctx.fillStyle=g;
+  ctx.beginPath();ctx.ellipse(0,0,rx,rx,0,0,Math.PI*2);ctx.fill();ctx.restore();
+ }
+ /* Fine directional grass flow creates subtle visual grain without animated shimmer. */
+ const flowCount=size===4096?52000:26000;
+ for(let i=0;i<flowCount;i++){
+  const x=rand()*size,y=rand()*size,len=3+rand()*15,lean=(rand()-.5)*len*.65;
+  const tone=rand();
+  ctx.globalAlpha=.045+rand()*.10;
+  ctx.strokeStyle=tone>.7?'#d8dca2':tone>.35?'#9eb56b':'#365f32';
+  ctx.lineWidth=.35+rand()*.7;
+  ctx.beginPath();ctx.moveTo(x,y);ctx.quadraticCurveTo(x+lean*.45,y-len*.45,x+lean,y-len);ctx.stroke();
+ }
  /* Fine mineral, dry grass and fresh grass grains. */
  const grainTones=['#d0d49a','#b9c77d','#45683a','#527542','#9db36b','#785f3b','#c1b77b','#d5c994','#63834b'];
  const grainCount=size===4096?220000:110000;
@@ -147,7 +168,7 @@ function makeIslandMeadowTexture(){
   ctx.fillRect(x,y,w,h);
  }
  /* Thousands of fine curved blades give the ground a soft, individually detailed grass finish. */
- const bladeCount=size===4096?36000:18000;
+ const bladeCount=size===4096?48000:24000;
  for(let i=0;i<bladeCount;i++){
   const tone=rand();
   ctx.globalAlpha=.11+rand()*.22;ctx.strokeStyle=tone>.72?'#d5d99c':tone>.38?'#a9bd77':'#3f6738';
