@@ -31428,8 +31428,46 @@ void main() {
     orchardBasinRims.castShadow = false;
     orchardBasinStones.castShadow = false;
     estate.add(orchardBasinRims, orchardBasinStones);
+    const orchardFineLeaves = new InstancedMesh(new SphereGeometry(0.105, 7, 5), mat("#4d8545"), TREE_COUNT * 24);
+    const orchardFruitStems = new InstancedMesh(new CylinderGeometry(0.012, 0.018, 0.105, 5), trunkLight, TREE_COUNT * 10);
+    let fineLeafIndex = 0, fruitStemIndex = 0;
+    rows.forEach((z, ri) => cols.forEach((x, ciRow) => {
+      const seed = ri * 5 + ciRow;
+      for (let leaf2 = 0; leaf2 < 24; leaf2++) {
+        const a = leaf2 * 2.399 + seed * 0.47;
+        const ring = 0.48 + leaf2 % 4 * 0.115;
+        const lx = x + Math.cos(a) * ring;
+        const ly = 1.86 + leaf2 % 6 * 0.105 + Math.sin(a * 1.7) * 0.055;
+        const lz = z + Math.sin(a) * ring * 0.72;
+        d.position.set(lx, ly, lz);
+        d.rotation.set(0.18 + Math.sin(a) * 0.24, a + 0.7, 0.22 * Math.cos(a));
+        d.scale.set(0.58 + leaf2 % 3 * 0.12, 1.22 + leaf2 % 4 * 0.12, 0.48 + leaf2 % 2 * 0.12);
+        d.updateMatrix();
+        orchardFineLeaves.setMatrixAt(fineLeafIndex, d.matrix);
+        orchardFineLeaves.setColorAt(fineLeafIndex, new Color(["#376f3d", "#4c8444", "#63964b", "#83a957", "#72964a"][(leaf2 + seed) % 5]));
+        fineLeafIndex++;
+      }
+      for (let f = 0; f < 10; f++) {
+        const a = f * 2.399 + seed * 0.6, ring = 0.55 + f % 3 * 0.16;
+        const fx = x + Math.cos(a) * ring, fy = 1.66 + f % 4 * 0.16 + seed % 2 * 0.025, fz = z + Math.sin(a) * ring * 0.78;
+        d.position.set(fx, fy + 0.19, fz);
+        d.rotation.set(0.12, 0, Math.cos(a) * 0.2);
+        d.scale.set(1, 1, 1);
+        d.updateMatrix();
+        orchardFruitStems.setMatrixAt(fruitStemIndex++, d.matrix);
+      }
+    }));
+    orchardFineLeaves.count = fineLeafIndex;
+    orchardFruitStems.count = fruitStemIndex;
+    orchardFineLeaves.instanceMatrix.needsUpdate = true;
+    orchardFruitStems.instanceMatrix.needsUpdate = true;
+    if (orchardFineLeaves.instanceColor) orchardFineLeaves.instanceColor.needsUpdate = true;
+    orchardFineLeaves.castShadow = false;
+    orchardFruitStems.castShadow = false;
+    estate.add(orchardFineLeaves, orchardFruitStems);
     registerPomegranateWind(canopy, 0.012, 0);
     registerPomegranateWind(leafClusters, 0.052, 1.7);
+    registerPomegranateWind(orchardFineLeaves, 0.046, 2.8);
     registerPomegranateWind(fruit, 0.022, 3.1);
     registerPomegranateWind(blossomPetals, 0.038, 2.4);
     const shed = new Group();
