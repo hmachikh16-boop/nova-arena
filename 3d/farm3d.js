@@ -42,7 +42,9 @@ const say=message=>{const el=$('#toast');if(!el)return;el.textContent=message;el
 const currentWeather=()=>weatherTypes[(game.day*7+game.seasonIndex*3)%weatherTypes.length];
 const isRipe=p=>!!p.crop&&p.age>=(crops[p.kind]||crops.wheat).days;
 const mat=(color,roughness=.92)=>new THREE.MeshStandardMaterial({color,roughness});
-const scene=new THREE.Scene();scene.background=new THREE.Color('#b9c9b0');scene.fog=new THREE.Fog('#b9c9b0',260,520);
+const ISLAND_WIDTH=2969,ISLAND_DEPTH=2544;
+const ISLAND_HALF_WIDTH=ISLAND_WIDTH/2,ISLAND_HALF_DEPTH=ISLAND_DEPTH/2;
+const scene=new THREE.Scene();scene.background=new THREE.Color('#b9c9b0');scene.fog=new THREE.Fog('#b9c9b0',2600,5200);
 const camera=new THREE.OrthographicCamera(-16,16,12,-12,.1,420);camera.position.set(18,22,20);camera.lookAt(0,0,0);
 let renderer;
 try{
@@ -52,7 +54,7 @@ try{
  renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
  host.appendChild(renderer.domElement);
 }catch(error){host.innerHTML='<div class="webgl-error"><b>تعذر تشغيل الرسوم ثلاثية الأبعاد</b><p>تأكد من تفعيل تسريع الرسوميات في Windows وتحديث تعريف بطاقة العرض.</p><small>'+String(error.message||error)+'</small></div>';throw error}
-const controls=new OrbitControls(camera,renderer.domElement);controls.target.set(0,0,0);controls.enableDamping=true;controls.dampingFactor=.085;controls.panSpeed=.9;controls.screenSpacePanning=true;controls.enablePan=true;controls.mouseButtons={LEFT:THREE.MOUSE.PAN,MIDDLE:THREE.MOUSE.DOLLY,RIGHT:THREE.MOUSE.ROTATE};controls.minPolarAngle=.35;controls.maxPolarAngle=1.48;controls.minZoom=.045;controls.maxZoom=2.4;controls.rotateSpeed=.8;controls.zoomSpeed=1;controls.enableRotate=true;camera.far=1000;camera.updateProjectionMatrix();controls.update();
+const controls=new OrbitControls(camera,renderer.domElement);controls.target.set(0,0,0);controls.enableDamping=true;controls.dampingFactor=.085;controls.panSpeed=.9;controls.screenSpacePanning=true;controls.enablePan=true;controls.mouseButtons={LEFT:THREE.MOUSE.PAN,MIDDLE:THREE.MOUSE.DOLLY,RIGHT:THREE.MOUSE.ROTATE};controls.minPolarAngle=.35;controls.maxPolarAngle=1.48;controls.minZoom=.0045;controls.maxZoom=2.4;controls.rotateSpeed=.8;controls.zoomSpeed=1;controls.enableRotate=true;camera.far=10000;camera.updateProjectionMatrix();controls.update();
 let cameraFollowEnabled=true;controls.addEventListener('start',()=>{cameraFollowEnabled=false});
 scene.add(new THREE.HemisphereLight(0xeaf4d9,0x65734e,1.85));
 const sun=new THREE.DirectionalLight(0xffe5bd,2.25);sun.position.set(-12,22,10);sun.castShadow=true;sun.shadow.mapSize.set(512,512);sun.shadow.camera.left=-150;sun.shadow.camera.right=150;sun.shadow.camera.top=132;sun.shadow.camera.bottom=-132;sun.shadow.bias=-.00025;scene.add(sun);
@@ -80,7 +82,8 @@ const grassLight=mat('#91aa69'),soil=mat('#ffffff');soil.map=soilTexture;
 soil.map.repeat.set(1.2,1.2);
 const soilDark=mat('#533a2d'),wood=mat('#93633e'),woodLight=mat('#bd8b54'),leaf=mat('#4f7e43'),leafLight=mat('#7fa85a'),stone=mat('#8b9180'),water=mat('#6da9b4',.28),weedMat=mat('#8d9e4d');
 const pathMaterial=mat('#ffffff');pathMaterial.map=pathTexture;pathMaterial.map.repeat.set(3,1);
-const ground=new THREE.Mesh(new THREE.BoxGeometry(296.9,.65,254.4),grass);ground.position.y=-.36;ground.receiveShadow=true;scene.add(ground);
+grassTexture.repeat.set(10,10);
+const ground=new THREE.Mesh(new THREE.BoxGeometry(ISLAND_WIDTH*1.5,.65,ISLAND_DEPTH*1.5),grass);ground.position.y=-.36;ground.receiveShadow=true;scene.add(ground);
 const grid=new THREE.Group();scene.add(grid);
 const plotViews=[],cropViews=[],waterViews=[];
 // Separate shared textures preserve the field's existing ground texture.
@@ -1683,20 +1686,20 @@ const outerRand=()=>{outerSeed=(outerSeed*1664525+1013904223)>>>0;return outerSe
 const outerGrass=new THREE.InstancedMesh(new THREE.ConeGeometry(.055,.42,5),grassLight,4800);
 const outerGrassDummy=new THREE.Object3D();let outerGrassCount=0;
 for(let i=0;i<4800;i++){
- const x=-146+outerRand()*292,z=-125+outerRand()*250;
+ const x=-1460+outerRand()*2920,z=-1250+outerRand()*2500;
  if(Math.abs(x)<22&&Math.abs(z)<18)continue;
  outerGrassDummy.position.set(x,.2,z);
  outerGrassDummy.rotation.set(0,outerRand()*Math.PI*2,(outerRand()-.5)*.28);
  const scale=.55+outerRand()*.9;outerGrassDummy.scale.set(scale,scale,scale);
  outerGrassDummy.updateMatrix();outerGrass.setMatrixAt(outerGrassCount++,outerGrassDummy.matrix);
- if(outerGrassCount>=1500)break;
+
 }
 outerGrass.count=outerGrassCount;outerGrass.instanceMatrix.needsUpdate=true;outerMeadow.add(outerGrass);
 const outerFlowerMaterials=[mat('#e8d6a0'),mat('#d99a91'),mat('#d7c5e8')];
 const outerFlowers=new THREE.InstancedMesh(new THREE.SphereGeometry(.085,6,5),outerFlowerMaterials[0],520);
 let outerFlowerCount=0;
 for(let i=0;i<520;i++){
- const x=-145+outerRand()*290,z=-124+outerRand()*248;
+ const x=-1450+outerRand()*2900,z=-1240+outerRand()*2480;
  if(Math.abs(x)<23&&Math.abs(z)<19)continue;
  outerGrassDummy.position.set(x,.16,z);outerGrassDummy.rotation.set(0,outerRand()*Math.PI*2,0);
  const scale=.65+outerRand()*.7;outerGrassDummy.scale.set(scale,scale*1.2,scale);
@@ -1707,7 +1710,7 @@ for(let i=0;i<520;i++){
 outerFlowers.count=outerFlowerCount;outerFlowers.instanceMatrix.needsUpdate=true;if(outerFlowers.instanceColor)outerFlowers.instanceColor.needsUpdate=true;
 outerMeadow.add(outerFlowers);
 /* A broken natural stone rim makes the enlarged island edge readable from afar. */
-const islandHalfWidth=148.45,islandHalfDepth=127.2;
+const islandHalfWidth=ISLAND_HALF_WIDTH,islandHalfDepth=ISLAND_HALF_DEPTH;
 const islandRim=new THREE.InstancedMesh(new THREE.DodecahedronGeometry(.72,0),stone,240);
 let rimCount=0;
 for(let i=0;i<240;i++){
@@ -2126,7 +2129,7 @@ const farmerBlocked=[
  {minX:6.35,maxX:9.65,minZ:-7.55,maxZ:-4.65}
 ];
 const farmerCanStand=(x,z)=>{
- if(x< -148||x>148||z< -127||z>127)return false;
+ if(x< -ISLAND_HALF_WIDTH||x>ISLAND_HALF_WIDTH||z< -ISLAND_HALF_DEPTH||z>ISLAND_HALF_DEPTH)return false;
  return !farmerBlocked.some(r=>x>r.minX&&x<r.maxX&&z>r.minZ&&z<r.maxZ);
 };
 const farmerHint=document.createElement('div');
@@ -2142,8 +2145,8 @@ cameraTools.querySelectorAll('button').forEach(button=>{button.style.cssText='bo
 host.appendChild(cameraTools);
 function fitWholeIsland(){
  const target=new THREE.Vector3(0,0,0),direction=camera.position.clone().sub(controls.target).normalize();
- controls.target.copy(target);camera.position.copy(target).addScaledVector(direction,360);
- const fitWidth=(camera.right-camera.left)/296.9,fitDepth=(camera.top-camera.bottom)/254.4;
+ controls.target.copy(target);camera.position.copy(target).addScaledVector(direction,3600);
+ const fitWidth=(camera.right-camera.left)/ISLAND_WIDTH,fitDepth=(camera.top-camera.bottom)/ISLAND_DEPTH;
  camera.zoom=Math.min(fitWidth,fitDepth)*.9;camera.updateProjectionMatrix();
  cameraFollowEnabled=false;controls.update();
 }
