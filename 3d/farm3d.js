@@ -968,7 +968,7 @@ function addPomegranateOrchard(){
  for(let x=-1.55;x<=1.56;x+=.52)box(shed,.055,1.72,.055,woodLight,x,1.35,1.49);
  /* Two pitched roof planes with individually laid terracotta tile courses. */
  for(const side of [-1,1]){
-  const roof=box(shed,2.28,.17,3.38,roofTile,side*1.02,2.76,0);roof.rotation.z=side*.58;
+  const roof=box(shed,2.28,.17,3.38,roofTile,side*1.02,2.76,0);roof.rotation.z=-side*.58;
   box(shed,.13,.2,3.5,woodLight,side*2.08,2.12,0);
  }
  const roofTiles=new THREE.InstancedMesh(new THREE.BoxGeometry(.34,.055,.39),roofTileLight,84);
@@ -976,7 +976,7 @@ function addPomegranateOrchard(){
  for(const side of [-1,1])for(let col=0;col<6;col++)for(let row=0;row<7;row++){
   const x=side*(.22+col*.34),z=-1.23+row*.4+(col%2)*.18;
   tileDummy.position.set(x,3.31-col*.18,z);
-  tileDummy.rotation.set(0,0,side*.58);tileDummy.updateMatrix();
+  tileDummy.rotation.set(0,0,-side*.58);tileDummy.updateMatrix();
   roofTiles.setMatrixAt(tileIndex++,tileDummy.matrix);
  }
  roofTiles.instanceMatrix.needsUpdate=true;roofTiles.castShadow=true;shed.add(roofTiles);
@@ -984,8 +984,9 @@ function addPomegranateOrchard(){
  /* Gable end, small chimney and rainwater gutter details. */
  const gableShape=new THREE.Shape();gableShape.moveTo(-1.92,0);gableShape.lineTo(1.92,0);gableShape.lineTo(0,.98);gableShape.closePath();
  const gable=new THREE.Mesh(new THREE.ShapeGeometry(gableShape),shedPlaster);gable.position.set(0,2.48,-1.445);gable.castShadow=true;shed.add(gable);
+ const frontGable=new THREE.Mesh(gable.geometry,shedPlaster);frontGable.position.set(0,2.48,1.445);frontGable.rotation.y=Math.PI;frontGable.castShadow=true;frontGable.receiveShadow=true;shed.add(frontGable);
  for(const side of [-1,1]){
-  const fascia=box(shed,2.35,.12,.12,wood,side*1.02,2.76,1.72);fascia.rotation.z=side*.58;
+  const fascia=box(shed,2.35,.12,.12,wood,side*1.02,2.76,1.72);fascia.rotation.z=-side*.58;
   const gutter=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,3.42,8),iron);gutter.rotation.x=Math.PI/2;gutter.position.set(side*2.03,2.08,0);shed.add(gutter);
   box(shed,.055,.72,.055,iron,side*2.03,1.72,1.65);
  }
