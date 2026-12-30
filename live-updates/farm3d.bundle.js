@@ -32674,19 +32674,85 @@ void main() {
   var tractorActor = new Group();
   scene.add(tractorActor);
   tractorActor.visible = false;
-  var tractorBody = box(tractorActor, 1.15, 0.42, 0.72, mat("#477d3b"), 0, 0.72, 0);
-  box(tractorActor, 0.55, 0.5, 0.67, mat("#d6b66b"), 0.48, 0.92, 0);
-  box(tractorActor, 0.48, 0.68, 0.62, mat("#8db4c0"), -0.22, 1.18, 0);
-  box(tractorActor, 0.58, 0.09, 0.76, mat("#273a2b"), -0.22, 1.56, 0);
-  var tractorWheels = [];
-  for (const x of [-0.38, 0.48]) for (const z of [-0.43, 0.43]) {
-    const wheel = new Mesh(new CylinderGeometry(x < 0 ? 0.27 : 0.19, x < 0 ? 0.27 : 0.19, 0.14, 10), mat("#252923"));
-    wheel.rotation.x = Math.PI / 2;
-    wheel.position.set(x, 0.35, z);
-    tractorActor.add(wheel);
-    tractorWheels.push(wheel);
+  var tractorPaint = mat("#39783b", 0.68);
+  var tractorDark = mat("#26352a", 0.78);
+  var tractorYellow = mat("#e6bd4d", 0.58);
+  var tractorGlass = new MeshStandardMaterial({ color: "#8fc0c8", roughness: 0.24, metalness: 0.12, transparent: true, opacity: 0.72 });
+  var tractorMetal = mat("#87918b", 0.48);
+  var tractorRubber = mat("#202522", 0.96);
+  var tractorRim = mat("#b5b9a6", 0.52);
+  box(tractorActor, 0.82, 0.2, 0.34, tractorDark, 0, 0.49, -0.02);
+  box(tractorActor, 0.68, 0.34, 0.43, tractorPaint, 0, 0.68, 0.28);
+  box(tractorActor, 0.62, 0.3, 0.44, tractorYellow, 0, 0.76, 0.55);
+  box(tractorActor, 0.57, 0.28, 0.4, tractorPaint, 0, 0.78, 0.72);
+  box(tractorActor, 0.55, 0.035, 0.38, tractorDark, 0, 0.94, 0.65);
+  var tractorGrille = box(tractorActor, 0.43, 0.22, 0.025, tractorDark, 0, 0.69, 0.945);
+  for (let i = 0; i < 7; i++) box(tractorActor, 0.018, 0.17, 0.018, tractorMetal, -0.17 + i * 0.057, 0.69, 0.965);
+  for (const x of [-0.205, 0.205]) {
+    const lamp = sphere(tractorActor, 0.065, mat("#fff0b5", 0.3), x, 0.88, 0.91, 0.9, 0.75, 0.45);
+    const indicator = sphere(tractorActor, 0.035, tractorYellow, x * 1.12, 0.77, 0.94, 0.8, 0.8, 0.45);
   }
-  box(tractorActor, 0.22, 0.08, 0.82, mat("#d8d2a0"), 0.83, 0.52, 0);
+  box(tractorActor, 0.48, 0.045, 0.39, tractorPaint, 0, 1.43, -0.22);
+  for (const x of [-0.225, 0.225]) {
+    box(tractorActor, 0.045, 0.52, 0.045, tractorPaint, x, 1.17, -0.39);
+    box(tractorActor, 0.045, 0.5, 0.045, tractorPaint, x, 1.17, -0.04);
+    box(tractorActor, 0.035, 0.035, 0.36, tractorPaint, x, 1.42, -0.215);
+  }
+  box(tractorActor, 0.39, 0.025, 0.32, tractorGlass, 0, 1.17, -0.215);
+  box(tractorActor, 0.025, 0.39, 0.31, tractorGlass, 0, 1.17, -0.215);
+  box(tractorActor, 0.34, 0.09, 0.28, tractorDark, 0, 0.96, -0.22);
+  box(tractorActor, 0.24, 0.22, 0.2, mat("#654b35"), 0, 1.08, -0.28);
+  var steering = new Mesh(new TorusGeometry(0.105, 0.014, 6, 16), tractorDark);
+  steering.position.set(0, 1.12, 0.02);
+  steering.rotation.x = 0.55;
+  tractorActor.add(steering);
+  var exhaust = new Group();
+  exhaust.position.set(0.22, 1, 0.55);
+  tractorActor.add(exhaust);
+  box(exhaust, 0.045, 0.36, 0.045, tractorDark, 0, 0.17, 0);
+  box(exhaust, 0.075, 0.035, 0.075, tractorMetal, 0, 0.36, 0);
+  var exhaustCap = box(exhaust, 0.09, 0.025, 0.08, tractorDark, 0, 0.39, 0);
+  var tractorWheels = [];
+  for (const z of [-0.43, 0.43]) {
+    for (const [front, radius] of [[-0.39, 0.27], [0.43, 0.19]]) {
+      const wheelGroup = new Group();
+      wheelGroup.position.set(0, radius, front);
+      tractorActor.add(wheelGroup);
+      const tire = new Mesh(new CylinderGeometry(radius, radius, 0.16, 16, 1), tractorRubber);
+      tire.rotation.z = Math.PI / 2;
+      wheelGroup.add(tire);
+      const rim = new Mesh(new CylinderGeometry(radius * 0.56, radius * 0.56, 0.174, 12), tractorRim);
+      rim.rotation.z = Math.PI / 2;
+      wheelGroup.add(rim);
+      const hub = new Mesh(new CylinderGeometry(radius * 0.22, radius * 0.22, 0.185, 10), tractorDark);
+      hub.rotation.z = Math.PI / 2;
+      wheelGroup.add(hub);
+      for (let tread = 0; tread < 12; tread++) {
+        const angle = tread * Math.PI / 6;
+        const lug = box(wheelGroup, 0.19, 0.075, 0.055, tractorDark, 0, Math.cos(angle) * radius, Math.sin(angle) * radius);
+        lug.rotation.x = angle;
+      }
+      tractorWheels.push(wheelGroup);
+    }
+  }
+  var ploughHitch = new Group();
+  ploughHitch.position.set(0, 0.36, -0.55);
+  tractorActor.add(ploughHitch);
+  box(ploughHitch, 0.08, 0.08, 0.52, tractorMetal, 0, 0, -0.22);
+  box(ploughHitch, 0.62, 0.07, 0.08, tractorDark, 0, -0.08, -0.42);
+  var ploughDiscs = [];
+  for (let i = 0; i < 4; i++) {
+    const disc = new Mesh(new CylinderGeometry(0.17, 0.17, 0.035, 12), tractorMetal);
+    disc.rotation.x = Math.PI / 2;
+    disc.rotation.z = 0.28;
+    disc.position.set(-0.24 + i * 0.16, -0.16, -0.48);
+    ploughHitch.add(disc);
+    ploughDiscs.push(disc);
+    const blade = new Mesh(new ConeGeometry(0.105, 0.2, 8), tractorDark);
+    blade.rotation.x = Math.PI;
+    blade.position.set(-0.24 + i * 0.16, -0.24, -0.48);
+    ploughHitch.add(blade);
+  }
   var workerActors = [];
   function makeFieldWorker(index) {
     const g = new Group(), shirt = mat(index ? "#b86e45" : "#527d9b"), pants = mat("#3c5261"), skin = mat("#d5a47c");
@@ -32750,7 +32816,12 @@ void main() {
     if (job.type === "plow") {
       tractorActor.position.set(MathUtils.lerp(job.tractorStart.x, x, ease), 0.02, MathUtils.lerp(job.tractorStart.z, z, ease));
       tractorActor.rotation.y = Math.atan2(x - job.tractorStart.x, z - job.tractorStart.z);
-      tractorWheels.forEach((w) => w.rotation.y += delta * 5.2);
+      tractorWheels.forEach((w) => w.rotation.x += delta * 6.4);
+      ploughDiscs.forEach((disc, i) => {
+        disc.rotation.z += delta * 1.7;
+        disc.rotation.y = Math.sin(t * 2.4 + i * 0.7) * 0.08;
+      });
+      ploughHitch.rotation.x = Math.sin(t * 3.2) * 0.025;
     } else {
       workerActors.forEach((w, i) => {
         const offset = i === 0 ? -0.28 : 0.28, from = job.workerStarts[i] || w.group.position;
@@ -33063,7 +33134,7 @@ void main() {
   host.appendChild(selectionBox);
   var farmActionPanel = document.createElement("div");
   farmActionPanel.className = "farm-selection-actions";
-  farmActionPanel.innerHTML = '<div class="farm-selection-heading"><b>\u0627\u0644\u0623\u0631\u0636 \u0627\u0644\u0645\u062D\u062F\u062F\u0629</b><span id="farmSelectionCount">0 \u0642\u0637\u0639</span><button type="button" data-job="cancel" aria-label="\u0625\u0644\u063A\u0627\u0621">\xD7</button></div><div class="farm-selection-buttons"><button type="button" data-job="plow">\u{1F69C} \u062D\u0631\u062B \u0627\u0644\u0623\u0631\u0636</button><button type="button" data-job="plant">\u{1F331} \u0632\u0631\u0627\u0639\u0629</button><button type="button" data-job="harvest">\u{1F33E} \u062D\u0635\u0627\u062F</button></div><small id="farmSelectionHint">\u0627\u0633\u062D\u0628 \u0644\u062A\u062D\u062F\u064A\u062F \u0639\u062F\u0629 \u0642\u0637\u0639 \u0623\u0631\u0636.</small>';
+  farmActionPanel.innerHTML = '<div class="farm-selection-heading"><b>\u0627\u0644\u0623\u0631\u0636 \u0627\u0644\u0645\u062D\u062F\u062F\u0629</b><span id="farmSelectionCount">0 \u0642\u0637\u0639</span><button type="button" data-job="cancel" aria-label="\u0625\u0644\u063A\u0627\u0621">\xD7</button></div><div class="farm-selection-buttons"><button type="button" data-job="plow">\u{1F69C} \u062D\u0631\u062B \u0627\u0644\u0623\u0631\u0636</button><button type="button" data-job="plant">\u{1F331} \u0632\u0631\u0627\u0639\u0629</button><button type="button" data-job="harvest">\u{1F33E} \u062D\u0635\u0627\u062F</button></div><small id="farmSelectionHint">\u0627\u0633\u062D\u0628 \u062D\u0648\u0644 \u0627\u0644\u0642\u0637\u0639 \u0644\u062A\u062D\u062F\u064A\u062F\u0647\u0627 \xB7 Shift \u0644\u0644\u0625\u0636\u0627\u0641\u0629.</small>';
   host.appendChild(farmActionPanel);
   var farmJobStatus = document.createElement("div");
   farmJobStatus.className = "farm-job-status";
@@ -33072,7 +33143,9 @@ void main() {
   var dragStart = null;
   var dragCurrent = null;
   var draggingField = false;
+  var selectionAdditive = false;
   controls.mouseButtons.LEFT = null;
+  var selectionRaycaster = new Raycaster();
   function clearSelectionVisuals() {
     for (const mesh of selectionVisuals) {
       scene.remove(mesh);
@@ -33086,27 +33159,47 @@ void main() {
     selectedPlots.forEach((index) => {
       const p = plotViews[index];
       if (!p) return;
-      const ring = new Mesh(new RingGeometry(0.48, 0.59, 28), new MeshBasicMaterial({ color: "#ffe28a", side: DoubleSide, transparent: true, opacity: 0.95, depthWrite: false }));
+      const ring = new Mesh(new RingGeometry(0.48, 0.59, 28), new MeshBasicMaterial({ color: "#ffe28a", side: DoubleSide, transparent: true, opacity: 0.98, depthWrite: false }));
       ring.rotation.x = -Math.PI / 2;
       ring.position.set(p.group.position.x, 0.34, p.group.position.z);
       scene.add(ring);
       selectionVisuals.push(ring);
     });
-    const count = selectedPlots.size;
+    const count = selectedPlots.size, indices = [...selectedPlots];
     farmActionPanel.classList.toggle("visible", count > 0);
-    farmActionPanel.querySelector("#farmSelectionCount").textContent = count + " \u0642\u0637\u0639";
-    const indices = [...selectedPlots], hasUntilled = indices.some((i) => !game.plots[i].crop && !game.plots[i].tilled), hasTilled = indices.some((i) => game.plots[i].tilled && !game.plots[i].crop && !game.plots[i].weed), hasRipe = indices.some((i) => isRipe(game.plots[i]));
+    farmActionPanel.querySelector("#farmSelectionCount").textContent = count + " \u0642\u0637\u0639\u0629 \u0645\u062D\u062F\u062F\u0629";
+    const hasUntilled = indices.some((i) => !game.plots[i].crop && !game.plots[i].tilled);
+    const hasTilled = indices.some((i) => game.plots[i].tilled && !game.plots[i].crop && !game.plots[i].weed);
+    const hasRipe = indices.some((i) => isRipe(game.plots[i]));
     farmActionPanel.querySelector('[data-job="plow"]').hidden = !hasUntilled;
     farmActionPanel.querySelector('[data-job="plant"]').hidden = !hasTilled;
     farmActionPanel.querySelector('[data-job="harvest"]').hidden = !hasRipe;
-    farmActionPanel.querySelector("#farmSelectionHint").textContent = "\u0627\u0644\u0645\u062D\u0635\u0648\u0644 \u0627\u0644\u0645\u062E\u062A\u0627\u0631: " + crops[selectedCrop].name + " \xB7 \u0627\u062E\u062A\u0631 \u0627\u0644\u0645\u0647\u0645\u0629 \u0627\u0644\u0645\u0637\u0644\u0648\u0628\u0629";
+    const valid = (hasUntilled ? 1 : 0) + (hasTilled ? 1 : 0) + (hasRipe ? 1 : 0);
+    farmActionPanel.querySelector("#farmSelectionHint").textContent = count ? "\u0627\u0644\u0645\u0646\u0627\u0633\u0628 \u0644\u0644\u0639\u0645\u0644: " + (hasUntilled ? "\u062D\u0631\u062B " : "") + (hasTilled ? "\u0632\u0631\u0627\u0639\u0629 " : "") + (hasRipe ? "\u062D\u0635\u0627\u062F" : "") + " \xB7 \u0627\u0644\u0645\u062D\u0635\u0648\u0644: " + crops[selectedCrop].name : "";
   }
-  function selectPlotsInRect(rect) {
-    selectedPlots.clear();
-    const r = renderer.domElement.getBoundingClientRect();
+  function selectPlotsInRect(rect, additive = false) {
+    if (!additive) selectedPlots.clear();
+    camera.updateMatrixWorld(true);
+    const bounds = renderer.domElement.getBoundingClientRect();
+    const clipped = { left: Math.max(rect.left, bounds.left), right: Math.min(rect.right, bounds.right), top: Math.max(rect.top, bounds.top), bottom: Math.min(rect.bottom, bounds.bottom) };
+    if (clipped.right <= clipped.left || clipped.bottom <= clipped.top) {
+      showFarmSelection();
+      return;
+    }
+    const corners = [[-0.72, -0.64], [0.72, -0.64], [0.72, 0.64], [-0.72, 0.64]];
     plotViews.forEach((plot, index) => {
-      const point = plot.group.position.clone().project(camera), x = r.left + (point.x + 1) * 0.5 * r.width, y = r.top + (1 - point.y) * 0.5 * r.height;
-      if (x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom) selectedPlots.add(index);
+      const center = plot.group.position;
+      const projected = corners.map(([x, z]) => new Vector3(center.x + x, 0.32, center.z + z).project(camera));
+      const xs = projected.map((p) => bounds.left + (p.x + 1) * 0.5 * bounds.width), ys = projected.map((p) => bounds.top + (1 - p.y) * 0.5 * bounds.height);
+      const left = Math.min(...xs), right = Math.max(...xs), top = Math.min(...ys), bottom = Math.max(...ys);
+      const inside = projected.some((p, i) => {
+        const x = xs[i], y = ys[i];
+        return x >= clipped.left && x <= clipped.right && y >= clipped.top && y <= clipped.bottom;
+      });
+      const overlap = right >= clipped.left && left <= clipped.right && bottom >= clipped.top && top <= clipped.bottom;
+      const centerX = (left + right) / 2, centerY = (top + bottom) / 2;
+      const centerInside = centerX >= clipped.left && centerX <= clipped.right && centerY >= clipped.top && centerY <= clipped.bottom;
+      if (inside || overlap || centerInside) selectedPlots.add(index);
     });
     showFarmSelection();
   }
@@ -33114,24 +33207,27 @@ void main() {
     return { x: e.clientX, y: e.clientY };
   }
   renderer.domElement.addEventListener("pointerdown", (e) => {
-    if (e.button !== 0) return;
+    if (e.button !== 0 || e.target.closest?.(".farm-selection-actions")) return;
     dragStart = pointerPosition(e);
     dragCurrent = dragStart;
     draggingField = false;
     pointerDown = true;
+    selectionAdditive = !!(e.shiftKey || e.ctrlKey || e.metaKey);
+    renderer.domElement.setPointerCapture?.(e.pointerId);
   });
   renderer.domElement.addEventListener("pointermove", (e) => {
     if (!pointerDown || !dragStart) return;
     dragCurrent = pointerPosition(e);
     const dx = dragCurrent.x - dragStart.x, dy = dragCurrent.y - dragStart.y;
-    if (Math.hypot(dx, dy) > 7) draggingField = true;
+    if (Math.hypot(dx, dy) > 5) draggingField = true;
     if (draggingField) {
-      const hostRect = host.getBoundingClientRect(), left = Math.min(dragStart.x, dragCurrent.x), top = Math.min(dragStart.y, dragCurrent.y);
+      const hostRect = host.getBoundingClientRect(), left = Math.max(hostRect.left, Math.min(dragStart.x, dragCurrent.x)), top = Math.max(hostRect.top, Math.min(dragStart.y, dragCurrent.y));
+      const right = Math.min(hostRect.right, Math.max(dragStart.x, dragCurrent.x)), bottom = Math.min(hostRect.bottom, Math.max(dragStart.y, dragCurrent.y));
       selectionBox.style.display = "block";
       selectionBox.style.left = left - hostRect.left + "px";
       selectionBox.style.top = top - hostRect.top + "px";
-      selectionBox.style.width = Math.abs(dx) + "px";
-      selectionBox.style.height = Math.abs(dy) + "px";
+      selectionBox.style.width = Math.max(0, right - left) + "px";
+      selectionBox.style.height = Math.max(0, bottom - top) + "px";
     }
   });
   function finishFieldSelection(e) {
@@ -33140,13 +33236,13 @@ void main() {
     selectionBox.style.display = "none";
     if (draggingField) {
       const left = Math.min(dragStart.x, dragCurrent.x), right = Math.max(dragStart.x, dragCurrent.x), top = Math.min(dragStart.y, dragCurrent.y), bottom = Math.max(dragStart.y, dragCurrent.y);
-      selectPlotsInRect({ left, top, right, bottom });
+      selectPlotsInRect({ left, top, right, bottom }, selectionAdditive);
     } else {
       const r = renderer.domElement.getBoundingClientRect();
       pointer.x = (e.clientX - r.left) / r.width * 2 - 1;
       pointer.y = -((e.clientY - r.top) / r.height) * 2 + 1;
-      raycaster.setFromCamera(pointer, camera);
-      const buildingHits = raycaster.intersectObjects(farmBuildings, true);
+      selectionRaycaster.setFromCamera(pointer, camera);
+      const buildingHits = selectionRaycaster.intersectObjects(farmBuildings, true);
       if (buildingHits.length) {
         let root = buildingHits[0].object;
         while (root.parent && !root.userData.farmBuilding) root = root.parent;
@@ -33156,13 +33252,15 @@ void main() {
           return;
         }
       }
-      const hits = raycaster.intersectObjects(plotViews.map((p) => p.hit), false);
+      const hits = selectionRaycaster.intersectObjects(plotViews.map((p) => p.hit), false);
       if (hits.length) {
-        selectedPlots.clear();
-        selectedPlots.add(hits[0].object.userData.plot);
+        if (!selectionAdditive) selectedPlots.clear();
+        const index = hits[0].object.userData.plot;
+        if (selectionAdditive && selectedPlots.has(index)) selectedPlots.delete(index);
+        else selectedPlots.add(index);
         buildingCard.classList.remove("visible");
         showFarmSelection();
-      } else if (!e.target.closest(".farm-selection-actions")) {
+      } else if (!selectionAdditive && !e.target.closest(".farm-selection-actions")) {
         selectedPlots.clear();
         showFarmSelection();
       }
@@ -33170,6 +33268,7 @@ void main() {
     dragStart = null;
     dragCurrent = null;
     draggingField = false;
+    selectionAdditive = false;
   }
   renderer.domElement.addEventListener("pointerup", finishFieldSelection);
   renderer.domElement.addEventListener("pointercancel", () => {
@@ -33177,6 +33276,8 @@ void main() {
     selectionBox.style.display = "none";
     dragStart = null;
     dragCurrent = null;
+    draggingField = false;
+    selectionAdditive = false;
   });
   farmActionPanel.addEventListener("click", (e) => {
     const type = e.target.closest("[data-job]")?.dataset.job;
