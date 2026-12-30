@@ -1605,29 +1605,44 @@ function addCattleFarm(){
   }
   const neck=part(new THREE.SphereGeometry(.34,12,10),coatMaterial,0,1.34,.61);neck.scale.set(.72,.98,.72);
   const headPivot=new THREE.Group();headPivot.position.set(0,1.52,.82);cow.add(headPivot);
-  const skull=part(new THREE.SphereGeometry(.35,14,11),coatMaterial,0,.02,.12,headPivot);skull.scale.set(.76,.86,.88);
-  const muzzleMesh=part(new THREE.SphereGeometry(.25,18,12),muzzleMaterial,0,-.17,.43,headPivot);muzzleMesh.scale.set(1.1,.74,.78);
-  // Soft nose bridge, paired nostrils and a visible lower lip add readable facial anatomy.
-  const noseBridge=part(new THREE.SphereGeometry(.13,12,9),coatMaterial,0,-.035,.39,headPivot);noseBridge.scale.set(.72,1.05,.78);
-  const detailDark=mat('#40352e'),bellMetal=mat('#b99755');
+  const skull=part(new THREE.SphereGeometry(.35,16,12),coatMaterial,0,.02,.12,headPivot);skull.scale.set(.8,.88,.9);
+  const muzzleMesh=part(new THREE.SphereGeometry(.27,20,14),muzzleMaterial,0,-.17,.43,headPivot);muzzleMesh.scale.set(1.12,.76,.8);
+  // A soft bridge and rounded muzzle give the face a friendly, readable silhouette.
+  const noseBridge=part(new THREE.SphereGeometry(.14,14,10),coatMaterial,0,-.035,.39,headPivot);noseBridge.scale.set(.72,1.05,.78);
+  const detailDark=mat('#40352e'),bellMetal=mat('#b99755'),eyeWhite=mat('#fff8e9'),eyeIris=mat('#704b36');
   const nostrils=[];
-  for(const side of [-1,1]){const nostril=part(new THREE.SphereGeometry(.038,9,7),detailDark,side*.105,-.16,.625,headPivot);nostril.scale.set(1,.72,.48);nostrils.push(nostril)}
-  const mouthLine=part(new THREE.SphereGeometry(.105,10,7),detailDark,0,-.285,.535,headPivot);mouthLine.scale.set(.72,.12,.28);
+  for(const side of [-1,1]){
+   const nostril=part(new THREE.SphereGeometry(.039,10,8),detailDark,side*.112,-.16,.638,headPivot);
+   nostril.scale.set(1,.72,.48);nostrils.push(nostril);
+   // Tiny warm highlights make the nostrils and nose look softly sculpted.
+   part(new THREE.SphereGeometry(.012,7,6),mat('#f4c0ad'),side*.112,-.135,.646,headPivot);
+  }
+  // A curved smile replaces the dark flat-looking muzzle mark.
+  const smileCurve=new THREE.CatmullRomCurve3([
+   new THREE.Vector3(-.105,-.265,.595),new THREE.Vector3(-.055,-.292,.612),
+   new THREE.Vector3(0,-.3,.616),new THREE.Vector3(.055,-.292,.612),
+   new THREE.Vector3(.105,-.265,.595)
+  ]);
+  const mouthLine=new THREE.Mesh(new THREE.TubeGeometry(smileCurve,12,.009,5,false),detailDark);
+  mouthLine.castShadow=true;headPivot.add(mouthLine);
   const ears=[],eyes=[];
   for(const side of [-1,1]){
    const earPivot=new THREE.Group();earPivot.position.set(side*.3,.12,.02);headPivot.add(earPivot);
-   const ear=part(new THREE.SphereGeometry(.19,10,8),coatMaterial,side*.06,0,0,earPivot);ear.scale.set(1.5,.42,.7);ear.rotation.z=side*.22;
-   const innerEar=part(new THREE.SphereGeometry(.115,8,6),muzzleMaterial,side*.065,-.012,.035,earPivot);innerEar.scale.set(1.25,.35,.65);
+   const ear=part(new THREE.SphereGeometry(.19,12,9),coatMaterial,side*.06,0,0,earPivot);ear.scale.set(1.55,.48,.72);ear.rotation.z=side*.2;
+   const innerEar=part(new THREE.SphereGeometry(.115,10,8),muzzleMaterial,side*.065,-.012,.045,earPivot);innerEar.scale.set(1.28,.4,.68);
    ears.push({pivot:earPivot,side});
-   const hornMesh=part(new THREE.ConeGeometry(.075,.28,7),horn,side*.22,.43,.05,headPivot);hornMesh.rotation.z=side*-.24;
-   const eye=part(new THREE.SphereGeometry(.052,8,7),mat('#211f1c'),side*.19,.13,.36,headPivot);
-   part(new THREE.SphereGeometry(.025,7,6),mat('#f5e7d0'),side*.205,.15,.385,headPivot);
-   eyes.push(eye);
-   // Upper eyelid and brow add expression at close camera distance.
-   const brow=part(new THREE.SphereGeometry(.085,8,6),spotMaterial,side*.19,.19,.34,headPivot);brow.scale.set(1,.22,.55);
-   part(new THREE.SphereGeometry(.035,7,6),mat('#754c46'),side*.105,-.17,.62,headPivot);
+   const hornMesh=part(new THREE.ConeGeometry(.078,.3,8),horn,side*.22,.43,.05,headPivot);hornMesh.rotation.z=side*-.24;
+   // Layered eyes: warm ivory sclera, brown iris, dark pupil and a bright catchlight.
+   const eyeGroup=new THREE.Group();eyeGroup.position.set(side*.19,.13,.36);headPivot.add(eyeGroup);
+   const sclera=part(new THREE.SphereGeometry(.075,12,10),eyeWhite,0,0,0,eyeGroup);sclera.scale.set(1,.9,.58);
+   const iris=part(new THREE.SphereGeometry(.048,10,8),eyeIris,0,-.003,.038,eyeGroup);iris.scale.set(1,.98,.55);
+   const pupil=part(new THREE.SphereGeometry(.027,9,7),detailDark,0,-.003,.061,eyeGroup);pupil.scale.set(1,1,.55);
+   part(new THREE.SphereGeometry(.014,8,6),mat('#ffffff'),-.012,.021,.076,eyeGroup);
+   eyes.push(eyeGroup);
+   // A soft coat-colored brow frames the eye without hiding it.
+   const brow=part(new THREE.SphereGeometry(.088,10,7),coatMaterial,side*.19,.205,.345,headPivot);brow.scale.set(1,.2,.52);
   }
-  const jaw=part(new THREE.SphereGeometry(.19,10,7),muzzleMaterial,0,-.29,.35,headPivot);jaw.scale.set(1,.36,.8);
+  const jaw=part(new THREE.SphereGeometry(.19,12,8),muzzleMaterial,0,-.29,.35,headPivot);jaw.scale.set(1,.36,.8);
   // Four articulated legs with separate lower joints and hooves.
   const legs=[];
   for(const [lx,lz] of [[-.48,.42],[.48,.42],[-.48,-.42],[.48,-.42]]){
