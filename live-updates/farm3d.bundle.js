@@ -32642,29 +32642,30 @@ void main() {
   function buildBeds() {
     const fieldSoil = mat("#ffffff");
     fieldSoil.map = soilTexture;
-    fieldSoil.map.repeat.set(4, 3);
-    const fieldBase = new Mesh(new BoxGeometry(15.05, 0.04, 15.45), fieldSoil);
-    fieldBase.position.set(0, -0.015, 1.28);
+    fieldSoil.map.repeat.set(4, 4);
+    const fieldBase = new Mesh(new BoxGeometry(15.62, 0.09, 15.62), fieldSoil);
+    fieldBase.position.set(0, 5e-3, 1.28);
     fieldBase.receiveShadow = true;
     grid.add(fieldBase);
     for (let i = 0; i < 120; i++) {
-      const col = i % 10, row = Math.floor(i / 10), x = (col - 4.5) * 1.45, z = (row - 4.5) * 1.28;
+      const col = i % 10, row = Math.floor(i / 10), x = (col - 4.5) * 1.3, z = (row - 5.5) * 1.3 + 1.28;
       const group = new Group();
       group.position.set(x, 0, z);
       grid.add(group);
-      const border = box(group, 1.31, 0.15, 1.12, wood, 0, 0.09, 0);
-      const dirt = box(group, 1.18, 0.12, 0.98, soil, 0, 0.19, 0);
+      const border = box(group, 1.3, 0.055, 1.3, fieldSoil, 0, 0.075, 0);
+      const dirt = box(group, 1.292, 0.035, 1.292, soil, 0, 0.12, 0);
       const lines = new Group();
       for (let k = -1; k <= 1; k++) {
-        box(lines, 0.045, 0.025, 0.87, soilDark, k * 0.28, 0.27, 0);
+        box(lines, 0.035, 0.018, 1.12, soilDark, k * 0.31, 0.148, 0);
         const ridge = new Mesh(ridgeGeometry, ridgeMat);
-        ridge.position.set(k * 0.28 + 0.105, 0.275, 0);
+        ridge.scale.set(1, 1, 1.28);
+        ridge.position.set(k * 0.31 + 0.105, 0.15, 0);
         ridge.receiveShadow = true;
         lines.add(ridge);
       }
       group.add(lines);
-      const hit = new Mesh(new BoxGeometry(1.42, 0.6, 1.28), new MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }));
-      hit.position.y = 0.27;
+      const hit = new Mesh(new BoxGeometry(1.3, 0.62, 1.3), new MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }));
+      hit.position.y = 0.25;
       hit.userData.plot = i;
       group.add(hit);
       plotViews.push({ group, border, dirt, hit, lines });
@@ -32795,11 +32796,13 @@ void main() {
       say("\u062A\u062D\u062A\u0627\u062C \u0625\u0644\u0649 " + indices.length + " \u0628\u0630\u0631\u0629 \u0644\u0625\u0643\u0645\u0627\u0644 \u0632\u0631\u0627\u0639\u0629 \u0643\u0644 \u0627\u0644\u0642\u0637\u0639 \u0627\u0644\u0645\u062D\u062F\u062F\u0629.");
       return;
     }
-    farmJob = { type, plots: indices, index: 0, progress: 0, crop: selectedCrop, workerStarts: [], tractorStart: new Vector3(-12.75, 0.02, 6.25) };
+    farmJob = { type, plots: indices, index: 0, progress: 0, crop: selectedCrop, workerStarts: [], tractorStart: new Vector3(-9.2, 0.08, 7.6) };
+    tractorActor.visible = type === "plow";
     tractorActor.position.copy(farmJob.tractorStart);
+    tractorActor.rotation.y = 0;
     workerActors.forEach((w, i) => {
       w.group.visible = type !== "plow";
-      w.group.position.set(-12.75 + i * 0.75, 0.02, 6.25);
+      w.group.position.set(-9.2 + i * 0.75, 0.02, 7.6);
     });
     farmJob.workerStarts = workerActors.map((w) => w.group.position.clone());
     farmJobStatus.classList.add("visible");
@@ -33161,7 +33164,7 @@ void main() {
       if (!p) return;
       const ring = new Mesh(new RingGeometry(0.48, 0.59, 28), new MeshBasicMaterial({ color: "#ffe28a", side: DoubleSide, transparent: true, opacity: 0.98, depthWrite: false }));
       ring.rotation.x = -Math.PI / 2;
-      ring.position.set(p.group.position.x, 0.34, p.group.position.z);
+      ring.position.set(p.group.position.x, 0.22, p.group.position.z);
       scene.add(ring);
       selectionVisuals.push(ring);
     });
@@ -33186,7 +33189,7 @@ void main() {
       showFarmSelection();
       return;
     }
-    const corners = [[-0.72, -0.64], [0.72, -0.64], [0.72, 0.64], [-0.72, 0.64]];
+    const corners = [[-0.65, -0.65], [0.65, -0.65], [0.65, 0.65], [-0.65, 0.65]];
     plotViews.forEach((plot, index) => {
       const center = plot.group.position;
       const projected = corners.map(([x, z]) => new Vector3(center.x + x, 0.32, center.z + z).project(camera));
