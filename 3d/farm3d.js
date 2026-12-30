@@ -1682,21 +1682,29 @@ function addCattleFarm(){
   const legs=[];
   for(const [lx,lz] of [[-.48,.42],[.48,.42],[-.48,-.42],[.48,-.42]]){
    const hip=new THREE.Group();hip.position.set(lx*.9,.79,lz*.94);cow.add(hip);
-   const upper=part(new THREE.CylinderGeometry(.085,.075,.41,8),coatMaterial,0,-.2,0,hip);
-   const knee=new THREE.Group();knee.position.set(0,-.38,0);hip.add(knee);
-   part(new THREE.CylinderGeometry(.064,.058,.32,8),coatMaterial,0,-.15,0,knee);
-   const hoofMesh=part(new THREE.CylinderGeometry(.09,.105,.13,10),hoof,0,-.355,.015,knee);
+   // Soft shoulder-to-cannon taper: fuller muscle high on the leg, narrower toward the fetlock.
+   const upper=part(new THREE.CylinderGeometry(.078,.105,.39,10),coatMaterial,0,-.19,0,hip);
+   const upperMuscle=part(new THREE.SphereGeometry(.105,10,8),coatMaterial,0,-.105,.004,hip);
+   upperMuscle.scale.set(.86,1.48,.9);
+   const knee=new THREE.Group();knee.position.set(0,-.37,0);hip.add(knee);
+   const lower=part(new THREE.CylinderGeometry(.052,.068,.3,9),coatMaterial,0,-.145,0,knee);
+   // Small rounded knee and fetlock transitions remove the rigid pipe-like silhouette.
+   const kneeCap=part(new THREE.SphereGeometry(.067,10,8),coatMaterial,0,-.035,.012,knee);
+   kneeCap.scale.set(.92,1.08,.82);
+   const fetlock=part(new THREE.SphereGeometry(.066,10,8),coatMaterial,0,-.292,.012,knee);
+   fetlock.scale.set(.9,.82,.9);
+   const hoofMesh=part(new THREE.SphereGeometry(.105,12,9),hoof,0,-.365,.035,knee);
+   hoofMesh.scale.set(1.02,.61,1.32);
    hoofMesh.rotation.y=.08;
-   // Two rounded toe halves and a recessed cleft make the cloven hoof clear from a distance.
+   // Two rounded, slightly splayed toes and a fine central cleft form a compact cloven hoof.
    for(const toeSide of [-1,1]){
-    const toe=part(new THREE.SphereGeometry(.055,9,7),hoof,toeSide*.04,-.375,.045,knee);
-    toe.scale.set(.78,.72,1.02);
+    const toe=part(new THREE.SphereGeometry(.056,10,8),hoof,toeSide*.043,-.382,.085,knee);
+    toe.scale.set(.82,.68,1.08);
    }
-   const cleft=part(new THREE.BoxGeometry(.014,.055,.105),detailDark,0,-.397,.095,knee);
-   const sole=part(new THREE.CylinderGeometry(.078,.084,.02,10),mat('#302a25'),0,-.415,.018,knee);
-   sole.rotation.x=.06;
-   part(new THREE.SphereGeometry(.055,8,6),hoof,0,-.37,-.065,knee).scale.set(1,.55,1);
-   legs.push({hip,knee,hoof:hoofMesh,front:lz>0,side:lx,phase:(lx>0?Math.PI:0)+(lz>0?0:Math.PI/2)});
+   const cleft=part(new THREE.BoxGeometry(.012,.038,.075),detailDark,0,-.397,.145,knee);
+   const sole=part(new THREE.SphereGeometry(.083,10,7),mat('#302a25'),0,-.416,.025,knee);
+   sole.scale.set(1,.16,1.12);
+   legs.push({hip,knee,hoof:hoofMesh,upper,lower,front:lz>0,side:lx,phase:(lx>0?Math.PI:0)+(lz>0?0:Math.PI/2)});
   }
   // Udder, teats, and a flexible tail make the silhouette read as a dairy cow.
   const udder=part(new THREE.SphereGeometry(.2,14,10),muzzleMaterial,0,.77,.02);udder.scale.set(1.04,.74,1.22);
