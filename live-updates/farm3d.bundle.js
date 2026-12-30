@@ -33211,6 +33211,59 @@ void main() {
   cliffMossCurtains.castShadow = false;
   cliffMossCurtains.receiveShadow = true;
   outerMeadow.add(cliffMossCurtains);
+  var cliffGrooveGeometry = new BoxGeometry(1, 1, 1);
+  var cliffGrooveMaterial = mat("#555b53", 1);
+  var cliffGrooves = new InstancedMesh(cliffGrooveGeometry, cliffGrooveMaterial, 320);
+  var groovePalette = ["#555b53", "#77776a", "#4d554e", "#8a8372", "#62675e"];
+  for (let i = 0; i < 320; i++) {
+    const perimeter = i * 61 % 320 / 320 * 4;
+    const edge = perimeter < 1 ? "north" : perimeter < 2 ? "east" : perimeter < 3 ? "south" : "west";
+    const t = perimeter % 1;
+    let x = edge === "north" ? -islandHalfWidth + t * islandHalfWidth * 2 : edge === "south" ? islandHalfWidth - t * islandHalfWidth * 2 : edge === "east" ? islandHalfWidth : -islandHalfWidth;
+    let z = edge === "east" ? -islandHalfDepth + t * islandHalfDepth * 2 : edge === "west" ? islandHalfDepth - t * islandHalfDepth * 2 : edge === "north" ? -islandHalfDepth : islandHalfDepth;
+    const outward = 0.45 + outerRand() * 1.05;
+    if (edge === "north") z -= outward;
+    else if (edge === "south") z += outward;
+    else if (edge === "east") x += outward;
+    else x -= outward;
+    const length = 0.28 + outerRand() * 0.92, width = 0.035 + outerRand() * 0.085;
+    cliffDummy.position.set(x, -0.55 - length * 0.5, z);
+    cliffDummy.rotation.set((outerRand() - 0.5) * 0.12, edge === "east" || edge === "west" ? Math.PI / 2 : 0, (outerRand() - 0.5) * 0.1);
+    cliffDummy.scale.set(edge === "east" || edge === "west" ? 0.045 : width, length, edge === "east" || edge === "west" ? width : 0.045);
+    cliffDummy.updateMatrix();
+    cliffGrooves.setMatrixAt(i, cliffDummy.matrix);
+    cliffGrooves.setColorAt(i, new Color(groovePalette[i % groovePalette.length]).multiplyScalar(0.82 + outerRand() * 0.3));
+  }
+  cliffGrooves.instanceMatrix.needsUpdate = true;
+  if (cliffGrooves.instanceColor) cliffGrooves.instanceColor.needsUpdate = true;
+  cliffGrooves.castShadow = false;
+  cliffGrooves.receiveShadow = false;
+  outerMeadow.add(cliffGrooves);
+  var cliffMineralVeins = new InstancedMesh(new BoxGeometry(1, 1, 1), mat("#aaa28a", 1), 96);
+  for (let i = 0; i < 96; i++) {
+    const perimeter = i * 47 % 96 / 96 * 4;
+    const edge = perimeter < 1 ? "north" : perimeter < 2 ? "east" : perimeter < 3 ? "south" : "west";
+    const t = perimeter % 1;
+    let x = edge === "north" ? -islandHalfWidth + t * islandHalfWidth * 2 : edge === "south" ? islandHalfWidth - t * islandHalfWidth * 2 : edge === "east" ? islandHalfWidth : -islandHalfWidth;
+    let z = edge === "east" ? -islandHalfDepth + t * islandHalfDepth * 2 : edge === "west" ? islandHalfDepth - t * islandHalfDepth * 2 : edge === "north" ? -islandHalfDepth : islandHalfDepth;
+    const outward = 0.55 + outerRand() * 0.9;
+    if (edge === "north") z -= outward;
+    else if (edge === "south") z += outward;
+    else if (edge === "east") x += outward;
+    else x -= outward;
+    const length = 0.35 + outerRand() * 0.85;
+    cliffDummy.position.set(x, -0.68 - length * 0.5, z);
+    cliffDummy.rotation.set(0, edge === "east" || edge === "west" ? Math.PI / 2 : 0, (outerRand() - 0.5) * 0.06);
+    cliffDummy.scale.set(edge === "east" || edge === "west" ? 0.035 : 0.045, length, edge === "east" || edge === "west" ? 0.045 : 0.035);
+    cliffDummy.updateMatrix();
+    cliffMineralVeins.setMatrixAt(i, cliffDummy.matrix);
+    cliffMineralVeins.setColorAt(i, new Color(i % 2 === 0 ? "#aaa28a" : "#8e9682").multiplyScalar(0.86 + outerRand() * 0.22));
+  }
+  cliffMineralVeins.instanceMatrix.needsUpdate = true;
+  if (cliffMineralVeins.instanceColor) cliffMineralVeins.instanceColor.needsUpdate = true;
+  cliffMineralVeins.castShadow = false;
+  cliffMineralVeins.receiveShadow = false;
+  outerMeadow.add(cliffMineralVeins);
   var pondRipples = [];
   for (let i = 0; i < 3; i++) {
     const ring = new Mesh(new TorusGeometry(0.34 + i * 0.28, 0.018, 5, 32), new MeshBasicMaterial({ color: "#d1edf0", transparent: true, opacity: 0.36, depthWrite: false }));
