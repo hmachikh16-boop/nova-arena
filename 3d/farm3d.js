@@ -3,6 +3,11 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
 const $=s=>document.querySelector(s);
 const host=$('#stage');
+let pomegranateWindBatches=[];
+let pomegranateWindLastUpdate=0;
+const pomegranateWindDummy=new THREE.Object3D();
+const pomegranateWindQuaternion=new THREE.Quaternion();
+const pomegranateWindEuler=new THREE.Euler();
 const crops={
  wheat:{name:'القمح',emoji:'🌾',value:8,days:2,color:'#e7c45d'},
  carrot:{name:'الجزر',emoji:'🥕',value:14,days:3,color:'#e68b45'},
@@ -858,6 +863,35 @@ function addFruitOrchard(){
 /* Premium pomegranate orchard estate: sold as a complete, fenced working property. */
 const POMEGRANATE_ORCHARD_COST=450;
 const pomegranatePurchasePoint=new THREE.Vector3(25.9,0,0);
+function registerPomegranateWind(mesh,amplitude,phaseOffset=0){
+ const positions=[],quaternions=[],scales=[],phases=[];
+ const position=new THREE.Vector3(),quaternion=new THREE.Quaternion(),scale=new THREE.Vector3(),matrix=new THREE.Matrix4();
+ for(let i=0;i<mesh.count;i++){
+  mesh.getMatrixAt(i,matrix);matrix.decompose(position,quaternion,scale);
+  positions.push(position.clone());quaternions.push(quaternion.clone());scales.push(scale.clone());
+  phases.push((i%37)*.31+phaseOffset);
+ }
+ pomegranateWindBatches.push({mesh,amplitude,positions,quaternions,scales,phases});
+}
+function updatePomegranateWind(t,strength=1){
+ if(t-pomegranateWindLastUpdate<.08)return;
+ pomegranateWindLastUpdate=t;
+ const axisX=.22,axisZ=.98;
+ pomegranateWindBatches.forEach(batch=>{
+  const {mesh,amplitude,positions,quaternions,scales,phases}=batch;
+  for(let i=0;i<mesh.count;i++){
+   const sway=Math.sin(t*1.05+phases[i]) * amplitude * strength;
+   pomegranateWindEuler.set(sway*.28,0,sway);
+   pomegranateWindQuaternion.setFromEuler(pomegranateWindEuler);
+   pomegranateWindDummy.position.copy(positions[i]);
+   pomegranateWindDummy.quaternion.copy(quaternions[i]).multiply(pomegranateWindQuaternion);
+   pomegranateWindDummy.scale.copy(scales[i]);
+   pomegranateWindDummy.updateMatrix();
+   mesh.setMatrixAt(i,pomegranateWindDummy.matrix);
+  }
+  mesh.instanceMatrix.needsUpdate=true;
+ });
+}
 function addPomegranateOrchard(){
  const estate=new THREE.Group();scene.add(estate);
  const land= new THREE.Mesh(new THREE.BoxGeometry(24.5,.07,30.5),makeFarmTexture('#8c9c68',['#a8b87e','#718654','#b7b985'],207));
@@ -969,6 +1003,7 @@ function addPomegranateOrchard(){
   ti++;
  }));
  [trunkMesh,branches,canopy,leafClusters,fruit,fruitShines,fruitCrowns,blossomPetals,blossomCenters,rootRings].forEach(m=>{m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true;m.castShadow=true;estate.add(m)});
+ registerPomegranateWind(canopy,.012,0);registerPomegranateWind(leafClusters,.052,1.7);registerPomegranateWind(fruit,.022,3.1);registerPomegranateWind(blossomPetals,.038,2.4);
  /* Refined rural pomegranate packing shed: stone base, timber frame and tiled gable roof. */
  const shed=new THREE.Group();shed.position.set(39.6,0,-6.65);estate.add(shed);
  const shedStone=mat('#a99b7e'),shedStoneLight=mat('#c4b394'),shedPlaster=mat('#d7c6a3'),roofTile=mat('#9e5039'),roofTileLight=mat('#bd6849'),iron=mat('#454b45');
