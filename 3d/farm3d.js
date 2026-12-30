@@ -1736,23 +1736,26 @@ const moteGeometry=new THREE.BufferGeometry();moteGeometry.setAttribute('positio
 const motes=new THREE.Points(moteGeometry,new THREE.PointsMaterial({color:'#fff0c4',size:.075,transparent:true,opacity:.48,depthWrite:false,sizeAttenuation:true}));scene.add(motes);
 
 function buildBeds(){
- const fieldSoil=mat('#ffffff');fieldSoil.map=soilTexture;fieldSoil.map.repeat.set(4,3);
- const fieldBase=new THREE.Mesh(new THREE.BoxGeometry(15.05,.04,15.45),fieldSoil);
- fieldBase.position.set(0,-.015,1.28);fieldBase.receiveShadow=true;grid.add(fieldBase);
+ // One continuous square field; 120 logical work cells remain invisible to the player.
+ const fieldSoil=mat('#ffffff');fieldSoil.map=soilTexture;fieldSoil.map.repeat.set(4,4);
+ const fieldBase=new THREE.Mesh(new THREE.BoxGeometry(15.62,.09,15.62),fieldSoil);
+ fieldBase.position.set(0,.005,1.28);fieldBase.receiveShadow=true;grid.add(fieldBase);
  for(let i=0;i<120;i++){
-  const col=i%10,row=Math.floor(i/10),x=(col-4.5)*1.45,z=(row-4.5)*1.28;
+  const col=i%10,row=Math.floor(i/10),x=(col-4.5)*1.3,z=(row-5.5)*1.3+1.28;
   const group=new THREE.Group();group.position.set(x,0,z);grid.add(group);
-  const border=box(group,1.31,.15,1.12,wood,0,.09,0);
-  const dirt=box(group,1.18,.12,.98,soil,0,.19,0);
+  // Adjacent soil panels meet edge-to-edge, hiding the old separated wooden planter borders.
+  const border=box(group,1.3,.055,1.3,fieldSoil,0,.075,0);
+  const dirt=box(group,1.292,.035,1.292,soil,0,.12,0);
   const lines=new THREE.Group();
   for(let k=-1;k<=1;k++){
-    box(lines,.045,.025,.87,soilDark,k*.28,.27,0);
+    box(lines,.035,.018,1.12,soilDark,k*.31,.148,0);
     const ridge=new THREE.Mesh(ridgeGeometry,ridgeMat);
-    ridge.position.set(k*.28+.105,.275,0);ridge.receiveShadow=true;lines.add(ridge);
+    ridge.scale.set(1,1,1.28);
+    ridge.position.set(k*.31+.105,.15,0);ridge.receiveShadow=true;lines.add(ridge);
    }
   group.add(lines);
-  const hit=new THREE.Mesh(new THREE.BoxGeometry(1.42,.6,1.28),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));
-  hit.position.y=.27;hit.userData.plot=i;group.add(hit);
+  const hit=new THREE.Mesh(new THREE.BoxGeometry(1.3,.62,1.3),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));
+  hit.position.y=.25;hit.userData.plot=i;group.add(hit);
   plotViews.push({group,border,dirt,hit,lines});
  }
 }
@@ -1827,9 +1830,13 @@ function startFarmJob(type){
  const indices=[...selectedPlots].filter(i=>{const p=game.plots[i];return type==='plow'?!p.crop&&!p.tilled:type==='plant'?p.tilled&&!p.crop&&!p.weed&&game.seeds>0:isRipe(p)});
  if(!indices.length){say('لا توجد قطع مناسبة لهذه المهمة في التحديد.');return}
  if(type==='plant'&&game.seeds<indices.length){say('تحتاج إلى '+indices.length+' بذرة لإكمال زراعة كل القطع المحددة.');return}
- farmJob={type,plots:indices,index:0,progress:0,crop:selectedCrop,workerStarts:[],tractorStart:new THREE.Vector3(-12.75,.02,6.25)};
+ farmJob={type,plots:indices,index:0,progress:0,crop:selectedCrop,workerStarts:[],tractorStart:new THREE.Vector3(-9.2,.08,7.6)};
+ // The tractor was built hidden and never made visible when a plough job began.
+ // Explicitly reveal it at the field entrance before its first movement frame.
+ tractorActor.visible=type==='plow';
  tractorActor.position.copy(farmJob.tractorStart);
- workerActors.forEach((w,i)=>{w.group.visible=type!=='plow';w.group.position.set(-12.75+i*.75,.02,6.25);});
+ tractorActor.rotation.y=0;
+ workerActors.forEach((w,i)=>{w.group.visible=type!=='plow';w.group.position.set(-9.2+i*.75,.02,7.6);});
  farmJob.workerStarts=workerActors.map(w=>w.group.position.clone());
  farmJobStatus.classList.add('visible');farmJobStatus.querySelector('span').textContent=type==='plow'?'الجرار يستعد لحرث الأرض':type==='plant'?'العمال يستعدون لزراعة البذور':'العمال يستعدون للحصاد';
  farmJobStatus.querySelector('em').style.width='0%';
@@ -1957,7 +1964,7 @@ const selectionRaycaster=new THREE.Raycaster();
 function clearSelectionVisuals(){for(const mesh of selectionVisuals){scene.remove(mesh);mesh.geometry.dispose();mesh.material.dispose()}selectionVisuals.length=0}
 function showFarmSelection(){
  clearSelectionVisuals();
- selectedPlots.forEach(index=>{const p=plotViews[index];if(!p)return;const ring=new THREE.Mesh(new THREE.RingGeometry(.48,.59,28),new THREE.MeshBasicMaterial({color:'#ffe28a',side:THREE.DoubleSide,transparent:true,opacity:.98,depthWrite:false}));ring.rotation.x=-Math.PI/2;ring.position.set(p.group.position.x,.34,p.group.position.z);scene.add(ring);selectionVisuals.push(ring)});
+ selectedPlots.forEach(index=>{const p=plotViews[index];if(!p)return;const ring=new THREE.Mesh(new THREE.RingGeometry(.48,.59,28),new THREE.MeshBasicMaterial({color:'#ffe28a',side:THREE.DoubleSide,transparent:true,opacity:.98,depthWrite:false}));ring.rotation.x=-Math.PI/2;ring.position.set(p.group.position.x,.22,p.group.position.z);scene.add(ring);selectionVisuals.push(ring)});
  const count=selectedPlots.size,indices=[...selectedPlots];
  farmActionPanel.classList.toggle('visible',count>0);
  farmActionPanel.querySelector('#farmSelectionCount').textContent=count+' قطعة محددة';
@@ -1976,7 +1983,7 @@ function selectPlotsInRect(rect,additive=false){
  const bounds=renderer.domElement.getBoundingClientRect();
  const clipped={left:Math.max(rect.left,bounds.left),right:Math.min(rect.right,bounds.right),top:Math.max(rect.top,bounds.top),bottom:Math.min(rect.bottom,bounds.bottom)};
  if(clipped.right<=clipped.left||clipped.bottom<=clipped.top){showFarmSelection();return}
- const corners=[[-.72,-.64],[.72,-.64],[.72,.64],[-.72,.64]];
+ const corners=[[-.65,-.65],[.65,-.65],[.65,.65],[-.65,.65]];
  plotViews.forEach((plot,index)=>{
   const center=plot.group.position;
   const projected=corners.map(([x,z])=>new THREE.Vector3(center.x+x,.32,center.z+z).project(camera));
