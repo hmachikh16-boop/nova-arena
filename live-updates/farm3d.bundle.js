@@ -31419,6 +31419,20 @@ void main() {
     ranch.add(barn);
     box(barn, 9.2, 0.35, 6.5, stone, 0, 0.2, 0);
     box(barn, 8.8, 3.55, 6.05, wood, 0, 2.05, 0);
+    for (const z of [-3.08, 3.08]) {
+      box(barn, 9.05, 0.22, 0.16, mat("#887967"), 0, 0.43, z);
+      for (const x of [-4.35, 4.35]) box(barn, 0.42, 0.42, 0.22, mat("#9a8873"), x, 0.43, z);
+    }
+    for (const x of [-4.34, 4.34]) for (const z of [-3.02, 3.02]) box(barn, 0.2, 3.35, 0.2, woodLight, x, 2.08, z);
+    for (const y of [0.78, 3.28]) {
+      box(barn, 8.72, 0.13, 0.13, woodLight, 0, y, 3.13);
+      box(barn, 8.72, 0.13, 0.13, woodLight, 0, y, -3.13);
+      for (const side of [-1, 1]) box(barn, 0.13, 0.13, 5.95, woodLight, side * 4.43, y, 0);
+    }
+    for (const y of [0.72, 1.12, 2.92]) for (const side of [-1, 1]) box(barn, 2.45, 0.075, 0.075, woodLight, side * 3.08, y, 3.13);
+    box(barn, 1.12, 0.52, 0.09, soilDark, 0, 4.02, 3.12);
+    for (let x = -0.42; x <= 0.43; x += 0.28) box(barn, 0.075, 0.48, 0.11, woodLight, x, 4.02, 3.19);
+    box(barn, 1.28, 0.09, 0.12, woodLight, 0, 4.31, 3.18);
     for (let x = -4.1; x <= 4.11; x += 0.52) box(barn, 0.045, 3.25, 0.055, woodLight, x, 2.05, 3.06);
     for (const side of [-1, 1]) {
       const roof = box(barn, 5, 0.2, 7.1, mat("#82483a"), side * 2.2, 4.12, 0);
