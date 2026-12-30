@@ -54,8 +54,10 @@ const scene=new THREE.Scene();scene.background=new THREE.Color('#c5d8b4');scene.
 const camera=new THREE.OrthographicCamera(-16,16,12,-12,.1,420);camera.position.set(18,22,20);camera.lookAt(0,0,0);
 let renderer;
 try{
- renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'low-power',alpha:false});
- renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1));renderer.setSize(host.clientWidth,host.clientHeight);
+ renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance',alpha:false});
+ const initialRenderScale=(host.clientWidth>=2560||host.clientHeight>=1440)?(navigator.hardwareConcurrency<=4?.68:.82):1;
+ let adaptiveRenderScale=initialRenderScale,renderCostAverage=16,lastScaleAdjustment=0;
+ renderer.setPixelRatio(adaptiveRenderScale);renderer.setSize(host.clientWidth,host.clientHeight);
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
  renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;
  host.appendChild(renderer.domElement);
@@ -119,45 +121,51 @@ function makeFarmTexture(base,tones,seed,style='speckle'){
  return texture;
 }
 function makeIslandMeadowTexture(){
- const size=1024,canvas=document.createElement('canvas');canvas.width=size;canvas.height=size;
- const ctx=canvas.getContext('2d');ctx.fillStyle='#718e50';ctx.fillRect(0,0,size,size);
+ const maxTextureSize=renderer.capabilities.maxTextureSize||4096;
+ const size=maxTextureSize>=4096?4096:2048;
+ const canvas=document.createElement('canvas');canvas.width=size;canvas.height=size;
+ const ctx=canvas.getContext('2d',{alpha:false});ctx.fillStyle='#718e50';ctx.fillRect(0,0,size,size);
  let state=20261231;const rand=()=>{state=(state*1664525+1013904223)>>>0;return state/4294967296};
- /* Broad, softly blended meadow tones prevent a flat repeating green surface. */
- const patchColors=['#a5bd72','#557a42','#879f59','#b5bd7a','#496b3b','#91a96a','#c0c486','#66864a'];
- for(let i=0;i<88;i++){
-  const x=rand()*size,y=rand()*size,rx=28+rand()*112,ry=18+rand()*82;
+ /* Large, softly blended color fields retain natural meadow scale at true 4K texture density. */
+ const patchColors=['#a5bd72','#557a42','#879f59','#b5bd7a','#496b3b','#91a96a','#c0c486','#66864a','#7e9654','#a0ad68'];
+ for(let i=0;i<112;i++){
+  const x=rand()*size,y=rand()*size,rx=(28+rand()*112)*(size/1024),ry=(18+rand()*82)*(size/1024);
   const color=patchColors[Math.floor(rand()*patchColors.length)];
   ctx.save();ctx.translate(x,y);ctx.rotate(rand()*Math.PI);ctx.scale(1,ry/rx);
   const gradient=ctx.createRadialGradient(0,0,rx*.04,0,0,rx);
   gradient.addColorStop(0,color);gradient.addColorStop(.52,color);
   gradient.addColorStop(1,'rgba(113,142,80,0)');
-  ctx.globalAlpha=.11+rand()*.12;ctx.fillStyle=gradient;
+  ctx.globalAlpha=.12+rand()*.13;ctx.fillStyle=gradient;
   ctx.beginPath();ctx.ellipse(0,0,rx,rx,0,0,Math.PI*2);ctx.fill();ctx.restore();
  }
- /* Small natural color grains create a finer, less synthetic grass surface. */
- const grainTones=['#d0d49a','#b9c77d','#45683a','#527542','#9db36b','#785f3b','#c1b77b'];
- for(let i=0;i<42000;i++){
+ /* Fine mineral, dry grass and fresh grass grains. */
+ const grainTones=['#d0d49a','#b9c77d','#45683a','#527542','#9db36b','#785f3b','#c1b77b','#d5c994','#63834b'];
+ const grainCount=size===4096?168000:84000;
+ for(let i=0;i<grainCount;i++){
   ctx.globalAlpha=.07+rand()*.2;ctx.fillStyle=grainTones[Math.floor(rand()*grainTones.length)];
-  const x=rand()*size,y=rand()*size,w=.6+rand()*2.2,h=.45+rand()*1.25;
+  const x=rand()*size,y=rand()*size,w=.55+rand()*2.1,h=.4+rand()*1.2;
   ctx.fillRect(x,y,w,h);
  }
- /* Short tapered strokes read as tiny blades rather than square pixels. */
- for(let i=0;i<9000;i++){
-  ctx.globalAlpha=.12+rand()*.2;ctx.strokeStyle=rand()>.53?'#d0d79a':'#3f6738';
-  ctx.lineWidth=.45+rand()*.7;
-  const x=rand()*size,y=rand()*size,len=2+rand()*7,lean=(rand()-.5)*len*.8;
+ /* Thousands of fine curved blades give the ground a soft, individually detailed grass finish. */
+ const bladeCount=size===4096?26000:13000;
+ for(let i=0;i<bladeCount;i++){
+  const tone=rand();
+  ctx.globalAlpha=.11+rand()*.22;ctx.strokeStyle=tone>.72?'#d5d99c':tone>.38?'#a9bd77':'#3f6738';
+  ctx.lineWidth=.45+rand()*.85;
+  const x=rand()*size,y=rand()*size,len=2+rand()*9,lean=(rand()-.5)*len*.85;
   ctx.beginPath();ctx.moveTo(x,y);ctx.quadraticCurveTo(x+lean*.35,y-len*.5,x+lean,y-len);ctx.stroke();
  }
- /* A few muted dry-earth flecks add believable variation without resembling crop rows. */
- for(let i=0;i<1250;i++){
-  ctx.globalAlpha=.07+rand()*.11;ctx.fillStyle=rand()>.5?'#9b895b':'#806b49';
-  const x=rand()*size,y=rand()*size,rx=1.2+rand()*3.8,ry=.6+rand()*1.8;
+ /* Subtle soil flecks, tiny pebbly color notes and dry leaf fragments. */
+ const earthCount=size===4096?5200:2600;
+ for(let i=0;i<earthCount;i++){
+  ctx.globalAlpha=.07+rand()*.13;ctx.fillStyle=rand()>.5?'#9b895b':'#806b49';
+  const x=rand()*size,y=rand()*size,rx=.8+rand()*4.2,ry=.45+rand()*2.1;
   ctx.beginPath();ctx.ellipse(x,y,rx,ry,rand()*Math.PI,0,Math.PI*2);ctx.fill();
  }
  ctx.globalAlpha=1;
  const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;
  texture.wrapS=THREE.RepeatWrapping;texture.wrapT=THREE.RepeatWrapping;
- texture.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
+ texture.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
  texture.generateMipmaps=true;texture.minFilter=THREE.LinearMipmapLinearFilter;texture.magFilter=THREE.LinearFilter;
  return texture;
 }
@@ -3003,7 +3011,17 @@ function animate(now=0){requestAnimationFrame(animate);if(now-lastRenderTime<FRA
    }
    const phase=t*a.walkSpeed+a.phase,px=Math.sin(phase)*a.roamX,pz=Math.cos(phase*.72)*a.roamZ,dx=Math.cos(phase)*a.roamX*a.walkSpeed,dz=-Math.sin(phase*.72)*.72*a.roamZ*a.walkSpeed;a.group.position.x=a.baseX+px;a.group.position.z=a.baseZ+pz;a.group.position.y=.12+Math.abs(Math.sin(phase*2.1))*.025;a.group.rotation.y=Math.atan2(dx,dz);if(a.head)a.head.rotation.z=Math.sin(t*1.15+a.phase)*.055;if(a.tail)a.tail.rotation.z=Math.sin(t*1.8+a.phase)*.16;a.legs?.forEach((leg,j)=>{leg.rotation.x=Math.sin(phase*2.3+a.phase+(j%2)*Math.PI)*.22});
   });
- controls.update();renderer.render(scene,camera)}
+ controls.update();
+ const renderStart=performance.now();renderer.render(scene,camera);
+ const renderCost=performance.now()-renderStart;renderCostAverage=renderCostAverage*.9+renderCost*.1;
+ if(now-lastScaleAdjustment>1800){
+  const nextScale=renderCostAverage>25?Math.max(.5,adaptiveRenderScale-.07):renderCostAverage<13?Math.min(1,adaptiveRenderScale+.035):adaptiveRenderScale;
+  if(Math.abs(nextScale-adaptiveRenderScale)>.005){
+   adaptiveRenderScale=nextScale;renderer.setPixelRatio(adaptiveRenderScale);
+   renderer.setSize(host.clientWidth,host.clientHeight,false);lastScaleAdjustment=now;
+  }
+ }
+}
 animate();
-const resize=new ResizeObserver(()=>{const w=Math.max(1,host.clientWidth),h=Math.max(1,host.clientHeight),aspect=w/h,frustum=17;renderer.setSize(w,h);camera.left=-frustum*aspect/1.35;camera.right=frustum*aspect/1.35;camera.top=frustum/1.35;camera.bottom=-frustum/1.35;camera.updateProjectionMatrix();if(cameraFitOnResize)fitWholeIsland()});resize.observe(host);
+const resize=new ResizeObserver(()=>{const w=Math.max(1,host.clientWidth),h=Math.max(1,host.clientHeight),aspect=w/h,frustum=17;renderer.setSize(w,h,false);camera.left=-frustum*aspect/1.35;camera.right=frustum*aspect/1.35;camera.top=frustum/1.35;camera.bottom=-frustum/1.35;camera.updateProjectionMatrix();if(cameraFitOnResize)fitWholeIsland()});resize.observe(host);
 window.addEventListener('beforeunload',()=>{save();persistFarmCamera()});window.addEventListener('pagehide',persistFarmCamera);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')persistFarmCamera()});setInterval(save,15000);
