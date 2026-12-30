@@ -30141,10 +30141,15 @@ void main() {
   controls.screenSpacePanning = true;
   controls.enablePan = true;
   controls.mouseButtons = { LEFT: MOUSE.PAN, MIDDLE: MOUSE.DOLLY, RIGHT: MOUSE.ROTATE };
-  controls.minPolarAngle = 0.78;
-  controls.maxPolarAngle = 1.23;
-  controls.minZoom = 0.72;
-  controls.maxZoom = 1.75;
+  controls.minPolarAngle = 0.35;
+  controls.maxPolarAngle = 1.48;
+  controls.minZoom = 0.045;
+  controls.maxZoom = 2.4;
+  controls.rotateSpeed = 0.8;
+  controls.zoomSpeed = 1;
+  controls.enableRotate = true;
+  camera.far = 1e3;
+  camera.updateProjectionMatrix();
   controls.update();
   var cameraFollowEnabled = true;
   controls.addEventListener("start", () => {
@@ -33195,6 +33200,43 @@ void main() {
   farmerHint.innerHTML = '<b style="color:#f2d99b">\u0627\u0644\u062A\u062D\u0643\u0645 \u0628\u0627\u0644\u0645\u0632\u0627\u0631\u0639 \u0648\u0627\u0644\u0643\u0627\u0645\u064A\u0631\u0627</b><br>W A S D \xB7 \u062D\u0631\u0643\u0629 &nbsp; | &nbsp; Shift \xB7 \u062C\u0631\u064A<br>Space \xB7 \u0642\u0641\u0632 &nbsp; | &nbsp; E \xB7 \u062A\u0641\u0627\u0639\u0644<br>\u0627\u0633\u062D\u0628 \u0628\u0632\u0631 \u0627\u0644\u0641\u0623\u0631\u0629 \u0627\u0644\u0623\u064A\u0633\u0631 \u0644\u062A\u062D\u0631\u064A\u0643 \u0627\u0644\u0645\u0634\u0647\u062F \xB7 C \u0644\u0625\u0639\u0627\u062F\u0629 \u0627\u0644\u062A\u0645\u0631\u0643\u0632';
   if (getComputedStyle(host).position === "static") host.style.position = "relative";
   host.appendChild(farmerHint);
+  var cameraTools = document.createElement("div");
+  cameraTools.style.cssText = "position:absolute;right:14px;top:14px;z-index:9;display:flex;flex-wrap:wrap;gap:7px;max-width:min(94%,420px);direction:rtl;pointer-events:auto";
+  cameraTools.innerHTML = '<button type="button" data-cam="fit" title="\u0625\u0638\u0647\u0627\u0631 \u0643\u0627\u0645\u0644 \u0627\u0644\u062C\u0632\u064A\u0631\u0629">\u0639\u0631\u0636 \u0627\u0644\u062C\u0632\u064A\u0631\u0629 \u0643\u0627\u0645\u0644\u0629</button><button type="button" data-cam="left" title="\u062A\u062F\u0648\u064A\u0631 \u0627\u0644\u0645\u0646\u0638\u0648\u0631 \u0644\u0644\u064A\u0633\u0627\u0631">\u21B6 \u062A\u062F\u0648\u064A\u0631</button><button type="button" data-cam="right" title="\u062A\u062F\u0648\u064A\u0631 \u0627\u0644\u0645\u0646\u0638\u0648\u0631 \u0644\u0644\u064A\u0645\u064A\u0646">\u062A\u062F\u0648\u064A\u0631 \u21B7</button>';
+  cameraTools.querySelectorAll("button").forEach((button) => {
+    button.style.cssText = "border:1px solid rgba(255,255,255,.32);border-radius:10px;padding:8px 11px;background:rgba(28,43,29,.88);color:#fff;font:600 12px system-ui,sans-serif;cursor:pointer;box-shadow:0 3px 12px #0003";
+    button.addEventListener("mouseenter", () => button.style.background = "rgba(74,100,58,.96)");
+    button.addEventListener("mouseleave", () => button.style.background = "rgba(28,43,29,.88)");
+  });
+  host.appendChild(cameraTools);
+  function fitWholeIsland() {
+    const target = new Vector3(0, 0, 0), direction = camera.position.clone().sub(controls.target).normalize();
+    controls.target.copy(target);
+    camera.position.copy(target).addScaledVector(direction, 360);
+    const fitWidth = (camera.right - camera.left) / 296.9, fitDepth = (camera.top - camera.bottom) / 254.4;
+    camera.zoom = Math.min(fitWidth, fitDepth) * 0.9;
+    camera.updateProjectionMatrix();
+    cameraFollowEnabled = false;
+    controls.update();
+  }
+  function rotateFarmView(direction) {
+    controls.rotateLeft(direction * Math.PI / 10);
+    controls.update();
+    cameraFollowEnabled = false;
+  }
+  cameraTools.addEventListener("click", (event) => {
+    const action2 = event.target.closest("button")?.dataset.cam;
+    if (action2 === "fit") {
+      fitWholeIsland();
+      say("\u062A\u0645 \u0625\u0638\u0647\u0627\u0631 \u0627\u0644\u062C\u0632\u064A\u0631\u0629 \u0643\u0627\u0645\u0644\u0629.");
+    } else if (action2 === "left") {
+      rotateFarmView(1);
+      say("\u062A\u0645 \u062A\u062F\u0648\u064A\u0631 \u0627\u0644\u0645\u0646\u0638\u0648\u0631 \u0644\u0644\u064A\u0633\u0627\u0631.");
+    } else if (action2 === "right") {
+      rotateFarmView(-1);
+      say("\u062A\u0645 \u062A\u062F\u0648\u064A\u0631 \u0627\u0644\u0645\u0646\u0638\u0648\u0631 \u0644\u0644\u064A\u0645\u064A\u0646.");
+    }
+  });
   var farmerKeyName = (e) => ({ ArrowUp: "w", ArrowLeft: "a", ArrowDown: "s", ArrowRight: "d", " ": "space" })[e.key] || e.key.toLowerCase();
   function recenterFarmCamera() {
     const next = new Vector3(farmerActor.group.position.x, 0.45, farmerActor.group.position.z), shift = next.clone().sub(controls.target);
@@ -33211,6 +33253,17 @@ void main() {
       e.preventDefault();
       recenterFarmCamera();
       say("\u062A\u0645\u062A \u0625\u0639\u0627\u062F\u0629 \u062A\u0648\u0633\u064A\u0637 \u0627\u0644\u0643\u0627\u0645\u064A\u0631\u0627 \u0639\u0644\u0649 \u0627\u0644\u0645\u0632\u0627\u0631\u0639.");
+      return;
+    }
+    if (key === "f") {
+      e.preventDefault();
+      fitWholeIsland();
+      say("\u062A\u0645 \u0625\u0638\u0647\u0627\u0631 \u0627\u0644\u062C\u0632\u064A\u0631\u0629 \u0643\u0627\u0645\u0644\u0629.");
+      return;
+    }
+    if (key === "q" || key === "r") {
+      e.preventDefault();
+      rotateFarmView(key === "q" ? 1 : -1);
       return;
     }
     if (["w", "a", "s", "d", "shift", "space", "e"].includes(key)) {
