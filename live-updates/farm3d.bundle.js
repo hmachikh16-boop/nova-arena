@@ -33293,6 +33293,34 @@ void main() {
   cliffStrataBands.castShadow = false;
   cliffStrataBands.receiveShadow = false;
   outerMeadow.add(cliffStrataBands);
+  var cliffTalusGeometry = new DodecahedronGeometry(0.24, 0);
+  var cliffTalusMaterial = mat("#77786b", 1);
+  var cliffTalusField = new InstancedMesh(cliffTalusGeometry, cliffTalusMaterial, 460);
+  var talusPalette = ["#666b61", "#858274", "#9a907b", "#555e58", "#777064", "#a39a84"];
+  for (let i = 0; i < 460; i++) {
+    const perimeter = i * 131 % 460 / 460 * 4;
+    const edge = perimeter < 1 ? "north" : perimeter < 2 ? "east" : perimeter < 3 ? "south" : "west";
+    const t = perimeter % 1;
+    let x = edge === "north" ? -islandHalfWidth + t * islandHalfWidth * 2 : edge === "south" ? islandHalfWidth - t * islandHalfWidth * 2 : edge === "east" ? islandHalfWidth : -islandHalfWidth;
+    let z = edge === "east" ? -islandHalfDepth + t * islandHalfDepth * 2 : edge === "west" ? islandHalfDepth - t * islandHalfDepth * 2 : edge === "north" ? -islandHalfDepth : islandHalfDepth;
+    const outward = 1.05 + outerRand() * 2.25;
+    if (edge === "north") z -= outward;
+    else if (edge === "south") z += outward;
+    else if (edge === "east") x += outward;
+    else x -= outward;
+    cliffDummy.position.set(x, -1.35 - outerRand() * 1.05, z);
+    cliffDummy.rotation.set(outerRand() * Math.PI, (outerRand() - 0.5) * Math.PI, outerRand() * Math.PI);
+    const size = 0.48 + outerRand() * 1.15;
+    cliffDummy.scale.set(size, 0.28 + outerRand() * 0.48, size * (0.55 + outerRand() * 0.7));
+    cliffDummy.updateMatrix();
+    cliffTalusField.setMatrixAt(i, cliffDummy.matrix);
+    cliffTalusField.setColorAt(i, new Color(talusPalette[i % talusPalette.length]).multiplyScalar(0.78 + outerRand() * 0.34));
+  }
+  cliffTalusField.instanceMatrix.needsUpdate = true;
+  if (cliffTalusField.instanceColor) cliffTalusField.instanceColor.needsUpdate = true;
+  cliffTalusField.castShadow = false;
+  cliffTalusField.receiveShadow = true;
+  outerMeadow.add(cliffTalusField);
   var pondRipples = [];
   for (let i = 0; i < 3; i++) {
     const ring = new Mesh(new TorusGeometry(0.34 + i * 0.28, 0.018, 5, 32), new MeshBasicMaterial({ color: "#d1edf0", transparent: true, opacity: 0.36, depthWrite: false }));
