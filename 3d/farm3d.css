@@ -3,7 +3,7 @@
 /* Visual polish: soft cinematic framing without post-processing cost. */
 .viewport{isolation:isolate;box-shadow:0 24px 70px #0007,inset 0 0 0 1px #f5f0d0aa}
 .viewport:after{content:"";position:absolute;inset:0;pointer-events:none;z-index:1;background:linear-gradient(180deg,#f8edcf18 0%,transparent 27%,transparent 72%,#17271920 100%),radial-gradient(ellipse at center,transparent 58%,#15251b26 100%)}
-#stage canvas{filter:saturate(1.15) contrast(1.045) brightness(1.015)}
+#stage canvas{filter:saturate(1.19) contrast(1.06) brightness(1.025)}
 .scene-label{box-shadow:0 8px 24px #101b1260}
 .panel{background:linear-gradient(145deg,#2b402fef,#18271ff2);box-shadow:0 12px 30px #0003,inset 0 1px #ffffff0b}
 .tool,.crop,.animal-shop button,.action{transition:transform .16s ease,border-color .16s ease,background .16s ease,box-shadow .16s ease}
