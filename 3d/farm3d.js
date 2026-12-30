@@ -1782,7 +1782,7 @@ function startFarmJob(type){
  const indices=[...selectedPlots].filter(i=>{const p=game.plots[i];return type==='plow'?!p.crop&&!p.tilled:type==='plant'?p.tilled&&!p.crop&&!p.weed&&game.seeds>0:isRipe(p)});
  if(!indices.length){say('لا توجد قطع مناسبة لهذه المهمة في التحديد.');return}
  if(type==='plant'&&game.seeds<indices.length){say('تحتاج إلى '+indices.length+' بذرة لإكمال زراعة كل القطع المحددة.');return}
- farmJob={type,plots:indices,index:0,progress:0,workerStarts:[],tractorStart:new THREE.Vector3(-12.75,.02,6.25)};
+ farmJob={type,plots:indices,index:0,progress:0,crop:selectedCrop,workerStarts:[],tractorStart:new THREE.Vector3(-12.75,.02,6.25)};
  tractorActor.position.copy(farmJob.tractorStart);
  workerActors.forEach((w,i)=>{w.group.visible=type!=='plow';w.group.position.set(-12.75+i*.75,.02,6.25);});
  farmJob.workerStarts=workerActors.map(w=>w.group.position.clone());
@@ -1807,14 +1807,14 @@ function updateFarmJob(delta,t){
  farmJobStatus.querySelector('em').style.width=((job.index+job.progress)/job.plots.length*100)+'%';
  if(job.progress>=1){
   const p=game.plots[job.plots[job.index]];
-  if(job.type==='plow'){p.tilled=true;p.water=0}
-  else if(job.type==='plant'){p.crop=true;p.kind=selectedCrop;p.age=0;p.water=0;game.seeds--}
+  if(job.type==='plow'){p.tilled=true;p.weed=false;p.water=0}
+  else if(job.type==='plant'){p.crop=true;p.kind=job.crop;p.age=0;p.water=0;game.seeds--}
   else{const crop=crops[p.kind]||crops.wheat;p.crop=false;p.age=0;p.water=0;p.fertility=Math.max(0,p.fertility-15);game.stock++;game.stockValue+=crop.value}
   job.index++;job.progress=0;job.tractorStart=tractorActor.position.clone();job.workerStarts=workerActors.map(w=>w.group.position.clone());
   if(job.index>=job.plots.length){
    const completed=job.plots.length;farmJob=null;tractorActor.visible=false;workerActors.forEach(w=>w.group.visible=false);
    farmJobStatus.classList.remove('visible');refreshPlots();selectedPlots.clear();showFarmSelection();
-   say(job.type==='plow'?'أنهى الجرار حرث '+completed+' قطعة أرض.':job.type==='plant'?'أنهى العمال زراعة '+completed+' قطعة بمحصول '+crops[selectedCrop].name+'.':'أنهى العمال حصاد '+completed+' قطعة وأضيف المحصول إلى المخزن.');
+   say(job.type==='plow'?'أنهى الجرار حرث '+completed+' قطعة أرض.':job.type==='plant'?'أنهى العمال زراعة '+completed+' قطعة بمحصول '+crops[job.crop].name+'.':'أنهى العمال حصاد '+completed+' قطعة وأضيف المحصول إلى المخزن.');
   }
  }
 }
