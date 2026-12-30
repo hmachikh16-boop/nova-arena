@@ -31554,16 +31554,26 @@ void main() {
       skull.scale.set(0.78, 0.9, 0.92);
       const muzzleMesh = part(new SphereGeometry(0.25, 12, 9), muzzleMaterial, 0, -0.17, 0.43, headPivot);
       muzzleMesh.scale.set(1.08, 0.7, 0.72);
+      const ears = [], eyes = [];
       for (const side of [-1, 1]) {
-        const ear = part(new SphereGeometry(0.19, 9, 7), coatMaterial, side * 0.32, 0.12, 0.02, headPivot);
+        const earPivot = new Group();
+        earPivot.position.set(side * 0.3, 0.12, 0.02);
+        headPivot.add(earPivot);
+        const ear = part(new SphereGeometry(0.19, 10, 8), coatMaterial, side * 0.06, 0, 0, earPivot);
         ear.scale.set(1.5, 0.42, 0.7);
         ear.rotation.z = side * 0.22;
+        const innerEar = part(new SphereGeometry(0.115, 8, 6), muzzleMaterial, side * 0.065, -0.012, 0.035, earPivot);
+        innerEar.scale.set(1.25, 0.35, 0.65);
+        ears.push({ pivot: earPivot, side });
         const hornMesh = part(new ConeGeometry(0.075, 0.28, 7), horn, side * 0.22, 0.43, 0.05, headPivot);
         hornMesh.rotation.z = side * -0.24;
-        part(new SphereGeometry(0.052, 8, 7), mat("#211f1c"), side * 0.19, 0.13, 0.36, headPivot);
+        const eye = part(new SphereGeometry(0.052, 8, 7), mat("#211f1c"), side * 0.19, 0.13, 0.36, headPivot);
         part(new SphereGeometry(0.025, 7, 6), mat("#f5e7d0"), side * 0.205, 0.15, 0.385, headPivot);
+        eyes.push(eye);
         part(new SphereGeometry(0.035, 7, 6), mat("#754c46"), side * 0.105, -0.17, 0.62, headPivot);
       }
+      const jaw = part(new SphereGeometry(0.19, 10, 7), muzzleMaterial, 0, -0.29, 0.35, headPivot);
+      jaw.scale.set(1, 0.36, 0.8);
       const legs = [];
       for (const [lx, lz] of [[-0.48, 0.42], [0.48, 0.42], [-0.48, -0.42], [0.48, -0.42]]) {
         const hip = new Group();
@@ -31579,7 +31589,8 @@ void main() {
       }
       const udder = part(new SphereGeometry(0.2, 10, 8), muzzleMaterial, 0, 0.77, 0.02);
       udder.scale.set(1, 0.7, 1.2);
-      for (const [ux, uz] of [[-0.1, 0.1], [0.1, 0.1], [-0.1, -0.1], [0.1, -0.1]]) part(new CylinderGeometry(0.025, 0.022, 0.12, 6), pink, ux, 0.63, uz);
+      const teats = [];
+      for (const [ux, uz] of [[-0.1, 0.1], [0.1, 0.1], [-0.1, -0.1], [0.1, -0.1]]) teats.push(part(new CylinderGeometry(0.025, 0.022, 0.12, 6), pink, ux, 0.63, uz));
       const tailPivot = new Group();
       tailPivot.position.set(0, 1.28, -0.92);
       cow.add(tailPivot);
@@ -31587,7 +31598,7 @@ void main() {
       tailStem.rotation.x = -0.24;
       const tailTuft = part(new SphereGeometry(0.105, 8, 7), spotMaterial, 0, -0.62, -0.11, tailPivot);
       tailTuft.scale.set(0.72, 1.45, 0.72);
-      return { group: cow, head: headPivot, tail: tailPivot, legs, phase: index * 2.17, homeX: x, homeZ: z, targetX: x, targetZ: z, state: index % 3 === 0 ? "graze" : "walk", stateTimer: 2.5 + index * 0.8, roamX: 1.15 + index % 2 * 0.35, roamZ: 1.35, speed: 0.52 + index % 3 * 0.07, turn };
+      return { group: cow, head: headPivot, jaw, ears, eyes, udder, teats, tail: tailPivot, legs, phase: index * 2.17, homeX: x, homeZ: z, targetX: x, targetZ: z, state: index % 3 === 0 ? "graze" : "walk", stateTimer: 2.5 + index * 0.8, roamX: 1.15 + index % 2 * 0.35, roamZ: 1.35, speed: 0.52 + index % 3 * 0.07, turn, blinkAt: 3 + index * 1.7, blink: 0 };
     };
     const cows = [makeCow(58.8, 5.5, 0.9, 0.3, 0), makeCow(64.2, 7.4, 1.02, -0.35, 1), makeCow(70.1, 5.6, 0.88, 0.65, 2), makeCow(60.5, 12.2, 0.92, -0.2, 3)];
     cattleActors = cows;
@@ -33726,8 +33737,8 @@ void main() {
         const distance = Math.hypot(dx, dz);
         if (distance > 0.16) {
           const step = Math.min(distance, cow.speed * delta);
-          cow.group.position.x += dx / distance * step;
-          cow.group.position.z += dz / distance * step;
+          cow.group.position.x = MathUtils.clamp(cow.group.position.x + dx / distance * step, 56.1, 74.8);
+          cow.group.position.z = MathUtils.clamp(cow.group.position.z + dz / distance * step, -10.8, 15.2);
           cow.group.rotation.y = Math.atan2(dx, dz);
           stride = Math.sin(t * cow.speed * 5 + cow.phase);
         } else if (cow.state === "walk") {
@@ -33738,11 +33749,37 @@ void main() {
       const grazing = cow.state === "graze";
       const drinking = cow.state === "drink";
       const resting = cow.state === "rest";
+      for (const other of cattleActors) {
+        if (other === cow) continue;
+        const sx = cow.group.position.x - other.group.position.x, sz = cow.group.position.z - other.group.position.z, dist = Math.hypot(sx, sz);
+        if (dist > 0 && dist < 1.18) {
+          const push = (1.18 - dist) * delta * 1.15;
+          cow.group.position.x = MathUtils.clamp(cow.group.position.x + sx / dist * push, 56.1, 74.8);
+          cow.group.position.z = MathUtils.clamp(cow.group.position.z + sz / dist * push, -10.8, 15.2);
+        }
+      }
       cow.group.position.y = resting ? -0.045 : 0.012 + Math.abs(stride) * 0.018;
-      cow.group.rotation.z = walking ? Math.sin(t * 3 + cow.phase) * 0.012 : 0;
+      cow.group.rotation.z = walking ? Math.sin(t * 3 + cow.phase) * 0.012 : Math.sin(t * 0.55 + cow.phase) * 4e-3;
       const headTarget = grazing ? 0.48 : drinking ? 0.72 : resting ? 0.2 : Math.sin(t * 0.8 + cow.phase) * 0.035;
       cow.head.rotation.x = headTarget + Math.sin(t * 1.65 + cow.phase) * 0.025;
       cow.head.rotation.z = Math.sin(t * 0.72 + cow.phase) * 0.04;
+      cow.jaw.rotation.x = grazing ? Math.max(0, Math.sin(t * 4.2 + cow.phase)) * 0.16 : drinking ? Math.sin(t * 2.8 + cow.phase) * 0.035 : Math.sin(t * 0.8 + cow.phase) * 0.012;
+      cow.ears.forEach((ear) => {
+        ear.pivot.rotation.z = ear.side * (0.05 + Math.sin(t * 1.7 + cow.phase + ear.side) * 0.08 + (Math.sin(t * 5.3 + cow.phase * 2) > 0.94 ? 0.12 : 0));
+      });
+      cow.blink -= delta;
+      if (cow.blink <= 0) {
+        cow.blinkAt -= delta;
+        if (cow.blinkAt <= 0) {
+          cow.blink = 0.16;
+          cow.blinkAt = 3.4 + i % 3 * 1.35;
+        }
+      }
+      const eyeScale = cow.blink > 0 ? 0.12 : 1;
+      cow.eyes.forEach((eye) => {
+        eye.scale.y = eyeScale;
+      });
+      cow.udder.rotation.z = walking ? Math.sin(t * cow.speed * 5 + cow.phase) * 0.055 : Math.sin(t * 0.9 + cow.phase) * 0.018;
       cow.tail.rotation.x = -0.12 + Math.sin(t * 2.1 + cow.phase) * 0.38;
       cow.tail.rotation.z = Math.sin(t * 1.55 + cow.phase) * 0.18;
       cow.legs.forEach((leg, j) => {
