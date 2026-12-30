@@ -1003,6 +1003,30 @@ function addPomegranateOrchard(){
   ti++;
  }));
  [trunkMesh,branches,canopy,leafClusters,fruit,fruitShines,fruitCrowns,blossomPetals,blossomCenters,rootRings].forEach(m=>{m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true;m.castShadow=true;estate.add(m)});
+ /* Subtle, irregular soil tones around the tree roots add depth without changing the orchard layout. */
+ const orchardSoilPatches=new THREE.InstancedMesh(
+  new THREE.CircleGeometry(1,18),
+  new THREE.MeshStandardMaterial({color:'#ffffff',roughness:1,transparent:true,opacity:.19,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1}),
+  TREE_COUNT*4
+ );
+ let soilPatchIndex=0;
+ rows.forEach((z,ri)=>cols.forEach((x,ciRow)=>{
+  const seed=ri*5+ciRow;
+  for(let patch=0;patch<4;patch++){
+   const angle=patch*1.71+seed*.83,radius=.58+(patch%3)*.19;
+   d.position.set(x+Math.cos(angle)*radius,.037,z+Math.sin(angle)*radius*.78);
+   d.rotation.set(-Math.PI/2,0,angle*.13);
+   d.scale.set(.42+(patch%2)*.19,.34+((seed+patch)%3)*.11,1);
+   d.updateMatrix();orchardSoilPatches.setMatrixAt(soilPatchIndex,d.matrix);
+   orchardSoilPatches.setColorAt(soilPatchIndex,new THREE.Color(['#806b4a','#9a845a','#6f6948','#b09a6c'][(seed+patch)%4]));
+   soilPatchIndex++;
+  }
+ }));
+ orchardSoilPatches.count=soilPatchIndex;
+ orchardSoilPatches.instanceMatrix.needsUpdate=true;
+ if(orchardSoilPatches.instanceColor)orchardSoilPatches.instanceColor.needsUpdate=true;
+ orchardSoilPatches.castShadow=false;orchardSoilPatches.receiveShadow=false;
+ estate.add(orchardSoilPatches);
  /* Natural ground cover: small grass tufts and scattered fallen leaves beneath the pomegranate trees. */
  const orchardGrassBlades=new THREE.InstancedMesh(new THREE.ConeGeometry(.034,.27,5),mat('#5f8547'),TREE_COUNT*5*3);
  const orchardLeafLitter=new THREE.InstancedMesh(new THREE.SphereGeometry(1,7,5),mat('#b47745'),TREE_COUNT*5);
