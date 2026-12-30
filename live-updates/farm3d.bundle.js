@@ -32573,6 +32573,7 @@ void main() {
     fieldBase.receiveShadow = true;
     grid.add(fieldBase);
     const cellWidth = FIELD_HALF_SIZE * 2 / 12, cellDepth = FIELD_HALF_SIZE * 2 / 10;
+    const alignedRidgeGeometry = new BoxGeometry(cellWidth - 0.08, 0.035, 0.13);
     for (let i = 0; i < 120; i++) {
       const col = i % 12, row = Math.floor(i / 12);
       const x = (col - 5.5) * cellWidth, z = (row - 4.5) * cellDepth + FIELD_CENTER_Z;
@@ -32582,11 +32583,10 @@ void main() {
       const border = box(group, cellWidth, 0.055, cellDepth, fieldSoil, 0, 0.075, 0);
       const dirt = box(group, cellWidth - 8e-3, 0.035, cellDepth - 8e-3, soil, 0, 0.12, 0);
       const lines = new Group();
-      for (let k = -1; k <= 1; k++) {
-        box(lines, 0.035, 0.018, cellDepth - 0.22, soilDark, k * 0.31, 0.148, 0);
-        const ridge = new Mesh(ridgeGeometry, ridgeMat);
-        ridge.scale.set(1, 1, 1.55);
-        ridge.position.set(k * 0.31 + 0.105, 0.15, 0);
+      for (let k = -2.5; k <= 2.5; k++) {
+        const zOffset = k * 0.26;
+        const ridge = new Mesh(alignedRidgeGeometry, ridgeMat);
+        ridge.position.set(0, 0.15, zOffset + 0.075);
         ridge.receiveShadow = true;
         lines.add(ridge);
       }
@@ -32602,96 +32602,141 @@ void main() {
   var tractorActor = new Group();
   scene.add(tractorActor);
   tractorActor.visible = false;
-  var tractorPaint = mat("#39783b", 0.68);
-  var tractorDark = mat("#26352a", 0.78);
-  var tractorYellow = mat("#e6bd4d", 0.58);
-  var tractorGlass = new MeshStandardMaterial({ color: "#8fc0c8", roughness: 0.24, metalness: 0.12, transparent: true, opacity: 0.72 });
-  var tractorMetal = mat("#87918b", 0.48);
-  var tractorRubber = mat("#202522", 0.96);
-  var tractorRim = mat("#b5b9a6", 0.52);
-  box(tractorActor, 0.82, 0.2, 0.34, tractorDark, 0, 0.49, -0.02);
-  box(tractorActor, 0.68, 0.34, 0.43, tractorPaint, 0, 0.68, 0.28);
-  box(tractorActor, 0.62, 0.3, 0.44, tractorYellow, 0, 0.76, 0.55);
-  box(tractorActor, 0.57, 0.28, 0.4, tractorPaint, 0, 0.78, 0.72);
-  box(tractorActor, 0.55, 0.035, 0.38, tractorDark, 0, 0.94, 0.65);
-  var tractorGrille = box(tractorActor, 0.43, 0.22, 0.025, tractorDark, 0, 0.69, 0.945);
-  for (let i = 0; i < 7; i++) box(tractorActor, 0.018, 0.17, 0.018, tractorMetal, -0.17 + i * 0.057, 0.69, 0.965);
-  for (const x of [-0.205, 0.205]) {
-    const lamp = sphere(tractorActor, 0.065, mat("#fff0b5", 0.3), x, 0.88, 0.91, 0.9, 0.75, 0.45);
-    const indicator = sphere(tractorActor, 0.035, tractorYellow, x * 1.12, 0.77, 0.94, 0.8, 0.8, 0.45);
+  var tractorPaint = new MeshStandardMaterial({ color: "#2f7138", roughness: 0.52, metalness: 0.16 });
+  var tractorPaintLight = mat("#4d914b", 0.5);
+  var tractorDark = mat("#202b25", 0.72);
+  var tractorYellow = mat("#e7bd4c", 0.5);
+  var tractorGlass = new MeshStandardMaterial({ color: "#83b9c3", roughness: 0.16, metalness: 0.08, transparent: true, opacity: 0.58 });
+  var tractorMetal = new MeshStandardMaterial({ color: "#a4aaa1", roughness: 0.38, metalness: 0.62 });
+  var tractorRubber = new MeshStandardMaterial({ color: "#171d1b", roughness: 0.98 });
+  var tractorRim = new MeshStandardMaterial({ color: "#b8b9a8", roughness: 0.36, metalness: 0.72 });
+  var tractorLamp = new MeshStandardMaterial({ color: "#fff0b9", emissive: "#d9b96b", emissiveIntensity: 0.45, roughness: 0.24 });
+  var tractorRed = mat("#a83e32", 0.42);
+  var tractorBolt = mat("#d7d4c4", 0.38);
+  box(tractorActor, 0.76, 0.24, 0.92, tractorDark, 0, 0.54, 0.02);
+  box(tractorActor, 0.66, 0.37, 0.83, tractorPaint, 0, 0.76, 0.49);
+  box(tractorActor, 0.58, 0.055, 0.68, tractorPaintLight, 0, 0.975, 0.48);
+  box(tractorActor, 0.69, 0.27, 0.09, tractorPaint, 0, 0.72, 0.91);
+  box(tractorActor, 0.48, 0.235, 0.025, tractorDark, 0, 0.72, 0.963);
+  for (let i = 0; i < 9; i++) box(tractorActor, 0.018, 0.19, 0.012, tractorMetal, -0.19 + i * 0.047, 0.72, 0.982);
+  box(tractorActor, 0.72, 0.045, 0.08, tractorMetal, 0, 0.56, 0.97);
+  box(tractorActor, 0.78, 0.09, 0.13, tractorDark, 0, 0.48, 0.94);
+  for (const x of [-0.255, 0.255]) {
+    box(tractorActor, 0.16, 0.13, 0.045, tractorDark, x, 0.91, 0.91);
+    sphere(tractorActor, 0.066, tractorLamp, x, 0.92, 0.944, 0.95, 0.82, 0.38);
+    sphere(tractorActor, 0.035, tractorYellow, x * 1.08, 0.79, 0.955, 0.9, 0.8, 0.4);
   }
-  box(tractorActor, 0.48, 0.045, 0.39, tractorPaint, 0, 1.43, -0.22);
-  for (const x of [-0.225, 0.225]) {
-    box(tractorActor, 0.045, 0.52, 0.045, tractorPaint, x, 1.17, -0.39);
-    box(tractorActor, 0.045, 0.5, 0.045, tractorPaint, x, 1.17, -0.04);
-    box(tractorActor, 0.035, 0.035, 0.36, tractorPaint, x, 1.42, -0.215);
+  var cab = new Group();
+  cab.position.set(0, 0, -0.23);
+  tractorActor.add(cab);
+  box(cab, 0.58, 0.055, 0.48, tractorPaint, 0, 1.43, -0.02);
+  box(cab, 0.52, 0.035, 0.42, tractorDark, 0, 1.395, -0.02);
+  for (const x of [-0.255, 0.255]) for (const z of [-0.235, 0.205]) box(cab, 0.045, 0.53, 0.045, tractorPaint, x, 1.14, z);
+  var windshield = new Mesh(new PlaneGeometry(0.46, 0.43), tractorGlass);
+  windshield.position.set(0, 1.14, 0.218);
+  cab.add(windshield);
+  var rearGlass = new Mesh(new PlaneGeometry(0.46, 0.42), tractorGlass);
+  rearGlass.position.set(0, 1.14, -0.258);
+  rearGlass.rotation.y = Math.PI;
+  cab.add(rearGlass);
+  for (const side of [-1, 1]) {
+    const sideGlass = new Mesh(new PlaneGeometry(0.43, 0.42), tractorGlass);
+    sideGlass.rotation.y = side * Math.PI / 2;
+    sideGlass.position.set(side * 0.258, 1.14, -0.02);
+    cab.add(sideGlass);
+    box(cab, 0.035, 0.045, 0.44, tractorPaint, side * 0.27, 1.39, -0.02);
   }
-  box(tractorActor, 0.39, 0.025, 0.32, tractorGlass, 0, 1.17, -0.215);
-  box(tractorActor, 0.025, 0.39, 0.31, tractorGlass, 0, 1.17, -0.215);
-  box(tractorActor, 0.34, 0.09, 0.28, tractorDark, 0, 0.96, -0.22);
-  box(tractorActor, 0.24, 0.22, 0.2, mat("#654b35"), 0, 1.08, -0.28);
-  var steering = new Mesh(new TorusGeometry(0.105, 0.014, 6, 16), tractorDark);
-  steering.position.set(0, 1.12, 0.02);
-  steering.rotation.x = 0.55;
-  tractorActor.add(steering);
+  box(cab, 0.5, 0.055, 0.5, tractorPaintLight, 0, 1.43, -0.02);
+  box(cab, 0.22, 0.045, 0.2, tractorDark, 0, 1.465, -0.02);
+  box(cab, 0.32, 0.09, 0.28, mat("#453b2c"), 0, 0.99, -0.17);
+  box(cab, 0.25, 0.2, 0.22, mat("#5a4936"), 0, 1.07, -0.16);
+  var seatBack = box(cab, 0.24, 0.24, 0.08, mat("#342f29"), 0, 1.22, -0.25);
+  seatBack.rotation.x = -0.12;
+  var steering = new Mesh(new TorusGeometry(0.105, 0.014, 7, 18), tractorDark);
+  steering.position.set(0, 1.15, 0.13);
+  steering.rotation.x = 0.58;
+  cab.add(steering);
+  var steeringColumn = box(cab, 0.035, 0.23, 0.035, tractorMetal, 0, 1.04, 0.13);
+  steeringColumn.rotation.x = -0.28;
   var exhaust = new Group();
-  exhaust.position.set(0.22, 1, 0.55);
+  exhaust.position.set(0.29, 0.95, 0.54);
   tractorActor.add(exhaust);
   box(exhaust, 0.045, 0.36, 0.045, tractorDark, 0, 0.17, 0);
-  box(exhaust, 0.075, 0.035, 0.075, tractorMetal, 0, 0.36, 0);
-  var exhaustCap = box(exhaust, 0.09, 0.025, 0.08, tractorDark, 0, 0.39, 0);
+  box(exhaust, 0.07, 0.035, 0.07, tractorMetal, 0, 0.36, 0);
+  box(exhaust, 0.09, 0.025, 0.08, tractorDark, 0, 0.39, 0);
+  for (let i = 0; i < 5; i++) box(tractorActor, 0.012, 0.018, 0.22, tractorMetal, 0.34, 0.65 + i * 0.045, 0.34);
   var tractorWheels = [];
   for (const sideX of [-0.43, 0.43]) {
-    for (const [front, radius] of [[-0.39, 0.27], [0.43, 0.19]]) {
+    for (const [front, radius, width] of [[-0.39, 0.29, 0.19], [0.43, 0.205, 0.16]]) {
       const wheelGroup = new Group();
       wheelGroup.position.set(sideX, radius, front);
       tractorActor.add(wheelGroup);
-      const tire = new Mesh(new CylinderGeometry(radius, radius, 0.16, 16, 1), tractorRubber);
+      const tire = new Mesh(new CylinderGeometry(radius, radius, width, 20, 1), tractorRubber);
       tire.rotation.z = Math.PI / 2;
       wheelGroup.add(tire);
-      const rim = new Mesh(new CylinderGeometry(radius * 0.56, radius * 0.56, 0.174, 12), tractorRim);
+      const rim = new Mesh(new CylinderGeometry(radius * 0.58, radius * 0.58, width + 0.012, 16), tractorRim);
       rim.rotation.z = Math.PI / 2;
       wheelGroup.add(rim);
-      const hub = new Mesh(new CylinderGeometry(radius * 0.22, radius * 0.22, 0.185, 10), tractorDark);
+      const inner = new Mesh(new CylinderGeometry(radius * 0.39, radius * 0.39, width + 0.02, 12), tractorDark);
+      inner.rotation.z = Math.PI / 2;
+      wheelGroup.add(inner);
+      const hub = new Mesh(new CylinderGeometry(radius * 0.2, radius * 0.2, width + 0.03, 12), tractorMetal);
       hub.rotation.z = Math.PI / 2;
       wheelGroup.add(hub);
-      for (let tread = 0; tread < 12; tread++) {
-        const angle = tread * Math.PI / 6;
-        const lug = box(wheelGroup, 0.19, 0.075, 0.055, tractorDark, 0, Math.cos(angle) * radius, Math.sin(angle) * radius);
-        lug.rotation.x = angle;
+      for (let bolt = 0; bolt < 8; bolt++) {
+        const a = bolt * Math.PI / 4;
+        sphere(wheelGroup, 0.018, tractorBolt, sideX > 0 ? width * 0.54 : -width * 0.54, Math.cos(a) * radius * 0.34, Math.sin(a) * radius * 0.34, 0.8, 0.8, 0.8);
+      }
+      for (let tread = 0; tread < 18; tread++) {
+        const angle = tread * Math.PI / 9;
+        const lug = box(wheelGroup, width * 0.9, 0.075, 0.09, tractorDark, 0, Math.cos(angle) * radius, Math.sin(angle) * radius);
+        lug.rotation.x = angle + (tread % 2 ? 0.16 : -0.16);
       }
       tractorWheels.push(wheelGroup);
     }
   }
+  for (const sideX of [-1, 1]) {
+    const rearArch = new Mesh(new TorusGeometry(0.34, 0.055, 6, 22, Math.PI), tractorPaint);
+    rearArch.rotation.y = Math.PI / 2;
+    rearArch.position.set(sideX * 0.43, 0.29, -0.39);
+    tractorActor.add(rearArch);
+    box(tractorActor, 0.12, 0.055, 0.56, tractorPaint, sideX * 0.43, 0.43, -0.39);
+    box(tractorActor, 0.28, 0.055, 0.34, tractorMetal, sideX * 0.49, 0.31, -0.05);
+    box(tractorActor, 0.045, 0.22, 0.04, tractorDark, sideX * 0.38, 1.31, 0.02);
+    const mirror = new Mesh(new BoxGeometry(0.16, 0.1, 0.035), tractorGlass);
+    mirror.position.set(sideX * 0.39, 1.43, 0.02);
+    tractorActor.add(mirror);
+    const mirrorArm = box(tractorActor, 0.025, 0.18, 0.025, tractorMetal, sideX * 0.37, 1.34, 0.06);
+    mirrorArm.rotation.z = sideX * 0.18;
+    box(tractorActor, 0.09, 0.075, 0.035, tractorRed, sideX * 0.27, 0.84, -0.72);
+  }
+  box(tractorActor, 0.82, 0.09, 0.12, tractorDark, 0, 0.38, 0.94);
+  box(tractorActor, 0.76, 0.09, 0.12, tractorMetal, 0, 0.35, -0.69);
   var ploughHitch = new Group();
-  ploughHitch.position.set(0, 0.31, -0.55);
+  ploughHitch.position.set(0, 0.34, -0.56);
   tractorActor.add(ploughHitch);
-  box(ploughHitch, 0.08, 0.08, 0.52, tractorMetal, 0, 0, -0.22);
-  box(ploughHitch, 0.62, 0.07, 0.08, tractorDark, 0, -0.08, -0.42);
+  box(ploughHitch, 0.09, 0.09, 0.48, tractorMetal, 0, 0, -0.2);
+  box(ploughHitch, 0.7, 0.075, 0.09, tractorDark, 0, -0.07, -0.43);
+  box(ploughHitch, 0.62, 0.045, 0.055, tractorMetal, 0, -0.13, -0.48);
   var ploughDiscs = [];
-  for (let i = 0; i < 4; i++) {
-    const disc = new Mesh(new CylinderGeometry(0.17, 0.17, 0.035, 12), tractorMetal);
+  for (let i = 0; i < 5; i++) {
+    const x = -0.32 + i * 0.16;
+    const disc = new Mesh(new CylinderGeometry(0.18, 0.18, 0.045, 18), tractorMetal);
     disc.rotation.x = Math.PI / 2;
-    disc.rotation.z = 0.28;
-    disc.position.set(-0.24 + i * 0.16, -0.16, -0.48);
+    disc.rotation.z = 0.25;
+    disc.position.set(x, -0.2, -0.5);
     ploughHitch.add(disc);
     ploughDiscs.push(disc);
-    const blade = new Mesh(new ConeGeometry(0.105, 0.2, 8), tractorDark);
-    blade.rotation.x = Math.PI;
-    blade.position.set(-0.24 + i * 0.16, -0.24, -0.48);
-    ploughHitch.add(blade);
+    const hub = new Mesh(new CylinderGeometry(0.045, 0.045, 0.06, 10), tractorDark);
+    hub.rotation.x = Math.PI / 2;
+    hub.position.set(x, -0.2, -0.5);
+    ploughHitch.add(hub);
+    const share = new Mesh(new ConeGeometry(0.11, 0.22, 8), tractorDark);
+    share.rotation.x = Math.PI;
+    share.position.set(x, -0.27, -0.47);
+    ploughHitch.add(share);
   }
-  for (const sideX of [-1, 1]) {
-    box(tractorActor, 0.22, 0.065, 0.78, tractorPaint, sideX * 0.43, 0.535, -0.39);
-    box(tractorActor, 0.25, 0.055, 0.38, tractorPaint, sideX * 0.43, 0.405, 0.43);
-    box(tractorActor, 0.28, 0.065, 0.36, tractorMetal, sideX * 0.47, 0.31, -0.08);
-    box(tractorActor, 0.045, 0.2, 0.04, tractorDark, sideX * 0.36, 1.32, 0.12);
-    box(tractorActor, 0.16, 0.12, 0.035, tractorGlass, sideX * 0.36, 1.43, 0.12);
-    for (let vent = 0; vent < 4; vent++) box(tractorActor, 0.012, 0.018, 0.17, tractorMetal, sideX * 0.414, 0.68 + vent * 0.045, 0.34);
-    box(tractorActor, 0.09, 0.075, 0.035, mat("#a83e32"), sideX * 0.27, 0.83, -0.68);
-  }
-  box(tractorActor, 0.9, 0.12, 0.12, tractorDark, 0, 0.39, 0.94);
-  box(tractorActor, 0.78, 0.1, 0.12, tractorMetal, 0, 0.35, -0.68);
+  box(ploughHitch, 0.08, 0.08, 0.36, tractorYellow, 0, -0.13, -0.68);
   var workerActors = [];
   function makeFieldWorker(index) {
     const g = new Group(), shirt = mat(index ? "#b86e45" : "#527d9b"), pants = mat("#3c5261"), skin = mat("#d5a47c");
