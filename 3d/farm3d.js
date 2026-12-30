@@ -64,7 +64,8 @@ try{
     Array.isArray(rawCamera.target)&&rawCamera.target.length===3&&rawCamera.target.every(Number.isFinite)&&
     Number.isFinite(rawCamera.zoom)&&rawCamera.zoom>=.0045&&rawCamera.zoom<=2.4)savedCamera=rawCamera;
 }catch(error){console.warn('Could not restore farm camera:',error)}
-let cameraFollowEnabled=!savedCamera,cameraFitOnResize=!savedCamera;
+// Keep the saved camera completely still unless the player deliberately moves it.
+let cameraFollowEnabled=false,cameraFitOnResize=false;
 if(savedCamera){
  controls.target.fromArray(savedCamera.target);
  camera.position.fromArray(savedCamera.position);
@@ -700,31 +701,38 @@ function addCoop(x,z){
 
 }
 /* Lightweight timber chicken run:/* Lightweight timber chicken run: an open-front enclosure behind the coop. */
-function addFenceLine(x1,z1,x2,z2){
+function addFenceLine(x1,z1,x2,z2,height=.88){
  const dx=x2-x1,dz=z2-z1,length=Math.hypot(dx,dz),segments=Math.max(1,Math.ceil(length/1.15)),step=length/segments;
  const group=new THREE.Group();scene.add(group);
- const postMat=wood,railMat=woodLight;
- const posts=new THREE.InstancedMesh(new THREE.BoxGeometry(.14,.88,.14),postMat,segments+1);
- const rails=new THREE.InstancedMesh(new THREE.BoxGeometry(1,.105,.105),railMat,segments*2);
- const dummy=new THREE.Object3D(),angle=Math.atan2(-dz,dx);
+ const posts=new THREE.InstancedMesh(new THREE.BoxGeometry(.14,height,.14),wood,segments+1);
+ const rails=new THREE.InstancedMesh(new THREE.BoxGeometry(1,.105,.105),woodLight,segments*2);
+ const dummy=new THREE.Object3D(),angle=Math.atan2(-dz,dx),railHeights=[.34,height-.22];
  for(let i=0;i<=segments;i++){
-  dummy.position.set(x1+dx*i/segments,.45,z1+dz*i/segments);
+  dummy.position.set(x1+dx*i/segments,height/2,z1+dz*i/segments);
   dummy.rotation.set(0,angle,0);dummy.scale.set(1,1,1);dummy.updateMatrix();posts.setMatrixAt(i,dummy.matrix);
  }
  let index=0;
- for(let i=0;i<segments;i++)for(const y of [.31,.62]){
+ for(let i=0;i<segments;i++)for(const y of railHeights){
   dummy.position.set(x1+dx*(i+.5)/segments,y,z1+dz*(i+.5)/segments);
   dummy.rotation.set(0,angle,0);dummy.scale.set(step,1,1);dummy.updateMatrix();rails.setMatrixAt(index++,dummy.matrix);
  }
  posts.instanceMatrix.needsUpdate=true;rails.instanceMatrix.needsUpdate=true;
  posts.castShadow=true;rails.castShadow=true;group.add(posts,rails);
 }
-function addChickenRun(){
- /* Timber perimeter around the chicken yard. */
- addFenceLine(6.15,-8.15,9.85,-8.15);
- addFenceLine(6.15,-8.15,6.15,-7.15);
- addFenceLine(9.85,-8.15,9.85,-7.15);
- const pen=new THREE.Group();pen.position.set(8,0,-7.65);scene.add(pen);
+function addChickenRun(centerX=22,centerZ=-10.2){
+ /* A fully enclosed, roomy chicken yard with a closed timber gate. */
+ const left=centerX-2.2,right=centerX+2.2,front=centerZ+2.2,back=centerZ-2.2,fenceHeight=1.18;
+ addFenceLine(left,back,right,back,fenceHeight);
+ addFenceLine(left,back,left,front,fenceHeight);
+ addFenceLine(right,back,right,front,fenceHeight);
+ addFenceLine(left,front,centerX-.72,front,fenceHeight);
+ addFenceLine(centerX+.72,front,right,front,fenceHeight);
+ const closedGate=new THREE.Group();closedGate.position.set(centerX,0,front);scene.add(closedGate);
+ box(closedGate,1.36,.09,.1,woodLight,0,.42,0);
+ box(closedGate,1.36,.09,.1,woodLight,0,.92,0);
+ for(const side of [-1,1])box(closedGate,.1,1.18,.12,wood,side*.68,.59,0);
+ const gateBrace=box(closedGate,.075,.98,.08,woodLight,0,.65,0);gateBrace.rotation.z=-.72;
+ const pen=new THREE.Group();pen.position.set(centerX,0,centerZ);scene.add(pen);
  const canopyWood=mat('#765238'),canopyCloth=new THREE.MeshStandardMaterial({color:'#c5b58d',roughness:1,side:THREE.DoubleSide});
  const strawMat=mat('#c5a35f'),strawLight=mat('#dfc47e'),dustMat=mat('#9a8060');
  /* Four slim supports and a pitched shade canopy keep the enclosure readable. */
@@ -772,7 +780,7 @@ function addChickenRun(){
 /* Small farm supply props: hay bales, a rain-water trough, and a feed barrel. */
 function addFarmSupplies(){
  const hayMat=mat('#c9a65d'),hayLight=mat('#dfc17b'),ropeMat=mat('#8d7148');
- const balePositions=[[-11.45,-8.25],[-10.55,-8.25],[-11.0,-7.48]];
+ const balePositions=[[-27.45,-8.25],[-26.55,-8.25],[-27.0,-7.48]];
  const baleGeometry=new THREE.CylinderGeometry(.39,.39,.78,9,1);
  const bales=new THREE.InstancedMesh(baleGeometry,hayMat,balePositions.length);
  const dummy=new THREE.Object3D();
@@ -790,7 +798,7 @@ function addFarmSupplies(){
  }));
  ropes.instanceMatrix.needsUpdate=true;scene.add(ropes);
  /* A small barrel beside the barn for feed storage. */
- const barrel=new THREE.Group();barrel.position.set(-6.65,0,-8.05);scene.add(barrel);
+ const barrel=new THREE.Group();barrel.position.set(-25.65,0,-8.05);scene.add(barrel);
  const barrelBody=new THREE.Mesh(new THREE.CylinderGeometry(.34,.3,.82,10),wood);
  barrelBody.position.y=.41;barrelBody.castShadow=true;barrel.add(barrelBody);
  for(const y of [.2,.62]){
@@ -800,7 +808,7 @@ function addFarmSupplies(){
  const lid=new THREE.Mesh(new THREE.CylinderGeometry(.31,.31,.055,10),woodLight);
  lid.position.y=.84;barrel.add(lid);
  /* A separate clean-water basin inside the chicken run. */
- const basin=new THREE.Group();basin.position.set(9.25,0,-7.55);scene.add(basin);
+ const basin=new THREE.Group();basin.position.set(23.25,0,-9.65);scene.add(basin);
  box(basin,.72,.17,.48,wood,0,.24,0);
  box(basin,.62,.07,.37,water,0,.34,0);
  for(const x of [-.29,.29])for(const z of [-.17,.17])box(basin,.07,.28,.07,woodLight,x,.14,z);
@@ -1566,14 +1574,10 @@ function addFarmhouse(x,z){
  for(let slat=0;slat<3;slat++)box(g,.58,.035,.035,woodLight,0,3.25+slat*.09,1.735);
 
 }
-addBarn(-9,-6.3);addChickenRun();addFarmSupplies();addCoop(8,-6.2);
-addFarmhouse(-16,2.8);
-addFarmhouseYard();
+/* Keep the crop field clear: move the farmhouse and chicken facilities to the outer edge. */
+addChickenRun(22,-9.0);addFarmSupplies();addCoop(22,-12.8);
+addFarmhouse(-27,2.8);
 const farmerActor=addFarmer();
-addGardenPatch(-11.15,-5.15,1.2);
-addGardenPatch(-6.55,-6.65,2.4);
-addGardenPatch(6.35,-5.55,3.1);
-addGardenPatch(9.65,-7.15,4.6);
 for(const [x,z,s,k] of [[-12,6,1.2,'oak'],[-11,2,.9,'golden'],[11,5,1.1,'pine'],[12,-1,.8,'oak'],[-8,8,.7,'pine'],[8,8,.8,'golden'],[-13,-4,.8,'oak'],[13,-6,.7,'pine'],[-15,11,1.15,'golden'],[15,11,1.05,'oak'],[-15,-9,.9,'pine'],[15,-9,1.1,'oak']])addTree(x,z,s,k);
 addFruitOrchard();
 const pomegranateOrchard=addPomegranateOrchard();
@@ -2020,8 +2024,8 @@ const actors=[];
 let cattleActors=[];
 function makeLivestock(type,index){
  const g=new THREE.Group(),white=mat('#f0eadb'),black=mat('#33383a'),cream=mat('#e9dfc7'),brown=mat('#95643d'),pink=mat('#d58d83'),orange=mat('#e8a23f');
- const legs=[];
- const addLeg=(x,z,color)=>{const leg=box(g,.085,.34,.085,color,x,.17,z);legs.push(leg);return leg};
+ const legs=[],wings=[];
+ const addLeg=(x,z,color)=>{const leg=box(g,.075,.34,.075,color,x,.17,z);legs.push(leg);return leg};
  let head=null,tail=null;
  if(type==='chicken'){
   sphere(g,.3,white,0,.34,0,1.2,.82,.92);
@@ -2030,8 +2034,10 @@ function makeLivestock(type,index){
   const beak=new THREE.Mesh(new THREE.ConeGeometry(.065,.16,5),orange);beak.rotation.z=-Math.PI/2;beak.position.set(.19,-.015,0);head.add(beak);
   sphere(head,.035,black,.09,.025,.12);sphere(head,.035,black,.09,.025,-.12);
   for(const z of [-.14,.14])addLeg(-.04,z,orange);
+  for(const side of [-1,1]){const wing=new THREE.Group();wing.position.set(-.02,.42,side*.2);g.add(wing);sphere(wing,.15,white,0,0,0,.82,1.05,.34);for(let feather=0;feather<3;feather++)sphere(wing,.065,cream,-.12-feather*.025,-.045,side*.015,.72,1,.35);wings.push(wing)}
+  sphere(g,.055,pink,.34,.29,0,.75,1.25,.8);
   tail=new THREE.Group();tail.position.set(-.31,.47,0);g.add(tail);
-  for(let n=0;n<3;n++){const feather=sphere(tail,.11,white,-.05-n*.04,.08+n*.04,(n-1)*.1,.55,1.3,.55);feather.rotation.z=-.5}
+  for(let n=0;n<4;n++){const feather=sphere(tail,.105,white,-.05-n*.04,.08+n*.04,(n-1.5)*.1,.55,1.35,.55);feather.rotation.z=-.5}
  }else{
   const isCow=type==='cow',bodyMat=isCow?white:cream;
   sphere(g,isCow?.42:.34,bodyMat,0,.42,0,isCow?1.45:1.25,.9,1);
@@ -2045,7 +2051,10 @@ function makeLivestock(type,index){
   for(const x of [-.3,.28])for(const z of [-.22,.22])addLeg(x,z,bodyMat);
   tail=new THREE.Group();tail.position.set(-.48,.55,0);g.add(tail);box(tail,.06,.32,.06,brown,0,-.12,0);sphere(tail,.1,brown,0,-.29,0,1,.65,1);
  }
- return {group:g,type,phase:index*1.83,baseX:7.0+(index%3)*.78,baseZ:-3.8+Math.floor(index/3)*.7,legs,head,tail,walkSpeed:type==='chicken'?1.05:type==='cow'?.42:.62,roamX:type==='chicken'?.92:.68,roamZ:type==='chicken'?.48:.34};
+ const chicken=type==='chicken';
+ const baseX=chicken?21.25+(index%4)*.62:7.0+(index%3)*.78;
+ const baseZ=chicken?-10.8+Math.floor(index/4)*.58:-3.8+Math.floor(index/3)*.7;
+ return {group:g,type,phase:index*1.83,baseX,baseZ,legs,wings,head,tail,walkSpeed:chicken?.78:type==='cow'?.42:.62,roamX:chicken?1.5:.68,roamZ:chicken?1.35:.34,state:chicken?'idle':'walk',stateTimer:1+index*.3,targetX:baseX,targetZ:baseZ};
 }
 function syncAnimals(){while(actors.length<game.animals.length){const i=actors.length,a=game.animals[i],actor=makeLivestock(a.type,i);actor.group.position.set(actor.baseX,.12,actor.baseZ);scene.add(actor.group);actors.push(actor)}while(actors.length>game.animals.length){const a=actors.pop();scene.remove(a.group);clearGroup(a.group)}}
 function action(index){const p=game.plots[index];if(!p)return;
@@ -2160,9 +2169,9 @@ const farmerBlocked=[
  {minX:37.2,maxX:42.1,minZ:-8.5,maxZ:-4.75},
  {minX:64.35,maxX:74.25,minZ:-10.55,maxZ:-3.45},
  {minX:-7.85,maxX:7.85,minZ:-6.55,maxZ:8.05},
- {minX:-18.25,maxX:-13.75,minZ:.55,maxZ:5.05},
- {minX:-11.75,maxX:-6.25,minZ:-8.75,maxZ:-3.85},
- {minX:6.35,maxX:9.65,minZ:-7.55,maxZ:-4.65}
+ {minX:-29.2,maxX:-24.8,minZ:.55,maxZ:5.05},
+ {minX:20.65,maxX:23.35,minZ:-14.5,maxZ:-11.15},
+ {minX:19.8,maxX:24.2,minZ:-11.4,maxZ:-6.65}
 ];
 const farmerCanStand=(x,z)=>{
  if(x< -ISLAND_HALF_WIDTH||x>ISLAND_HALF_WIDTH||z< -ISLAND_HALF_DEPTH||z>ISLAND_HALF_DEPTH)return false;
@@ -2196,7 +2205,7 @@ function fitWholeIsland(){
  const safeZoom=Math.min(availableWidth/projectedWidth,availableHeight/projectedHeight)*.88;
  camera.zoom=THREE.MathUtils.clamp(safeZoom,.0001,2.4);
  camera.updateProjectionMatrix();
- cameraFollowEnabled=false;cameraFitOnResize=true;controls.update();
+ cameraFollowEnabled=false;cameraFitOnResize=false;controls.update();
 }
 function rotateFarmView(direction){controls.rotateLeft(direction*Math.PI/10);controls.update();cameraFollowEnabled=false;cameraFitOnResize=false}
 cameraTools.addEventListener('click',event=>{
@@ -2206,7 +2215,7 @@ cameraTools.addEventListener('click',event=>{
  else if(action==='right'){rotateFarmView(-1);say('تم تدوير المنظور لليمين.')}
 });
 const farmerKeyName=e=>({ArrowUp:'w',ArrowLeft:'a',ArrowDown:'s',ArrowRight:'d',' ':'space'}[e.key]||e.key.toLowerCase());
-function recenterFarmCamera(){const next=new THREE.Vector3(farmerActor.group.position.x,.45,farmerActor.group.position.z),shift=next.clone().sub(controls.target);camera.position.add(shift);controls.target.copy(next);cameraFollowEnabled=true;cameraFitOnResize=false;controls.update()}
+function recenterFarmCamera(){const next=new THREE.Vector3(farmerActor.group.position.x,.45,farmerActor.group.position.z),shift=next.clone().sub(controls.target);camera.position.add(shift);controls.target.copy(next);cameraFollowEnabled=false;cameraFitOnResize=false;controls.update()}
 window.addEventListener('keydown',e=>{
  const tag=e.target?.tagName?.toLowerCase();
  if(tag==='input'||tag==='textarea'||e.target?.isContentEditable)return;
@@ -2374,7 +2383,37 @@ function animate(now=0){requestAnimationFrame(animate);if(now-lastRenderTime<FRA
    }
   });
  });
- actors.forEach((a,i)=>{const phase=t*a.walkSpeed+a.phase,px=Math.sin(phase)*a.roamX,pz=Math.cos(phase*.72)*a.roamZ,dx=Math.cos(phase)*a.roamX*a.walkSpeed,dz=-Math.sin(phase*.72)*.72*a.roamZ*a.walkSpeed;a.group.position.x=a.baseX+px;a.group.position.z=a.baseZ+pz;a.group.position.y=.12+Math.abs(Math.sin(phase*2.1))*.025;a.group.rotation.y=Math.atan2(dx,dz);if(a.head){const peck=a.type==='chicken'?Math.max(0,Math.sin(t*1.35+a.phase))*.18:0;a.head.rotation.z=Math.sin(t*1.15+a.phase)*.055+peck}if(a.tail)a.tail.rotation.z=Math.sin(t*1.8+a.phase)*.16;a.legs?.forEach((leg,j)=>{leg.rotation.x=Math.sin(phase*2.3+a.phase+(j%2)*Math.PI)*.22})});
+ actors.forEach((a,i)=>{
+   if(a.type==='chicken'){
+    const p=a.group.position,farmer=farmerActor.group.position,dxFarmer=p.x-farmer.x,dzFarmer=p.z-farmer.z,farmerDistance=Math.hypot(dxFarmer,dzFarmer);
+    a.stateTimer-=delta;
+    if(game.feed>0&&farmerDistance<6.5){
+     if(farmerDistance>1.15){a.state='follow';a.targetX=THREE.MathUtils.clamp(farmer.x+Math.sin(a.phase)*.72,20.35,23.65);a.targetZ=THREE.MathUtils.clamp(farmer.z+Math.cos(a.phase)*.72,-10.8,-7.0)}
+     else a.state='peck';
+    }else if(farmerDistance<3.6){
+     a.state='flee';a.targetX=THREE.MathUtils.clamp(p.x+(dxFarmer/(farmerDistance||1))*2.7,20.35,23.65);a.targetZ=THREE.MathUtils.clamp(p.z+(dzFarmer/(farmerDistance||1))*2.7,-10.8,-7.0);a.stateTimer=.65;
+    }else if(a.stateTimer<=0){
+     const choice=Math.random();
+     if(choice<.53){a.state='walk';a.targetX=THREE.MathUtils.clamp(20.45+Math.random()*3.1,20.35,23.65);a.targetZ=THREE.MathUtils.clamp(-10.8+Math.random()*3.5,-10.8,-7.0);a.stateTimer=2.2+Math.random()*2.8}
+     else if(choice<.9){a.state='peck';a.stateTimer=1.1+Math.random()*2.2}
+     else{a.state='idle';a.stateTimer=.8+Math.random()*1.8}
+    }
+    let stride=0;
+    if(['walk','flee','follow'].includes(a.state)){
+     const dx=a.targetX-p.x,dz=a.targetZ-p.z,distance=Math.hypot(dx,dz);
+     if(distance>.12){const speed=a.state==='flee'?2.25:a.state==='follow'?1.25:.62,step=Math.min(distance,speed*delta);p.x=THREE.MathUtils.clamp(p.x+dx/distance*step,20.35,23.65);p.z=THREE.MathUtils.clamp(p.z+dz/distance*step,-10.8,-7.0);const desired=Math.atan2(dx,dz);a.group.rotation.y+=Math.atan2(Math.sin(desired-a.group.rotation.y),Math.cos(desired-a.group.rotation.y))*Math.min(1,delta*7);stride=Math.sin(t*speed*7+a.phase)}
+     else{a.state='peck';a.stateTimer=.8+Math.random()*1.2}
+    }
+    a.group.position.y=.12+Math.abs(stride)*.018;
+    for(const other of actors){if(other===a||other.type!=='chicken')continue;const sx=p.x-other.group.position.x,sz=p.z-other.group.position.z,sd=Math.hypot(sx,sz);if(sd>0&&sd<.58){const push=(.58-sd)*delta*1.8;p.x=THREE.MathUtils.clamp(p.x+sx/sd*push,20.35,23.65);p.z=THREE.MathUtils.clamp(p.z+sz/sd*push,-10.8,-7.0)}}
+    if(a.head){const peck=a.state==='peck'?Math.max(0,Math.sin(t*8+a.phase))*.48:0;a.head.rotation.x=peck;a.head.rotation.z=Math.sin(t*1.6+a.phase)*.035}
+    if(a.tail)a.tail.rotation.z=Math.sin(t*2.2+a.phase)*.12;
+    a.legs.forEach((leg,j)=>{leg.rotation.x=stride*Math.sin(t*7+a.phase+j*Math.PI)*.32+Math.sin(t*1.8+a.phase+j)*.018});
+    a.wings?.forEach((wing,j)=>{wing.rotation.x=Math.sin(t*2.1+a.phase+j)*.035+(a.state==='flee'?Math.sin(t*12+a.phase)*.08:0)});
+    return;
+   }
+   const phase=t*a.walkSpeed+a.phase,px=Math.sin(phase)*a.roamX,pz=Math.cos(phase*.72)*a.roamZ,dx=Math.cos(phase)*a.roamX*a.walkSpeed,dz=-Math.sin(phase*.72)*.72*a.roamZ*a.walkSpeed;a.group.position.x=a.baseX+px;a.group.position.z=a.baseZ+pz;a.group.position.y=.12+Math.abs(Math.sin(phase*2.1))*.025;a.group.rotation.y=Math.atan2(dx,dz);if(a.head)a.head.rotation.z=Math.sin(t*1.15+a.phase)*.055;if(a.tail)a.tail.rotation.z=Math.sin(t*1.8+a.phase)*.16;a.legs?.forEach((leg,j)=>{leg.rotation.x=Math.sin(phase*2.3+a.phase+(j%2)*Math.PI)*.22});
+  });
  controls.update();renderer.render(scene,camera)}
 animate();
 const resize=new ResizeObserver(()=>{const w=Math.max(1,host.clientWidth),h=Math.max(1,host.clientHeight),aspect=w/h,frustum=17;renderer.setSize(w,h);camera.left=-frustum*aspect/1.35;camera.right=frustum*aspect/1.35;camera.top=frustum/1.35;camera.bottom=-frustum/1.35;camera.updateProjectionMatrix();if(cameraFitOnResize)fitWholeIsland()});resize.observe(host);
