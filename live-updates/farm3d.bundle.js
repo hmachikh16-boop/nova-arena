@@ -31503,6 +31503,45 @@ void main() {
       const slat = box(barn, 0.055, 0.75, 0.07, woodLight, x, 1.38, -2.08);
       slat.rotation.x = -0.28;
     }
+    const drinkerGroup = new Group();
+    drinkerGroup.position.set(3.35, 0, 1.55);
+    barn.add(drinkerGroup);
+    const drinkerStone = mat("#817b6b"), drinkMetal = mat("#777e78"), drinkWater = mat("#6faeb5");
+    box(drinkerGroup, 1.12, 0.16, 0.72, drinkerStone, 0, 0.58, 0);
+    box(drinkerGroup, 0.98, 0.12, 0.59, drinkMetal, 0, 0.72, 0);
+    box(drinkerGroup, 0.86, 0.035, 0.47, drinkWater, 0, 0.8, 0);
+    for (const x of [-0.49, 0.49]) for (const z of [-0.27, 0.27]) box(drinkerGroup, 0.09, 0.42, 0.09, wood, x, 0.31, z);
+    for (const x of [-0.43, 0.43]) box(drinkerGroup, 0.045, 0.2, 0.62, woodLight, x, 0.91, 0);
+    const tap = new Group();
+    tap.position.set(0, 0.91, -0.34);
+    drinkerGroup.add(tap);
+    box(tap, 0.07, 0.32, 0.07, drinkMetal, 0, 0.13, 0);
+    box(tap, 0.25, 0.07, 0.07, drinkMetal, 0.09, 0.28, 0);
+    const valve = new Mesh(new SphereGeometry(0.075, 8, 7), woodLight);
+    valve.position.set(0.2, 0.28, 0);
+    tap.add(valve);
+    const drainMat = mat("#514b40"), grateMat = mat("#777365");
+    for (const side of [-1, 1]) {
+      box(barn, 0.18, 0.035, 5.25, drainMat, side * 3.96, 0.5, 0);
+      for (let z = -2.48; z <= 2.49; z += 0.32) box(barn, 0.2, 0.045, 0.045, grateMat, side * 3.96, 0.535, z);
+      box(barn, 0.12, 0.12, 5.28, stone, side * 3.78, 0.56, 0);
+    }
+    const careRack = new Group();
+    careRack.position.set(-3.82, 0, -2.15);
+    barn.add(careRack);
+    box(careRack, 0.12, 1.05, 1.02, wood, 0, 1.28, 0);
+    for (const y of [0.92, 1.62]) box(careRack, 0.16, 0.08, 1.08, woodLight, 0, y, 0);
+    for (let i = 0; i < 3; i++) {
+      const tool = box(careRack, 0.055, 0.62, 0.055, woodLight, -0.03, 0.98, -0.34 + i * 0.32);
+      tool.rotation.z = (i - 1) * 0.08;
+      box(careRack, 0.2, 0.06, 0.07, stone, -0.03, 1.3, -0.34 + i * 0.32);
+    }
+    for (const [x, z] of [[-3.55, -1.8], [-3.55, 0.2], [-0.72, 1.75], [2.05, -1.8]]) {
+      for (let i = 0; i < 5; i++) {
+        const strand = box(barn, 0.34, 0.025, 0.035, strawLight, x + i % 2 * 0.08, 0.57, z + (i - 2) * 0.055);
+        strand.rotation.y = i % 2 ? -0.22 : 0.18;
+      }
+    }
     for (const side of [-1, 1]) {
       for (const z of [-1.55, 1.45]) {
         box(barn, 0.09, 0.88, 1.12, woodLight, side * 4.43, 2.55, z);
