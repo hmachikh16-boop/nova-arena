@@ -30112,9 +30112,13 @@ void main() {
   var currentWeather = () => weatherTypes[(game.day * 7 + game.seasonIndex * 3) % weatherTypes.length];
   var isRipe = (p) => !!p.crop && p.age >= (crops[p.kind] || crops.wheat).days;
   var mat = (color, roughness = 0.92) => new MeshStandardMaterial({ color, roughness });
+  var ISLAND_WIDTH = 2969;
+  var ISLAND_DEPTH = 2544;
+  var ISLAND_HALF_WIDTH = ISLAND_WIDTH / 2;
+  var ISLAND_HALF_DEPTH = ISLAND_DEPTH / 2;
   var scene = new Scene();
   scene.background = new Color("#b9c9b0");
-  scene.fog = new Fog("#b9c9b0", 260, 520);
+  scene.fog = new Fog("#b9c9b0", 2600, 5200);
   var camera = new OrthographicCamera(-16, 16, 12, -12, 0.1, 420);
   camera.position.set(18, 22, 20);
   camera.lookAt(0, 0, 0);
@@ -30143,12 +30147,12 @@ void main() {
   controls.mouseButtons = { LEFT: MOUSE.PAN, MIDDLE: MOUSE.DOLLY, RIGHT: MOUSE.ROTATE };
   controls.minPolarAngle = 0.35;
   controls.maxPolarAngle = 1.48;
-  controls.minZoom = 0.045;
+  controls.minZoom = 45e-4;
   controls.maxZoom = 2.4;
   controls.rotateSpeed = 0.8;
   controls.zoomSpeed = 1;
   controls.enableRotate = true;
-  camera.far = 1e3;
+  camera.far = 1e4;
   camera.updateProjectionMatrix();
   controls.update();
   var cameraFollowEnabled = true;
@@ -30219,7 +30223,8 @@ void main() {
   var pathMaterial = mat("#ffffff");
   pathMaterial.map = pathTexture;
   pathMaterial.map.repeat.set(3, 1);
-  var ground = new Mesh(new BoxGeometry(296.9, 0.65, 254.4), grass);
+  grassTexture.repeat.set(10, 10);
+  var ground = new Mesh(new BoxGeometry(ISLAND_WIDTH * 1.5, 0.65, ISLAND_DEPTH * 1.5), grass);
   ground.position.y = -0.36;
   ground.receiveShadow = true;
   scene.add(ground);
@@ -32489,7 +32494,7 @@ void main() {
   var outerGrassDummy = new Object3D();
   var outerGrassCount = 0;
   for (let i = 0; i < 4800; i++) {
-    const x = -146 + outerRand() * 292, z = -125 + outerRand() * 250;
+    const x = -1460 + outerRand() * 2920, z = -1250 + outerRand() * 2500;
     if (Math.abs(x) < 22 && Math.abs(z) < 18) continue;
     outerGrassDummy.position.set(x, 0.2, z);
     outerGrassDummy.rotation.set(0, outerRand() * Math.PI * 2, (outerRand() - 0.5) * 0.28);
@@ -32497,7 +32502,6 @@ void main() {
     outerGrassDummy.scale.set(scale, scale, scale);
     outerGrassDummy.updateMatrix();
     outerGrass.setMatrixAt(outerGrassCount++, outerGrassDummy.matrix);
-    if (outerGrassCount >= 1500) break;
   }
   outerGrass.count = outerGrassCount;
   outerGrass.instanceMatrix.needsUpdate = true;
@@ -32506,7 +32510,7 @@ void main() {
   var outerFlowers = new InstancedMesh(new SphereGeometry(0.085, 6, 5), outerFlowerMaterials[0], 520);
   var outerFlowerCount = 0;
   for (let i = 0; i < 520; i++) {
-    const x = -145 + outerRand() * 290, z = -124 + outerRand() * 248;
+    const x = -1450 + outerRand() * 2900, z = -1240 + outerRand() * 2480;
     if (Math.abs(x) < 23 && Math.abs(z) < 19) continue;
     outerGrassDummy.position.set(x, 0.16, z);
     outerGrassDummy.rotation.set(0, outerRand() * Math.PI * 2, 0);
@@ -32521,8 +32525,8 @@ void main() {
   outerFlowers.instanceMatrix.needsUpdate = true;
   if (outerFlowers.instanceColor) outerFlowers.instanceColor.needsUpdate = true;
   outerMeadow.add(outerFlowers);
-  var islandHalfWidth = 148.45;
-  var islandHalfDepth = 127.2;
+  var islandHalfWidth = ISLAND_HALF_WIDTH;
+  var islandHalfDepth = ISLAND_HALF_DEPTH;
   var islandRim = new InstancedMesh(new DodecahedronGeometry(0.72, 0), stone, 240);
   var rimCount = 0;
   for (let i = 0; i < 240; i++) {
@@ -33427,7 +33431,7 @@ void main() {
     { minX: 6.35, maxX: 9.65, minZ: -7.55, maxZ: -4.65 }
   ];
   var farmerCanStand = (x, z) => {
-    if (x < -148 || x > 148 || z < -127 || z > 127) return false;
+    if (x < -ISLAND_HALF_WIDTH || x > ISLAND_HALF_WIDTH || z < -ISLAND_HALF_DEPTH || z > ISLAND_HALF_DEPTH) return false;
     return !farmerBlocked.some((r) => x > r.minX && x < r.maxX && z > r.minZ && z < r.maxZ);
   };
   var farmerHint = document.createElement("div");
@@ -33447,8 +33451,8 @@ void main() {
   function fitWholeIsland() {
     const target = new Vector3(0, 0, 0), direction = camera.position.clone().sub(controls.target).normalize();
     controls.target.copy(target);
-    camera.position.copy(target).addScaledVector(direction, 360);
-    const fitWidth = (camera.right - camera.left) / 296.9, fitDepth = (camera.top - camera.bottom) / 254.4;
+    camera.position.copy(target).addScaledVector(direction, 3600);
+    const fitWidth = (camera.right - camera.left) / ISLAND_WIDTH, fitDepth = (camera.top - camera.bottom) / ISLAND_DEPTH;
     camera.zoom = Math.min(fitWidth, fitDepth) * 0.9;
     camera.updateProjectionMatrix();
     cameraFollowEnabled = false;
