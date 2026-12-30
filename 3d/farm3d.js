@@ -895,54 +895,70 @@ function addPomegranateOrchard(){
  const signTexture=new THREE.CanvasTexture(signText);signTexture.colorSpace=THREE.SRGBColorSpace;
  const signFace=new THREE.Mesh(new THREE.PlaneGeometry(1.08,.36),new THREE.MeshBasicMaterial({map:signTexture,transparent:false}));
  signFace.position.set(0,1.42,.052);gate.add(signFace);
- /* Thirty mature pomegranate trees in six straight rows of five, with dense visible fruit clusters. */
+ /* Thirty premium pomegranate trees: varied organic crowns, visible branch structure and naturally ripening fruit. */
  const trunkMat=mat('#765039'),trunkLight=mat('#a27a50'),crownMat=mat('#477d45'),crownLight=mat('#66994f');
- const fruitMats=['#b92f3b','#d44743','#e46a50'].map(c=>mat(c,.72));
+ const fruitMats=['#a92535','#c8323e','#df4c43','#ee7954'].map(c=>mat(c,.72));
  const TREE_COUNT=30;
- const trunkMesh=new THREE.InstancedMesh(new THREE.CylinderGeometry(.14,.22,1.75,8),trunkMat,TREE_COUNT);
- const branches=new THREE.InstancedMesh(new THREE.CylinderGeometry(.045,.085,1,6),trunkLight,TREE_COUNT*4);
- const canopy=new THREE.InstancedMesh(new THREE.SphereGeometry(.9,10,8),crownMat,TREE_COUNT*4);
- const leafClusters=new THREE.InstancedMesh(new THREE.SphereGeometry(.34,8,7),crownLight,TREE_COUNT*6);
- const fruit=new THREE.InstancedMesh(new THREE.SphereGeometry(.13,10,8),fruitMats[0],TREE_COUNT*10);
- const fruitShines=new THREE.InstancedMesh(new THREE.SphereGeometry(.027,6,5),mat('#ffd1a0'),TREE_COUNT*10);
- const fruitCrowns=new THREE.InstancedMesh(new THREE.ConeGeometry(.052,.075,5),trunkLight,TREE_COUNT*10);
- const blossoms=new THREE.InstancedMesh(new THREE.SphereGeometry(.075,7,6),mat('#f1a18a'),TREE_COUNT*3);
- const rootRings=new THREE.InstancedMesh(new THREE.CylinderGeometry(.72,.84,.055,12),soil,TREE_COUNT);
+ const trunkMesh=new THREE.InstancedMesh(new THREE.CylinderGeometry(.14,.22,1.75,9),trunkMat,TREE_COUNT);
+ const branches=new THREE.InstancedMesh(new THREE.CylinderGeometry(.038,.078,1,7),trunkLight,TREE_COUNT*8);
+ const canopy=new THREE.InstancedMesh(new THREE.SphereGeometry(.9,12,9),crownMat,TREE_COUNT*6);
+ const leafClusters=new THREE.InstancedMesh(new THREE.SphereGeometry(.3,9,7),crownLight,TREE_COUNT*10);
+ const fruit=new THREE.InstancedMesh(new THREE.SphereGeometry(.13,12,10),fruitMats[0],TREE_COUNT*10);
+ const fruitShines=new THREE.InstancedMesh(new THREE.SphereGeometry(.022,7,6),mat('#ffd7a8'),TREE_COUNT*10);
+ const fruitCrowns=new THREE.InstancedMesh(new THREE.ConeGeometry(.048,.075,6),trunkLight,TREE_COUNT*10);
+ const blossoms=new THREE.InstancedMesh(new THREE.SphereGeometry(.064,8,7),mat('#ef987f'),TREE_COUNT*4);
+ const rootRings=new THREE.InstancedMesh(new THREE.CylinderGeometry(.72,.84,.055,14),soil,TREE_COUNT);
  let ti=0,ci=0,fi=0,li=0,bi=0,hi=0,fl=0;
  const branchUp=new THREE.Vector3(0,1,0),branchDir=new THREE.Vector3();
  const rows=[-2,1.2,4.4,7.6,10.8,14],cols=[31,34.2,37.4,40.6,43.8];
  rows.forEach((z,ri)=>cols.forEach((x,ciRow)=>{
+  const variation=(ri*7+ciRow*11)%9;
+  const crownHeight=2.12+(variation%3)*.09;
   d.position.set(x,.88,z);d.rotation.set(0,(ri+ciRow)*.37,0);d.scale.set(1,1,1);d.updateMatrix();trunkMesh.setMatrixAt(ti,d.matrix);
-  d.position.set(x,.045,z);d.rotation.set(0,0,0);d.updateMatrix();rootRings.setMatrixAt(ti,d.matrix);
-  /* Four angled woody limbs create a naturally branching pomegranate crown. */
-  for(let b=0;b<4;b++){
-   const a=b*Math.PI/2+(ri+ciRow)*.37,len=1.02+(b%2)*.16;
-   const start=new THREE.Vector3(x,.95,z),end=new THREE.Vector3(x+Math.cos(a)*.72,1.78+(b%2)*.12,z+Math.sin(a)*.72);
+  d.position.set(x,.045,z);d.rotation.set(0,0,0);d.scale.set(1,1,1);d.updateMatrix();rootRings.setMatrixAt(ti,d.matrix);
+  /* Four main limbs plus four shorter forks make the crown read as a real woody tree. */
+  for(let b=0;b<8;b++){
+   const a=b*Math.PI/2+(ri+ciRow)*.37+(b>=4?.38:0);
+   const secondary=b>=4;
+   const start=new THREE.Vector3(x+(secondary?Math.cos(a)*.35:0),secondary?1.42:.95,z+(secondary?Math.sin(a)*.28:0));
+   const reach=secondary?.48:.78;
+   const end=new THREE.Vector3(x+Math.cos(a)*reach,secondary?1.95+(b%2)*.12:1.72+(b%2)*.2,z+Math.sin(a)*reach*.78);
    branchDir.subVectors(end,start);d.position.copy(start).add(end).multiplyScalar(.5);
-   d.quaternion.setFromUnitVectors(branchUp,branchDir.clone().normalize());d.scale.set(1,len,1);d.updateMatrix();branches.setMatrixAt(bi++,d.matrix);
+   d.quaternion.setFromUnitVectors(branchUp,branchDir.clone().normalize());d.scale.set(1,branchDir.length(),1);d.updateMatrix();branches.setMatrixAt(bi++,d.matrix);
   }
-  const offsets=[[-.38,1.75,0],[.38,1.82,.06],[0,2.28,-.12],[0,1.95,.43]];
-  offsets.forEach((p,j)=>{d.position.set(x+p[0],p[1],z+p[2]);d.rotation.set(j*.11,ri+ciRow+j*.7,0);d.scale.set(1.05,j===2?1.12:.92,1);d.updateMatrix();canopy.setMatrixAt(ci,d.matrix);canopy.setColorAt(ci,new THREE.Color(j%2?'#477d45':'#66994f'));ci++});
-  /* Smaller leaf clusters break up the round canopy silhouette. */
-  for(let l=0;l<6;l++){
-   const a=l*2.399+(ri+ciRow)*.43,r=.58+(l%2)*.22;
-   d.position.set(x+Math.cos(a)*r,1.82+(l%3)*.2,z+Math.sin(a)*r*.72);
-   d.rotation.set(.12*(l%2),a,.08*(l%3));d.scale.set(.82+(l%3)*.1,.76+(l%2)*.12,.82);d.updateMatrix();
-   leafClusters.setMatrixAt(li,d.matrix);leafClusters.setColorAt(li,new THREE.Color(['#477d45','#5d9148','#79a653'][l%3]));li++;
+  /* Overlapping, differently shaped foliage masses avoid the artificial single-ball silhouette. */
+  const crownOffsets=[[-.42,1.78,-.05],[.38,1.86,.08],[0,crownHeight,-.12],[-.08,2.05,.42],[.5,2.12,-.32],[-.48,2.18,.28]];
+  crownOffsets.forEach((p,j)=>{
+   d.position.set(x+p[0]*(1+(variation%2)*.08),p[1]+(variation%3)*.025,z+p[2]);
+   d.rotation.set(.08*(j%3),ri+ciRow+j*.71,.06*(j%2));
+   d.scale.set(.72+(j%3)*.13,.78+(j%2)*.12,.7+(j%4)*.09);d.updateMatrix();
+   canopy.setMatrixAt(ci,d.matrix);canopy.setColorAt(ci,new THREE.Color(['#477d45','#568b48','#66994f','#739f52'][((j+ri+ciRow)%4)]));ci++;
+  });
+  /* Leaf sprays around the outer edge give the tree a fine, layered outline. */
+  for(let l=0;l<10;l++){
+   const a=l*2.399+(ri+ciRow)*.43,r=.56+(l%3)*.13;
+   d.position.set(x+Math.cos(a)*r,1.83+(l%4)*.105,z+Math.sin(a)*r*.72);
+   d.rotation.set(.12*(l%2),a,.08*(l%3));
+   d.scale.set(.72+(l%3)*.12,.66+(l%2)*.13,.7+(l%4)*.07);d.updateMatrix();
+   leafClusters.setMatrixAt(li,d.matrix);leafClusters.setColorAt(li,new THREE.Color(['#376f3d','#4c8444','#63964b','#83a957'][l%4]));li++;
   }
+  /* Ten fruits per tree: varied size and ripeness, placed on visible outer branches. */
   for(let f=0;f<10;f++){
-   const a=f*2.399+(ri+ciRow)*.6,r=.48+(f%3)*.22;
-   const fx=x+Math.cos(a)*r,fy=1.62+(f%4)*.2,fz=z+Math.sin(a)*r*.8;
-   d.position.set(fx,fy,fz);d.rotation.set(0,a,0);d.scale.set(.9,1.08,.9);d.updateMatrix();
-   fruit.setMatrixAt(fi,d.matrix);fruit.setColorAt(fi,new THREE.Color(fruitMats[(f+ri)%3].color));
-   d.position.set(fx-.035,fy+.018,fz+.09);d.scale.set(1,1,1);d.updateMatrix();fruitShines.setMatrixAt(hi++,d.matrix);
-   d.position.set(fx,fy+.125,fz);d.rotation.set(Math.PI,0,a);d.scale.set(1,1,1);d.updateMatrix();fruitCrowns.setMatrixAt(fi,d.matrix);
+   const a=f*2.399+(ri+ciRow)*.6,r=.55+(f%3)*.16;
+   const fx=x+Math.cos(a)*r,fy=1.66+(f%4)*.16+(variation%2)*.025,fz=z+Math.sin(a)*r*.78;
+   const size=[.82,1,.92,1.08][(f+ri)%4];
+   d.position.set(fx,fy,fz);d.rotation.set(.04,a,.03);d.scale.set(size*.9,size*1.08,size*.9);d.updateMatrix();
+   fruit.setMatrixAt(fi,d.matrix);
+   const ripeness=(f+ri+ciRow)%4;
+   fruit.setColorAt(fi,new THREE.Color(['#a9a94d','#cf743e','#bd2938','#e14a43'][ripeness]));
+   d.position.set(fx-.035,fy+.025,fz+.105);d.rotation.set(0,a,0);d.scale.set(.8,1,.8);d.updateMatrix();fruitShines.setMatrixAt(hi++,d.matrix);
+   d.position.set(fx,fy+.125*size,fz);d.rotation.set(0,a,0);d.scale.set(size,1,size);d.updateMatrix();fruitCrowns.setMatrixAt(fi,d.matrix);
    fi++;
   }
-  /* A few coral blossoms signal new growth alongside ripening fruit. */
-  for(let b=0;b<3;b++){
-   const a=b*2.1+ri*.4;d.position.set(x+Math.cos(a)*.72,2.12+(b%2)*.16,z+Math.sin(a)*.62);
-   d.rotation.set(0,a,0);d.scale.set(1,1,.82);d.updateMatrix();blossoms.setMatrixAt(fl++,d.matrix);
+  /* A small number of warm blossoms adds seasonal detail without hiding the fruit. */
+  for(let b=0;b<4;b++){
+   const a=b*2.1+ri*.4;d.position.set(x+Math.cos(a)*.76,2.18+(b%2)*.12,z+Math.sin(a)*.64);
+   d.rotation.set(0,a,0);d.scale.set(.9,1,.78);d.updateMatrix();blossoms.setMatrixAt(fl++,d.matrix);
   }
   ti++;
  }));
