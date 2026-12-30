@@ -30256,8 +30256,8 @@ void main() {
   var ISLAND_HALF_DEPTH = ISLAND_DEPTH / 2;
   var scene = new Scene();
   scene.background = new Color("#c5d8b4");
-  scene.fog = new Fog("#c5d8b4", 2850, 5600);
-  var camera = new OrthographicCamera(-16, 16, 12, -12, 0.1, 420);
+  scene.fog = new Fog("#c5d8b4", 6500, 11000);
+  var camera = new OrthographicCamera(-16, 16, 12, -12, 0.1, 2e4);
   camera.position.set(18, 22, 20);
   camera.lookAt(0, 0, 0);
   var renderer;
@@ -30265,8 +30265,8 @@ void main() {
   var renderCostAverage = 16;
   var lastScaleAdjustment = 0;
   try {
-    renderer = new WebGLRenderer({ antialias: false, powerPreference: "high-performance", alpha: false });
-    const initialRenderScale = host.clientWidth >= 2560 || host.clientHeight >= 1440 ? navigator.hardwareConcurrency <= 4 ? 0.68 : 0.82 : 1;
+    renderer = new WebGLRenderer({ antialias: true, powerPreference: "high-performance", alpha: false });
+    const initialRenderScale = host.clientWidth >= 2560 || host.clientHeight >= 1440 ? navigator.hardwareConcurrency <= 4 ? 0.78 : 0.9 : 1;
     adaptiveRenderScale = initialRenderScale;
     renderer.setPixelRatio(adaptiveRenderScale);
     renderer.setSize(host.clientWidth, host.clientHeight);
@@ -30298,7 +30298,7 @@ void main() {
   camera.far = 1e4;
   camera.updateProjectionMatrix();
   controls.update();
-  var CAMERA_STORAGE_KEY = "terra-verde-camera-v1";
+  var CAMERA_STORAGE_KEY = "terra-verde-camera-v2";
   var savedCamera = null;
   try {
     const rawCamera = JSON.parse(localStorage.getItem(CAMERA_STORAGE_KEY) || "null");
@@ -30364,7 +30364,7 @@ void main() {
   var sun = new DirectionalLight(16771271, 2.55);
   sun.position.set(-12, 22, 10);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(512, 512);
+  sun.shadow.mapSize.set(1024, 1024);
   sun.shadow.camera.left = -150;
   sun.shadow.camera.right = 150;
   sun.shadow.camera.top = 132;
@@ -30565,8 +30565,8 @@ void main() {
     treads.receiveShadow = false;
     parent.add(treads);
   }
-  grassTexture.repeat.set(160, 140);
-  var ground = new Mesh(new BoxGeometry(ISLAND_WIDTH * 1.5, 0.65, ISLAND_DEPTH * 1.5), grass);
+  grassTexture.repeat.set(240, 210);
+  var ground = new Mesh(new BoxGeometry(ISLAND_WIDTH * 1.01, 0.65, ISLAND_DEPTH * 1.01), grass);
   ground.position.y = -0.36;
   ground.receiveShadow = true;
   scene.add(ground);
@@ -33063,10 +33063,10 @@ void main() {
     outerSeed = outerSeed * 1664525 + 1013904223 >>> 0;
     return outerSeed / 4294967296;
   };
-  var outerGrass = new InstancedMesh(new ConeGeometry(0.055, 0.42, 5), grassLight, 4800);
+  var outerGrass = new InstancedMesh(new ConeGeometry(0.055, 0.42, 5), grassLight, 8500);
   var outerGrassDummy = new Object3D();
   var outerGrassCount = 0;
-  for (let i = 0; i < 4800; i++) {
+  for (let i = 0; i < 8500; i++) {
     const x = -1460 + outerRand() * 2920, z = -1250 + outerRand() * 2500;
     if (Math.abs(x) < 22 && Math.abs(z) < 18) continue;
     outerGrassDummy.position.set(x, 0.2, z);
@@ -33080,9 +33080,9 @@ void main() {
   outerGrass.instanceMatrix.needsUpdate = true;
   outerMeadow.add(outerGrass);
   var outerFlowerMaterials = [mat("#e8d6a0"), mat("#d99a91"), mat("#d7c5e8")];
-  var outerFlowers = new InstancedMesh(new SphereGeometry(0.085, 6, 5), outerFlowerMaterials[0], 520);
+  var outerFlowers = new InstancedMesh(new SphereGeometry(0.085, 6, 5), outerFlowerMaterials[0], 760);
   var outerFlowerCount = 0;
-  for (let i = 0; i < 520; i++) {
+  for (let i = 0; i < 760; i++) {
     const x = -1450 + outerRand() * 2900, z = -1240 + outerRand() * 2480;
     if (Math.abs(x) < 23 && Math.abs(z) < 19) continue;
     outerGrassDummy.position.set(x, 0.16, z);
@@ -34555,6 +34555,7 @@ void main() {
       say("\u062A\u0645 \u062A\u062F\u0648\u064A\u0631 \u0627\u0644\u0645\u0646\u0638\u0648\u0631 \u0644\u0644\u064A\u0645\u064A\u0646.");
     }
   });
+  fitWholeIsland();
   var farmerKeyName = (e) => ({ ArrowUp: "w", ArrowLeft: "a", ArrowDown: "s", ArrowRight: "d", " ": "space" })[e.key] || e.key.toLowerCase();
   function recenterFarmCamera() {
     const next = new Vector3(farmerActor.group.position.x, 0.45, farmerActor.group.position.z), shift = next.clone().sub(controls.target);
@@ -34996,7 +34997,7 @@ void main() {
     const renderCost = performance.now() - renderStart;
     renderCostAverage = renderCostAverage * 0.9 + renderCost * 0.1;
     if (now - lastScaleAdjustment > 1800) {
-      const nextScale = renderCostAverage > 25 ? Math.max(0.5, adaptiveRenderScale - 0.07) : renderCostAverage < 13 ? Math.min(1, adaptiveRenderScale + 0.035) : adaptiveRenderScale;
+      const nextScale = renderCostAverage > 25 ? Math.max(0.68, adaptiveRenderScale - 0.05) : renderCostAverage < 13 ? Math.min(1, adaptiveRenderScale + 0.035) : adaptiveRenderScale;
       if (Math.abs(nextScale - adaptiveRenderScale) > 5e-3) {
         adaptiveRenderScale = nextScale;
         renderer.setPixelRatio(adaptiveRenderScale);
