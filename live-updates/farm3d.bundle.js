@@ -30296,8 +30296,8 @@ void main() {
   } catch (error) {
     console.warn("Could not restore farm camera:", error);
   }
-  var cameraFollowEnabled = !savedCamera;
-  var cameraFitOnResize = !savedCamera;
+  var cameraFollowEnabled = false;
+  var cameraFitOnResize = false;
   if (savedCamera) {
     controls.target.fromArray(savedCamera.target);
     camera.position.fromArray(savedCamera.position);
@@ -30656,286 +30656,6 @@ void main() {
     g.userData.treeScale = size;
     return g;
   }
-  function addGardenPatch(x, z, seed = 1) {
-    const group = new Group();
-    group.position.set(x, 0, z);
-    scene.add(group);
-    const bushMaterials = [mat("#527b43"), mat("#638b4b"), mat("#789b55")];
-    const bushGeometry = new IcosahedronGeometry(0.34, 1);
-    const bushes = new InstancedMesh(bushGeometry, bushMaterials[0], 7);
-    const bushDummy = new Object3D();
-    for (let i = 0; i < 7; i++) {
-      const angle = i * 2.399 + seed, rad = 0.38 + i % 3 * 0.16;
-      bushDummy.position.set(Math.cos(angle) * rad, 0.25 + i % 2 * 0.035, Math.sin(angle) * rad * 0.72);
-      bushDummy.rotation.set(i * 0.17, angle, i * 0.11);
-      const scale = 0.72 + i % 4 * 0.12;
-      bushDummy.scale.set(scale, 0.72 + scale * 0.16, scale);
-      bushDummy.updateMatrix();
-      bushes.setMatrixAt(i, bushDummy.matrix);
-      bushes.setColorAt(i, new Color(i % 3 === 0 ? "#789b55" : i % 3 === 1 ? "#527b43" : "#638b4b"));
-    }
-    bushes.instanceMatrix.needsUpdate = true;
-    if (bushes.instanceColor) bushes.instanceColor.needsUpdate = true;
-    bushes.castShadow = true;
-    group.add(bushes);
-    const flowerColors = ["#f1d89b", "#e7a9a1", "#e8d9ed"];
-    const flowerMat = flowerColors.map((c) => new MeshStandardMaterial({ color: c, roughness: 0.78 }));
-    const flowers = new InstancedMesh(new SphereGeometry(0.075, 7, 5), flowerMat[0], 12);
-    for (let i = 0; i < 12; i++) {
-      const angle = i * 2.399 + seed * 0.7, rad = 0.5 + i % 4 * 0.2;
-      bushDummy.position.set(Math.cos(angle) * rad, 0.34 + i % 3 * 0.025, Math.sin(angle) * rad * 0.72);
-      bushDummy.rotation.set(0, angle, 0);
-      bushDummy.scale.set(0.75, 1.05, 0.75);
-      bushDummy.updateMatrix();
-      flowers.setMatrixAt(i, bushDummy.matrix);
-      flowers.setColorAt(i, new Color(flowerColors[i % flowerColors.length]));
-    }
-    flowers.instanceMatrix.needsUpdate = true;
-    if (flowers.instanceColor) flowers.instanceColor.needsUpdate = true;
-    group.add(flowers);
-    const stoneBorder = new InstancedMesh(new DodecahedronGeometry(0.13, 0), stone, 5);
-    for (let i = 0; i < 5; i++) {
-      const side = i - 2;
-      bushDummy.position.set(side * 0.48, 0.07, i % 2 ? -0.72 : 0.72);
-      bushDummy.rotation.set(i * 0.2, i * 0.6, 0.15);
-      bushDummy.scale.set(1.1, 0.55, 0.8);
-      bushDummy.updateMatrix();
-      stoneBorder.setMatrixAt(i, bushDummy.matrix);
-    }
-    stoneBorder.instanceMatrix.needsUpdate = true;
-    group.add(stoneBorder);
-  }
-  function addBarn(x, z) {
-    const g = new Group();
-    g.position.set(x, 0, z);
-    scene.add(g);
-    registerFarmBuilding(g, "\u0627\u0644\u062D\u0638\u064A\u0631\u0629", "\u0645\u062E\u0632\u0646 \u0627\u0644\u0645\u0632\u0631\u0639\u0629 \u0648\u0627\u0644\u0623\u062F\u0648\u0627\u062A", "\u{1F3DA}\uFE0F");
-    const wall = mat("#9a6843"), darkWood = mat("#70482f"), roofMat = mat("#914e39"), roofEdge = mat("#673d31");
-    box(g, 3.95, 0.28, 3.02, stone, 0, 0.14, 0);
-    box(g, 3.7, 2.5, 2.8, wall, 0, 1.42, 0);
-    for (const side of [-1, 1]) {
-      const roofPlane = box(g, 4.05, 0.16, 2.28, roofMat, 0, 3.29, side * 0.76);
-      roofPlane.rotation.x = side * 0.77;
-      roofPlane.castShadow = true;
-      roofPlane.receiveShadow = true;
-      const underEave = box(g, 4.12, 0.12, 0.16, roofEdge, 0, 2.57, side * 1.49);
-      underEave.rotation.x = side * 0.77;
-    }
-    const gableShape = new Shape();
-    gableShape.moveTo(-1.9, 2.62);
-    gableShape.lineTo(1.9, 2.62);
-    gableShape.lineTo(0, 4.03);
-    gableShape.closePath();
-    const gableGeo = new ShapeGeometry(gableShape);
-    for (const zSide of [-1, 1]) {
-      const gable = new Mesh(gableGeo, wall);
-      gable.position.set(0, 0, zSide * 1.405);
-      gable.material = wall;
-      gable.castShadow = true;
-      gable.receiveShadow = true;
-      if (zSide < 0) gable.rotation.y = Math.PI;
-      g.add(gable);
-      for (const side of [-1, 1]) {
-        const rake = box(g, 0.14, 1.62, 0.16, woodLight, side * 1.05, 3.31, zSide * 1.47);
-        rake.rotation.z = side * 0.93;
-      }
-      box(g, 3.92, 0.13, 0.14, darkWood, 0, 2.59, zSide * 1.48);
-    }
-    for (let y = 0.35; y < 2.45; y += 0.34) box(g, 3.66, 0.055, 0.045, y % 0.68 < 0.34 ? woodLight : darkWood, 0, y, 1.425);
-    for (const side of [-1, 1]) {
-      box(g, 0.15, 2.55, 0.15, woodLight, side * 1.78, 1.28, 1.43);
-      box(g, 0.15, 2.55, 0.15, woodLight, side * 1.78, 1.28, -1.43);
-      box(g, 0.11, 2.35, 0.09, darkWood, side * 1.82, 1.2, 0);
-    }
-    box(g, 1.05, 1.65, 0.09, soilDark, 0, 0.83, 1.48);
-    for (const side of [-1, 1]) {
-      box(g, 0.09, 1.58, 0.08, woodLight, side * 0.48, 0.84, 1.55);
-      const brace = box(g, 0.075, 1.35, 0.07, woodLight, side * 0.23, 0.84, 1.59);
-      brace.rotation.z = side * 0.55;
-    }
-    box(g, 1.08, 0.1, 0.08, woodLight, 0, 1.7, 1.55);
-    box(g, 0.055, 0.32, 0.05, stone, 0.09, 0.85, 1.64);
-    for (const side of [-1, 1]) {
-      box(g, 0.62, 0.62, 0.09, darkWood, side * 1.18, 1.62, 1.48);
-      box(g, 0.46, 0.46, 0.055, mat("#b7c7a0"), side * 1.18, 1.62, 1.54);
-      box(g, 0.055, 0.48, 0.04, woodLight, side * 1.18, 1.62, 1.58);
-      box(g, 0.5, 0.055, 0.04, woodLight, side * 1.18, 1.62, 1.58);
-      for (const shutter of [-1, 1]) box(g, 0.13, 0.57, 0.07, wood, side * 1.18 + shutter * 0.39, 1.62, 1.55);
-      box(g, 0.1, 0.7, 0.08, woodLight, side * 1.52, 1.62, 1.58);
-    }
-    const loft = new Mesh(new CircleGeometry(0.25, 8), mat("#d5c69b"));
-    loft.position.set(0, 2.85, 1.12);
-    loft.castShadow = true;
-    g.add(loft);
-    box(g, 0.08, 1.25, 0.08, woodLight, 0, 2.7, 1.34);
-    box(g, 3.2, 0.12, 0.1, darkWood, 0, 2.48, 1.48);
-    box(g, 0.48, 1.35, 0.48, mat("#8b6652"), 1.2, 3.45, -0.55);
-    box(g, 0.62, 0.12, 0.62, stone, 1.2, 4.16, -0.55);
-    box(g, 0.68, 0.1, 0.68, darkWood, 1.2, 4.25, -0.55);
-    const lampMat = new MeshStandardMaterial({ color: "#ffe0a0", emissive: "#d18c39", emissiveIntensity: 0.75 });
-    for (const side of [-1, 1]) {
-      box(g, 0.2, 0.22, 0.16, darkWood, side * 1.5, 1.18, 1.62);
-      sphere(g, 0.105, lampMat, side * 1.5, 1.18, 1.72, 0.85, 1.15, 0.85);
-      const hood = box(g, 0.28, 0.07, 0.23, wood, side * 1.5, 1.34, 1.68);
-      hood.rotation.z = 0.08;
-    }
-    box(g, 0.86, 0.62, 0.08, darkWood, 0, 2.76, 1.48);
-    box(g, 0.7, 0.46, 0.045, woodLight, 0, 2.76, 1.54);
-    for (const side of [-1, 1]) {
-      box(g, 0.055, 0.5, 0.04, wood, side * 0.34, 2.76, 1.58);
-      const brace = box(g, 0.045, 0.48, 0.04, woodLight, side * 0.17, 2.76, 1.61);
-      brace.rotation.z = side * 0.72;
-    }
-    const ventRing = new Mesh(new TorusGeometry(0.19, 0.045, 5, 12), woodLight);
-    ventRing.position.set(0, 2.88, 1.62);
-    g.add(ventRing);
-    for (const side of [-1, 1]) {
-      for (let row = 0; row < 4; row++) box(g, 0.2, 0.26, 0.12, stone, side * 1.88, 0.28 + row * 0.52, 1.43);
-      box(g, 0.12, 0.12, 0.22, woodLight, side * 1.82, 0.12, 1.62);
-    }
-    box(g, 1.3, 0.12, 0.22, stone, 0, 0.08, 1.62);
-    const gutter = mat("#4d493f"), ironDark = mat("#393a36");
-    for (const side of [-1, 1]) {
-      box(g, 3.82, 0.075, 0.12, gutter, 0, 2.57, side * 1.49);
-      for (const end of [-1, 1]) {
-        box(g, 0.075, 1.65, 0.075, gutter, end * 1.84, 1.35, side * 1.48);
-        box(g, 0.14, 0.07, 0.13, gutter, end * 1.84, 0.5, side * 1.48);
-      }
-    }
-    for (const side of [-1, 1]) {
-      for (let hinge = 0; hinge < 2; hinge++) {
-        box(g, 0.34, 0.065, 0.055, ironDark, side * 0.34, 0.48 + hinge * 0.76, 1.66);
-        box(g, 0.075, 0.075, 0.07, mat("#b79a61"), side * 0.48, 0.48 + hinge * 0.76, 1.69);
-      }
-    }
-    for (let i = 0; i < 5; i++) box(g, 0.72, 0.07, 0.12, stone, -1.44 + i * 0.72, 0.18, 1.54);
-    box(g, 1.38, 0.095, 0.09, ironDark, 0, 1.78, 1.69);
-    for (const side of [-1, 1]) {
-      const roller = new Mesh(new CylinderGeometry(0.075, 0.075, 0.075, 10), mat("#8d8068"));
-      roller.rotation.z = Math.PI / 2;
-      roller.position.set(side * 0.31, 1.79, 1.72);
-      g.add(roller);
-      box(g, 0.08, 0.18, 0.09, woodLight, side * 0.72, 1.78, 1.67);
-    }
-    for (const side of [-1, 1]) {
-      for (let board = 0; board < 7; board++) {
-        box(g, 0.025, 1.72, 0.035, woodLight, side * 1.865, 0.98, -1.12 + board * 0.37);
-      }
-      box(g, 0.055, 0.18, 2.72, darkWood, side * 1.875, 0.25, 0);
-    }
-    for (const side of [-1, 1]) {
-      box(g, 3.72, 0.13, 0.12, woodLight, 0, 2.58, side * 1.49);
-      for (let rafter = 0; rafter < 5; rafter++) box(g, 0.14, 0.12, 0.18, woodLight, -1.55 + rafter * 0.78, 2.5, side * 1.47);
-    }
-    box(g, 1.1, 0.12, 0.72, woodLight, 1.93, 1.9, -0.15);
-    const doorFrame = mat("#51382a"), doorBoard = mat("#85583a"), doorEdge = mat("#b07a4e");
-    for (const side of [-1, 1]) {
-      box(g, 0.48, 1.48, 0.045, doorFrame, side * 0.25, 0.84, 1.645);
-      for (let plank = 0; plank < 3; plank++) {
-        box(g, 0.125, 1.34, 0.035, plank % 2 ? doorBoard : wood, side * 0.25 + (plank - 1) * 0.14, 0.84, 1.675);
-      }
-      for (const y of [0.28, 1.38]) {
-        box(g, 0.52, 0.075, 0.055, doorEdge, side * 0.25, y, 1.705);
-        box(g, 0.055, 0.12, 0.055, ironDark, side * 0.25 - 0.2, y, 1.735);
-        box(g, 0.055, 0.12, 0.055, ironDark, side * 0.25 + 0.2, y, 1.735);
-      }
-      const handle = new Mesh(new TorusGeometry(0.075, 0.018, 5, 10), mat("#c4a66a"));
-      handle.position.set(side * 0.09, 0.82, 1.73);
-      handle.rotation.x = Math.PI / 2;
-      g.add(handle);
-    }
-    for (const side of [-1, 1]) {
-      const bracket = box(g, 0.09, 0.55, 0.09, woodLight, 1.93 + side * 0.43, 1.72, -0.15);
-      bracket.rotation.z = side * 0.58;
-      box(g, 0.16, 0.1, 0.16, doorEdge, 1.93 + side * 0.43, 1.48, -0.15);
-    }
-    for (const side of [-1, 1]) {
-      const rake = box(g, 0.13, 1.48, 0.13, woodLight, side * 1.15, 3.25, 1.15);
-      rake.rotation.z = side * 0.64;
-      for (let i = 0; i < 4; i++) box(g, 0.14, 0.11, 0.16, doorEdge, side * (1.72 - i * 0.18), 2.62 + i * 0.27, 1.35 - i * 0.2);
-    }
-    const barnTiles = new InstancedMesh(new BoxGeometry(0.35, 0.055, 0.37), mat("#a65d47"), 90);
-    const tileDummy = new Object3D();
-    let tileIndex = 0;
-    for (const side of [-1, 1]) for (let row = 0; row < 5; row++) for (let col = 0; col < 9; col++) {
-      tileDummy.position.set(-1.48 + col * 0.37, 3.9 - row * 0.31, side * (0.2 + row * 0.39));
-      tileDummy.rotation.set(side * 0.77, 0, col % 2 ? -0.018 : 0.018);
-      tileDummy.updateMatrix();
-      barnTiles.setMatrixAt(tileIndex++, tileDummy.matrix);
-      barnTiles.setColorAt(tileIndex - 1, new Color((row + col) % 4 === 0 ? "#85483a" : (row + col) % 3 === 0 ? "#b16a50" : "#a65d47"));
-    }
-    barnTiles.instanceMatrix.needsUpdate = true;
-    if (barnTiles.instanceColor) barnTiles.instanceColor.needsUpdate = true;
-    barnTiles.castShadow = true;
-    barnTiles.receiveShadow = true;
-    g.add(barnTiles);
-    const barnRoofTrim = mat("#6d4034"), barnRoofHighlight = mat("#c17a5b");
-    for (const side of [-1, 1]) {
-      const eave = box(g, 3.92, 0.13, 0.16, barnRoofTrim, 0, 2.55, side * 1.48);
-      eave.rotation.x = side * 0.77;
-      for (let i = 0; i < 7; i++) {
-        const cap = box(g, 0.22, 0.075, 0.18, i % 3 === 0 ? barnRoofHighlight : roofEdge, -1.68 + i * 0.56, 2.59, side * 1.52);
-        cap.rotation.x = side * 0.77;
-      }
-    }
-    const barnRidgeCaps = new InstancedMesh(new CylinderGeometry(0.095, 0.095, 0.3, 8), barnRoofHighlight, 11), barnRidgeDummy = new Object3D();
-    for (let i = 0; i < 11; i++) {
-      barnRidgeDummy.position.set(-1.5 + i * 0.3, 4.02, 0);
-      barnRidgeDummy.rotation.z = Math.PI / 2;
-      barnRidgeDummy.updateMatrix();
-      barnRidgeCaps.setMatrixAt(i, barnRidgeDummy.matrix);
-    }
-    barnRidgeCaps.instanceMatrix.needsUpdate = true;
-    barnRidgeCaps.castShadow = true;
-    g.add(barnRidgeCaps);
-    const stoneJoint = mat("#c0b49a"), woodGrain = mat("#d0a06a"), barnIron = mat("#49443d");
-    for (const side of [-1, 1]) {
-      for (let i = 0; i < 8; i++) box(g, 0.018, 0.19, 0.014, stoneJoint, -1.72 + i * 0.49, 0.16, side * 1.515);
-      for (let i = 0; i < 6; i++) box(g, 0.045, 1.78, 0.055, woodGrain, side * 1.89, 0.98, -1.18 + i * 0.46);
-      const brace = box(g, 0.095, 2.05, 0.075, woodLight, side * 1.91, 1.35, -0.05);
-      brace.rotation.z = 0.34;
-    }
-    const pulley = new Mesh(new TorusGeometry(0.17, 0.035, 6, 12), mat("#625b4d"));
-    pulley.position.set(0, 3.03, 1.68);
-    g.add(pulley);
-    const pulleyAxle = new Mesh(new CylinderGeometry(0.045, 0.045, 0.18, 8), barnIron);
-    pulleyAxle.rotation.z = Math.PI / 2;
-    pulleyAxle.position.set(0, 3.03, 1.69);
-    g.add(pulleyAxle);
-    box(g, 0.035, 0.42, 0.035, barnIron, 0, 2.78, 1.7);
-    const hook = new Mesh(new TorusGeometry(0.07, 0.018, 5, 9, Math.PI * 1.45), mat("#b69b68"));
-    hook.position.set(0, 2.56, 1.7);
-    hook.rotation.x = Math.PI / 2;
-    g.add(hook);
-    const barnStone = new InstancedMesh(new BoxGeometry(0.42, 0.2, 0.13), stone, 20);
-    const stoneDummy = new Object3D();
-    let stoneIndex = 0;
-    for (let row = 0; row < 2; row++) for (let col = 0; col < 10; col++) {
-      stoneDummy.position.set(-1.78 + col * 0.395, 0.16 + row * 0.21, 1.535);
-      stoneDummy.rotation.y = col % 2 ? -0.025 : 0.025;
-      stoneDummy.updateMatrix();
-      barnStone.setMatrixAt(stoneIndex++, stoneDummy.matrix);
-      barnStone.setColorAt(stoneIndex - 1, new Color(["#9b927e", "#b0a48d", "#887f70"][(col + row * 2) % 3]));
-    }
-    barnStone.instanceMatrix.needsUpdate = true;
-    if (barnStone.instanceColor) barnStone.instanceColor.needsUpdate = true;
-    barnStone.castShadow = true;
-    g.add(barnStone);
-    const loftGlass = new MeshStandardMaterial({ color: "#9bb5ad", roughness: 0.25, metalness: 0.08 });
-    box(g, 0.57, 0.34, 0.025, loftGlass, 0, 2.76, 1.565);
-    for (const y of [2.57, 2.95]) box(g, 0.76, 0.065, 0.075, woodLight, 0, y, 1.62);
-    for (const side of [-1, 1]) box(g, 0.065, 0.48, 0.075, woodLight, side * 0.35, 2.76, 1.62);
-    box(g, 0.055, 0.34, 0.08, darkWood, 0, 2.76, 1.635);
-    for (const side of [-1, 1]) for (const y of [0.38, 1.3]) {
-      box(g, 0.32, 0.055, 0.035, ironDark, side * 0.25, y, 1.76);
-      for (let rivet = 0; rivet < 3; rivet++) sphere(g, 0.025, mat("#b7a17b"), side * 0.25 - 0.12 + rivet * 0.12, y, 1.785, 0.8, 0.8, 0.8);
-    }
-    for (const side of [-1, 1]) for (const end of [-1, 1]) {
-      const diagonal = box(g, 0.075, 1.08, 0.07, woodLight, side * 1.91, 1.24, end * 0.92);
-      diagonal.rotation.y = side * 0.08;
-      diagonal.rotation.z = end * 0.42;
-    }
-  }
   function addCoop(x, z) {
     const g = new Group();
     g.position.set(x, 0, z);
@@ -31122,23 +30842,22 @@ void main() {
       for (let end = 0; end < 2; end++) box(g, 0.16, 0.12, 0.16, woodLight, (end ? 1 : -1) * 1.13, 1.72, side * 1.06);
     }
   }
-  function addFenceLine(x1, z1, x2, z2) {
+  function addFenceLine(x1, z1, x2, z2, height = 0.88) {
     const dx = x2 - x1, dz = z2 - z1, length = Math.hypot(dx, dz), segments = Math.max(1, Math.ceil(length / 1.15)), step = length / segments;
     const group = new Group();
     scene.add(group);
-    const postMat = wood, railMat = woodLight;
-    const posts = new InstancedMesh(new BoxGeometry(0.14, 0.88, 0.14), postMat, segments + 1);
-    const rails = new InstancedMesh(new BoxGeometry(1, 0.105, 0.105), railMat, segments * 2);
-    const dummy = new Object3D(), angle = Math.atan2(-dz, dx);
+    const posts = new InstancedMesh(new BoxGeometry(0.14, height, 0.14), wood, segments + 1);
+    const rails = new InstancedMesh(new BoxGeometry(1, 0.105, 0.105), woodLight, segments * 2);
+    const dummy = new Object3D(), angle = Math.atan2(-dz, dx), railHeights = [0.34, height - 0.22];
     for (let i = 0; i <= segments; i++) {
-      dummy.position.set(x1 + dx * i / segments, 0.45, z1 + dz * i / segments);
+      dummy.position.set(x1 + dx * i / segments, height / 2, z1 + dz * i / segments);
       dummy.rotation.set(0, angle, 0);
       dummy.scale.set(1, 1, 1);
       dummy.updateMatrix();
       posts.setMatrixAt(i, dummy.matrix);
     }
     let index = 0;
-    for (let i = 0; i < segments; i++) for (const y of [0.31, 0.62]) {
+    for (let i = 0; i < segments; i++) for (const y of railHeights) {
       dummy.position.set(x1 + dx * (i + 0.5) / segments, y, z1 + dz * (i + 0.5) / segments);
       dummy.rotation.set(0, angle, 0);
       dummy.scale.set(step, 1, 1);
@@ -31151,12 +30870,23 @@ void main() {
     rails.castShadow = true;
     group.add(posts, rails);
   }
-  function addChickenRun() {
-    addFenceLine(6.15, -8.15, 9.85, -8.15);
-    addFenceLine(6.15, -8.15, 6.15, -7.15);
-    addFenceLine(9.85, -8.15, 9.85, -7.15);
+  function addChickenRun(centerX = 22, centerZ = -10.2) {
+    const left = centerX - 2.2, right = centerX + 2.2, front = centerZ + 2.2, back = centerZ - 2.2, fenceHeight = 1.18;
+    addFenceLine(left, back, right, back, fenceHeight);
+    addFenceLine(left, back, left, front, fenceHeight);
+    addFenceLine(right, back, right, front, fenceHeight);
+    addFenceLine(left, front, centerX - 0.72, front, fenceHeight);
+    addFenceLine(centerX + 0.72, front, right, front, fenceHeight);
+    const closedGate = new Group();
+    closedGate.position.set(centerX, 0, front);
+    scene.add(closedGate);
+    box(closedGate, 1.36, 0.09, 0.1, woodLight, 0, 0.42, 0);
+    box(closedGate, 1.36, 0.09, 0.1, woodLight, 0, 0.92, 0);
+    for (const side of [-1, 1]) box(closedGate, 0.1, 1.18, 0.12, wood, side * 0.68, 0.59, 0);
+    const gateBrace = box(closedGate, 0.075, 0.98, 0.08, woodLight, 0, 0.65, 0);
+    gateBrace.rotation.z = -0.72;
     const pen = new Group();
-    pen.position.set(8, 0, -7.65);
+    pen.position.set(centerX, 0, centerZ);
     scene.add(pen);
     const canopyWood = mat("#765238"), canopyCloth = new MeshStandardMaterial({ color: "#c5b58d", roughness: 1, side: DoubleSide });
     const strawMat = mat("#c5a35f"), strawLight = mat("#dfc47e"), dustMat = mat("#9a8060");
@@ -31230,7 +30960,7 @@ void main() {
   }
   function addFarmSupplies() {
     const hayMat = mat("#c9a65d"), hayLight = mat("#dfc17b"), ropeMat = mat("#8d7148");
-    const balePositions = [[-11.45, -8.25], [-10.55, -8.25], [-11, -7.48]];
+    const balePositions = [[-27.45, -8.25], [-26.55, -8.25], [-27, -7.48]];
     const baleGeometry = new CylinderGeometry(0.39, 0.39, 0.78, 9, 1);
     const bales = new InstancedMesh(baleGeometry, hayMat, balePositions.length);
     const dummy = new Object3D();
@@ -31257,7 +30987,7 @@ void main() {
     ropes.instanceMatrix.needsUpdate = true;
     scene.add(ropes);
     const barrel = new Group();
-    barrel.position.set(-6.65, 0, -8.05);
+    barrel.position.set(-25.65, 0, -8.05);
     scene.add(barrel);
     const barrelBody = new Mesh(new CylinderGeometry(0.34, 0.3, 0.82, 10), wood);
     barrelBody.position.y = 0.41;
@@ -31273,7 +31003,7 @@ void main() {
     lid.position.y = 0.84;
     barrel.add(lid);
     const basin = new Group();
-    basin.position.set(9.25, 0, -7.55);
+    basin.position.set(23.25, 0, -9.65);
     scene.add(basin);
     box(basin, 0.72, 0.17, 0.48, wood, 0, 0.24, 0);
     box(basin, 0.62, 0.07, 0.37, water, 0, 0.34, 0);
@@ -32000,93 +31730,6 @@ void main() {
     sale.visible = !game.cattleFarmOwned;
     return { ranch, sale };
   }
-  function addFarmhouseYard() {
-    const yard = new Group();
-    yard.position.set(-16, 0, 2.8);
-    scene.add(yard);
-    const darkWood = mat("#65452f"), logMat = mat("#9a7049"), metal = mat("#59605a"), yardRoof = mat("#70443a"), yardTrim = mat("#75523b");
-    const dummy = new Object3D();
-    const wellStone = new InstancedMesh(new BoxGeometry(0.42, 0.34, 0.42), stone, 12);
-    for (let i = 0; i < 12; i++) {
-      const a = i * Math.PI * 2 / 12;
-      dummy.position.set(-2.8 + Math.cos(a) * 0.62, 0.45, 4.35 + Math.sin(a) * 0.62);
-      dummy.rotation.set(0, -a, 0);
-      dummy.scale.set(1, 1, 1);
-      dummy.updateMatrix();
-      wellStone.setMatrixAt(i, dummy.matrix);
-    }
-    wellStone.instanceMatrix.needsUpdate = true;
-    wellStone.castShadow = true;
-    yard.add(wellStone);
-    const waterDisk = new Mesh(new CylinderGeometry(0.43, 0.43, 0.045, 16), water);
-    waterDisk.position.set(-2.8, 0.58, 4.35);
-    yard.add(waterDisk);
-    for (const side of [-1, 1]) box(yard, 0.13, 1.65, 0.13, wood, -2.8 + side * 0.78, 1.25, 4.35);
-    const wellRoof = box(yard, 1.95, 0.14, 1.25, yardRoof, -2.8, 2.12, 4.35);
-    wellRoof.rotation.x = -0.12;
-    for (const side of [-1, 1]) box(yard, 0.08, 0.18, 1.3, yardTrim, -2.8 + side * 0.94, 2, 4.35);
-    const axle = new Mesh(new CylinderGeometry(0.055, 0.055, 1.75, 8), darkWood);
-    axle.rotation.z = Math.PI / 2;
-    axle.position.set(-2.8, 1.58, 4.35);
-    yard.add(axle);
-    const logs = new InstancedMesh(new CylinderGeometry(0.105, 0.105, 0.82, 7), logMat, 10);
-    for (let i = 0; i < 10; i++) {
-      const row = Math.floor(i / 5), col = i % 5;
-      dummy.position.set(2.25 + (col - 2) * 0.2, 0.22 + row * 0.22, 3.9 + row % 2 * 0.12);
-      dummy.rotation.set(0, 0, Math.PI / 2);
-      dummy.scale.set(1, 1, 1);
-      dummy.updateMatrix();
-      logs.setMatrixAt(i, dummy.matrix);
-    }
-    logs.instanceMatrix.needsUpdate = true;
-    logs.castShadow = true;
-    yard.add(logs);
-    for (const side of [-1, 1]) box(yard, 0.12, 0.48, 0.13, darkWood, 2.25 + side * 0.48, 0.25, 3.85);
-    const barrow = new Group();
-    barrow.position.set(2.65, 0, 5.65);
-    barrow.rotation.y = -0.28;
-    yard.add(barrow);
-    const tub = new Mesh(new BoxGeometry(0.72, 0.22, 0.9), mat("#9a6843"));
-    tub.position.y = 0.48;
-    tub.rotation.x = -0.08;
-    tub.castShadow = true;
-    barrow.add(tub);
-    for (const side of [-1, 1]) {
-      const handle = box(barrow, 0.075, 0.075, 0.95, woodLight, side * 0.28, 0.37, -0.72);
-      handle.rotation.x = -0.08;
-      const leg = box(barrow, 0.07, 0.34, 0.07, metal, side * 0.23, 0.18, 0.28);
-      leg.rotation.x = -0.18;
-    }
-    const wheel = new Mesh(new TorusGeometry(0.22, 0.055, 7, 14), metal);
-    wheel.position.set(0, 0.24, -0.82);
-    wheel.rotation.y = Math.PI / 2;
-    barrow.add(wheel);
-    const hub = new Mesh(new CylinderGeometry(0.07, 0.07, 0.16, 8), stone);
-    hub.rotation.z = Math.PI / 2;
-    hub.position.copy(wheel.position);
-    barrow.add(hub);
-    const soilMat = mat("#594b34"), bedWood = mat("#806044"), cropMats = [mat("#668e43"), mat("#86a94e"), mat("#4e783b")];
-    for (let bed = 0; bed < 3; bed++) {
-      const bx = -1.85 + bed * 1.25, bz = 7.25;
-      box(yard, 1.02, 0.16, 1.35, bedWood, bx, 0.2, bz);
-      box(yard, 0.88, 0.055, 1.2, soilMat, bx, 0.3, bz);
-      for (let row = 0; row < 3; row++) for (let col = 0; col < 3; col++) {
-        const px2 = bx - 0.28 + col * 0.28, pz2 = bz - 0.42 + row * 0.42;
-        const stem = new Mesh(new ConeGeometry(0.075, 0.32, 5), cropMats[(bed + row + col) % 3]);
-        stem.position.set(px2, 0.49, pz2);
-        stem.scale.set(0.8, 1, 0.8);
-        stem.castShadow = false;
-        yard.add(stem);
-      }
-    }
-    const glow = new MeshStandardMaterial({ color: "#ffe3a5", emissive: "#d99a42", emissiveIntensity: 0.9 });
-    for (const lx of [-2.35, 2.35]) {
-      box(yard, 0.1, 1.45, 0.1, yardTrim, lx, 0.73, 2.55);
-      box(yard, 0.36, 0.08, 0.36, woodLight, lx, 1.5, 2.55);
-      sphere(yard, 0.13, glow, lx, 1.34, 2.55, 1, 1.15, 1);
-      box(yard, 0.42, 0.07, 0.42, yardTrim, lx, 1.62, 2.55);
-    }
-  }
   function addFarmer() {
     const farmer = new Group();
     farmer.position.set(-12.75, 0, 6.25);
@@ -32461,17 +32104,11 @@ void main() {
     dormerRoof.rotation.x = -0.12;
     for (let slat = 0; slat < 3; slat++) box(g, 0.58, 0.035, 0.035, woodLight, 0, 3.25 + slat * 0.09, 1.735);
   }
-  addBarn(-9, -6.3);
-  addChickenRun();
+  addChickenRun(22, -9);
   addFarmSupplies();
-  addCoop(8, -6.2);
-  addFarmhouse(-16, 2.8);
-  addFarmhouseYard();
+  addCoop(22, -12.8);
+  addFarmhouse(-27, 2.8);
   var farmerActor = addFarmer();
-  addGardenPatch(-11.15, -5.15, 1.2);
-  addGardenPatch(-6.55, -6.65, 2.4);
-  addGardenPatch(6.35, -5.55, 3.1);
-  addGardenPatch(9.65, -7.15, 4.6);
   for (const [x, z, s, k] of [[-12, 6, 1.2, "oak"], [-11, 2, 0.9, "golden"], [11, 5, 1.1, "pine"], [12, -1, 0.8, "oak"], [-8, 8, 0.7, "pine"], [8, 8, 0.8, "golden"], [-13, -4, 0.8, "oak"], [13, -6, 0.7, "pine"], [-15, 11, 1.15, "golden"], [15, 11, 1.05, "oak"], [-15, -9, 0.9, "pine"], [15, -9, 1.1, "oak"]]) addTree(x, z, s, k);
   addFruitOrchard();
   var pomegranateOrchard = addPomegranateOrchard();
@@ -33328,9 +32965,9 @@ void main() {
   var cattleActors = [];
   function makeLivestock(type, index) {
     const g = new Group(), white = mat("#f0eadb"), black = mat("#33383a"), cream = mat("#e9dfc7"), brown = mat("#95643d"), pink = mat("#d58d83"), orange = mat("#e8a23f");
-    const legs = [];
+    const legs = [], wings = [];
     const addLeg = (x, z, color) => {
-      const leg = box(g, 0.085, 0.34, 0.085, color, x, 0.17, z);
+      const leg = box(g, 0.075, 0.34, 0.075, color, x, 0.17, z);
       legs.push(leg);
       return leg;
     };
@@ -33349,11 +32986,20 @@ void main() {
       sphere(head, 0.035, black, 0.09, 0.025, 0.12);
       sphere(head, 0.035, black, 0.09, 0.025, -0.12);
       for (const z of [-0.14, 0.14]) addLeg(-0.04, z, orange);
+      for (const side of [-1, 1]) {
+        const wing = new Group();
+        wing.position.set(-0.02, 0.42, side * 0.2);
+        g.add(wing);
+        sphere(wing, 0.15, white, 0, 0, 0, 0.82, 1.05, 0.34);
+        for (let feather = 0; feather < 3; feather++) sphere(wing, 0.065, cream, -0.12 - feather * 0.025, -0.045, side * 0.015, 0.72, 1, 0.35);
+        wings.push(wing);
+      }
+      sphere(g, 0.055, pink, 0.34, 0.29, 0, 0.75, 1.25, 0.8);
       tail = new Group();
       tail.position.set(-0.31, 0.47, 0);
       g.add(tail);
-      for (let n = 0; n < 3; n++) {
-        const feather = sphere(tail, 0.11, white, -0.05 - n * 0.04, 0.08 + n * 0.04, (n - 1) * 0.1, 0.55, 1.3, 0.55);
+      for (let n = 0; n < 4; n++) {
+        const feather = sphere(tail, 0.105, white, -0.05 - n * 0.04, 0.08 + n * 0.04, (n - 1.5) * 0.1, 0.55, 1.35, 0.55);
         feather.rotation.z = -0.5;
       }
     } else {
@@ -33388,7 +33034,10 @@ void main() {
       box(tail, 0.06, 0.32, 0.06, brown, 0, -0.12, 0);
       sphere(tail, 0.1, brown, 0, -0.29, 0, 1, 0.65, 1);
     }
-    return { group: g, type, phase: index * 1.83, baseX: 7 + index % 3 * 0.78, baseZ: -3.8 + Math.floor(index / 3) * 0.7, legs, head, tail, walkSpeed: type === "chicken" ? 1.05 : type === "cow" ? 0.42 : 0.62, roamX: type === "chicken" ? 0.92 : 0.68, roamZ: type === "chicken" ? 0.48 : 0.34 };
+    const chicken = type === "chicken";
+    const baseX = chicken ? 21.25 + index % 4 * 0.62 : 7 + index % 3 * 0.78;
+    const baseZ = chicken ? -10.8 + Math.floor(index / 4) * 0.58 : -3.8 + Math.floor(index / 3) * 0.7;
+    return { group: g, type, phase: index * 1.83, baseX, baseZ, legs, wings, head, tail, walkSpeed: chicken ? 0.78 : type === "cow" ? 0.42 : 0.62, roamX: chicken ? 1.5 : 0.68, roamZ: chicken ? 1.35 : 0.34, state: chicken ? "idle" : "walk", stateTimer: 1 + index * 0.3, targetX: baseX, targetZ: baseZ };
   }
   function syncAnimals() {
     while (actors.length < game.animals.length) {
@@ -33721,9 +33370,9 @@ void main() {
     { minX: 37.2, maxX: 42.1, minZ: -8.5, maxZ: -4.75 },
     { minX: 64.35, maxX: 74.25, minZ: -10.55, maxZ: -3.45 },
     { minX: -7.85, maxX: 7.85, minZ: -6.55, maxZ: 8.05 },
-    { minX: -18.25, maxX: -13.75, minZ: 0.55, maxZ: 5.05 },
-    { minX: -11.75, maxX: -6.25, minZ: -8.75, maxZ: -3.85 },
-    { minX: 6.35, maxX: 9.65, minZ: -7.55, maxZ: -4.65 }
+    { minX: -29.2, maxX: -24.8, minZ: 0.55, maxZ: 5.05 },
+    { minX: 20.65, maxX: 23.35, minZ: -14.5, maxZ: -11.15 },
+    { minX: 19.8, maxX: 24.2, minZ: -11.4, maxZ: -6.65 }
   ];
   var farmerCanStand = (x, z) => {
     if (x < -ISLAND_HALF_WIDTH || x > ISLAND_HALF_WIDTH || z < -ISLAND_HALF_DEPTH || z > ISLAND_HALF_DEPTH) return false;
@@ -33764,7 +33413,7 @@ void main() {
     camera.zoom = MathUtils.clamp(safeZoom, 1e-4, 2.4);
     camera.updateProjectionMatrix();
     cameraFollowEnabled = false;
-    cameraFitOnResize = true;
+    cameraFitOnResize = false;
     controls.update();
   }
   function rotateFarmView(direction) {
@@ -33791,7 +33440,7 @@ void main() {
     const next = new Vector3(farmerActor.group.position.x, 0.45, farmerActor.group.position.z), shift = next.clone().sub(controls.target);
     camera.position.add(shift);
     controls.target.copy(next);
-    cameraFollowEnabled = true;
+    cameraFollowEnabled = false;
     cameraFitOnResize = false;
     controls.update();
   }
@@ -34076,15 +33725,80 @@ void main() {
       });
     });
     actors.forEach((a, i) => {
+      if (a.type === "chicken") {
+        const p = a.group.position, farmer = farmerActor.group.position, dxFarmer = p.x - farmer.x, dzFarmer = p.z - farmer.z, farmerDistance = Math.hypot(dxFarmer, dzFarmer);
+        a.stateTimer -= delta;
+        if (game.feed > 0 && farmerDistance < 6.5) {
+          if (farmerDistance > 1.15) {
+            a.state = "follow";
+            a.targetX = MathUtils.clamp(farmer.x + Math.sin(a.phase) * 0.72, 20.35, 23.65);
+            a.targetZ = MathUtils.clamp(farmer.z + Math.cos(a.phase) * 0.72, -10.8, -7);
+          } else a.state = "peck";
+        } else if (farmerDistance < 3.6) {
+          a.state = "flee";
+          a.targetX = MathUtils.clamp(p.x + dxFarmer / (farmerDistance || 1) * 2.7, 20.35, 23.65);
+          a.targetZ = MathUtils.clamp(p.z + dzFarmer / (farmerDistance || 1) * 2.7, -10.8, -7);
+          a.stateTimer = 0.65;
+        } else if (a.stateTimer <= 0) {
+          const choice = Math.random();
+          if (choice < 0.53) {
+            a.state = "walk";
+            a.targetX = MathUtils.clamp(20.45 + Math.random() * 3.1, 20.35, 23.65);
+            a.targetZ = MathUtils.clamp(-10.8 + Math.random() * 3.5, -10.8, -7);
+            a.stateTimer = 2.2 + Math.random() * 2.8;
+          } else if (choice < 0.9) {
+            a.state = "peck";
+            a.stateTimer = 1.1 + Math.random() * 2.2;
+          } else {
+            a.state = "idle";
+            a.stateTimer = 0.8 + Math.random() * 1.8;
+          }
+        }
+        let stride = 0;
+        if (["walk", "flee", "follow"].includes(a.state)) {
+          const dx2 = a.targetX - p.x, dz2 = a.targetZ - p.z, distance = Math.hypot(dx2, dz2);
+          if (distance > 0.12) {
+            const speed = a.state === "flee" ? 2.25 : a.state === "follow" ? 1.25 : 0.62, step = Math.min(distance, speed * delta);
+            p.x = MathUtils.clamp(p.x + dx2 / distance * step, 20.35, 23.65);
+            p.z = MathUtils.clamp(p.z + dz2 / distance * step, -10.8, -7);
+            const desired = Math.atan2(dx2, dz2);
+            a.group.rotation.y += Math.atan2(Math.sin(desired - a.group.rotation.y), Math.cos(desired - a.group.rotation.y)) * Math.min(1, delta * 7);
+            stride = Math.sin(t * speed * 7 + a.phase);
+          } else {
+            a.state = "peck";
+            a.stateTimer = 0.8 + Math.random() * 1.2;
+          }
+        }
+        a.group.position.y = 0.12 + Math.abs(stride) * 0.018;
+        for (const other of actors) {
+          if (other === a || other.type !== "chicken") continue;
+          const sx = p.x - other.group.position.x, sz = p.z - other.group.position.z, sd = Math.hypot(sx, sz);
+          if (sd > 0 && sd < 0.58) {
+            const push = (0.58 - sd) * delta * 1.8;
+            p.x = MathUtils.clamp(p.x + sx / sd * push, 20.35, 23.65);
+            p.z = MathUtils.clamp(p.z + sz / sd * push, -10.8, -7);
+          }
+        }
+        if (a.head) {
+          const peck = a.state === "peck" ? Math.max(0, Math.sin(t * 8 + a.phase)) * 0.48 : 0;
+          a.head.rotation.x = peck;
+          a.head.rotation.z = Math.sin(t * 1.6 + a.phase) * 0.035;
+        }
+        if (a.tail) a.tail.rotation.z = Math.sin(t * 2.2 + a.phase) * 0.12;
+        a.legs.forEach((leg, j) => {
+          leg.rotation.x = stride * Math.sin(t * 7 + a.phase + j * Math.PI) * 0.32 + Math.sin(t * 1.8 + a.phase + j) * 0.018;
+        });
+        a.wings?.forEach((wing, j) => {
+          wing.rotation.x = Math.sin(t * 2.1 + a.phase + j) * 0.035 + (a.state === "flee" ? Math.sin(t * 12 + a.phase) * 0.08 : 0);
+        });
+        return;
+      }
       const phase = t * a.walkSpeed + a.phase, px2 = Math.sin(phase) * a.roamX, pz2 = Math.cos(phase * 0.72) * a.roamZ, dx = Math.cos(phase) * a.roamX * a.walkSpeed, dz = -Math.sin(phase * 0.72) * 0.72 * a.roamZ * a.walkSpeed;
       a.group.position.x = a.baseX + px2;
       a.group.position.z = a.baseZ + pz2;
       a.group.position.y = 0.12 + Math.abs(Math.sin(phase * 2.1)) * 0.025;
       a.group.rotation.y = Math.atan2(dx, dz);
-      if (a.head) {
-        const peck = a.type === "chicken" ? Math.max(0, Math.sin(t * 1.35 + a.phase)) * 0.18 : 0;
-        a.head.rotation.z = Math.sin(t * 1.15 + a.phase) * 0.055 + peck;
-      }
+      if (a.head) a.head.rotation.z = Math.sin(t * 1.15 + a.phase) * 0.055;
       if (a.tail) a.tail.rotation.z = Math.sin(t * 1.8 + a.phase) * 0.16;
       a.legs?.forEach((leg, j) => {
         leg.rotation.x = Math.sin(phase * 2.3 + a.phase + j % 2 * Math.PI) * 0.22;
