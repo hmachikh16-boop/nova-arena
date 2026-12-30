@@ -31303,6 +31303,31 @@ void main() {
       m.castShadow = true;
       estate.add(m);
     });
+    const orchardSoilPatches = new InstancedMesh(
+      new CircleGeometry(1, 18),
+      new MeshStandardMaterial({ color: "#ffffff", roughness: 1, transparent: true, opacity: 0.19, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1 }),
+      TREE_COUNT * 4
+    );
+    let soilPatchIndex = 0;
+    rows.forEach((z, ri) => cols.forEach((x, ciRow) => {
+      const seed = ri * 5 + ciRow;
+      for (let patch = 0; patch < 4; patch++) {
+        const angle = patch * 1.71 + seed * 0.83, radius = 0.58 + patch % 3 * 0.19;
+        d.position.set(x + Math.cos(angle) * radius, 0.037, z + Math.sin(angle) * radius * 0.78);
+        d.rotation.set(-Math.PI / 2, 0, angle * 0.13);
+        d.scale.set(0.42 + patch % 2 * 0.19, 0.34 + (seed + patch) % 3 * 0.11, 1);
+        d.updateMatrix();
+        orchardSoilPatches.setMatrixAt(soilPatchIndex, d.matrix);
+        orchardSoilPatches.setColorAt(soilPatchIndex, new Color(["#806b4a", "#9a845a", "#6f6948", "#b09a6c"][(seed + patch) % 4]));
+        soilPatchIndex++;
+      }
+    }));
+    orchardSoilPatches.count = soilPatchIndex;
+    orchardSoilPatches.instanceMatrix.needsUpdate = true;
+    if (orchardSoilPatches.instanceColor) orchardSoilPatches.instanceColor.needsUpdate = true;
+    orchardSoilPatches.castShadow = false;
+    orchardSoilPatches.receiveShadow = false;
+    estate.add(orchardSoilPatches);
     const orchardGrassBlades = new InstancedMesh(new ConeGeometry(0.034, 0.27, 5), mat("#5f8547"), TREE_COUNT * 5 * 3);
     const orchardLeafLitter = new InstancedMesh(new SphereGeometry(1, 7, 5), mat("#b47745"), TREE_COUNT * 5);
     let grassIndex = 0, litterIndex = 0;
