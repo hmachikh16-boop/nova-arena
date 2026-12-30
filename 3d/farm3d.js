@@ -119,38 +119,46 @@ function makeFarmTexture(base,tones,seed,style='speckle'){
  return texture;
 }
 function makeIslandMeadowTexture(){
- const size=512,canvas=document.createElement('canvas');canvas.width=size;canvas.height=size;
+ const size=1024,canvas=document.createElement('canvas');canvas.width=size;canvas.height=size;
  const ctx=canvas.getContext('2d');ctx.fillStyle='#718e50';ctx.fillRect(0,0,size,size);
- let state=20261230;const rand=()=>{state=(state*1664525+1013904223)>>>0;return state/4294967296};
- /* Soft, irregular color fields add natural variation without changing the island geometry. */
- const patchColors=['#a1b96c','#587b43','#879f59','#b0b978','#496d3c','#8da565'];
- for(let i=0;i<34;i++){
-  const x=48+rand()*(size-96),y=48+rand()*(size-96),rx=22+rand()*68,ry=16+rand()*54;
+ let state=20261231;const rand=()=>{state=(state*1664525+1013904223)>>>0;return state/4294967296};
+ /* Broad, softly blended meadow tones prevent a flat repeating green surface. */
+ const patchColors=['#a5bd72','#557a42','#879f59','#b5bd7a','#496b3b','#91a96a','#c0c486','#66864a'];
+ for(let i=0;i<88;i++){
+  const x=rand()*size,y=rand()*size,rx=28+rand()*112,ry=18+rand()*82;
+  const color=patchColors[Math.floor(rand()*patchColors.length)];
   ctx.save();ctx.translate(x,y);ctx.rotate(rand()*Math.PI);ctx.scale(1,ry/rx);
-  const gradient=ctx.createRadialGradient(0,0,rx*.08,0,0,rx);
-  gradient.addColorStop(0,patchColors[i%patchColors.length]);
-  gradient.addColorStop(.68,patchColors[i%patchColors.length]);
-  gradient.addColorStop(1,'#718e50');
-  ctx.globalAlpha=.13+rand()*.12;ctx.fillStyle=gradient;
+  const gradient=ctx.createRadialGradient(0,0,rx*.04,0,0,rx);
+  gradient.addColorStop(0,color);gradient.addColorStop(.52,color);
+  gradient.addColorStop(1,'rgba(113,142,80,0)');
+  ctx.globalAlpha=.11+rand()*.12;ctx.fillStyle=gradient;
   ctx.beginPath();ctx.ellipse(0,0,rx,rx,0,0,Math.PI*2);ctx.fill();ctx.restore();
  }
- /* Fine soil/grass flecks keep the surface detailed when viewed close up. */
- for(let i=0;i<10500;i++){
-  const tone=['#c1ca83','#d0d29a','#45683a','#527542','#9db36b'][Math.floor(rand()*5)];
-  ctx.globalAlpha=.09+rand()*.2;ctx.fillStyle=tone;
-  const x=rand()*size,y=rand()*size,s=.45+rand()*1.7;
-  ctx.fillRect(x,y,s,s*.7);
+ /* Small natural color grains create a finer, less synthetic grass surface. */
+ const grainTones=['#d0d49a','#b9c77d','#45683a','#527542','#9db36b','#785f3b','#c1b77b'];
+ for(let i=0;i<42000;i++){
+  ctx.globalAlpha=.07+rand()*.2;ctx.fillStyle=grainTones[Math.floor(rand()*grainTones.length)];
+  const x=rand()*size,y=rand()*size,w=.6+rand()*2.2,h=.45+rand()*1.25;
+  ctx.fillRect(x,y,w,h);
  }
- for(let i=0;i<2300;i++){
-  ctx.globalAlpha=.12+rand()*.2;ctx.strokeStyle=rand()>.5?'#d0d79a':'#3f6738';
-  ctx.lineWidth=.45+rand()*.55;
-  const x=rand()*size,y=rand()*size,len=2+rand()*5;
-  ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+(rand()-.5)*len,y-len);ctx.stroke();
+ /* Short tapered strokes read as tiny blades rather than square pixels. */
+ for(let i=0;i<9000;i++){
+  ctx.globalAlpha=.12+rand()*.2;ctx.strokeStyle=rand()>.53?'#d0d79a':'#3f6738';
+  ctx.lineWidth=.45+rand()*.7;
+  const x=rand()*size,y=rand()*size,len=2+rand()*7,lean=(rand()-.5)*len*.8;
+  ctx.beginPath();ctx.moveTo(x,y);ctx.quadraticCurveTo(x+lean*.35,y-len*.5,x+lean,y-len);ctx.stroke();
+ }
+ /* A few muted dry-earth flecks add believable variation without resembling crop rows. */
+ for(let i=0;i<1250;i++){
+  ctx.globalAlpha=.07+rand()*.11;ctx.fillStyle=rand()>.5?'#9b895b':'#806b49';
+  const x=rand()*size,y=rand()*size,rx=1.2+rand()*3.8,ry=.6+rand()*1.8;
+  ctx.beginPath();ctx.ellipse(x,y,rx,ry,rand()*Math.PI,0,Math.PI*2);ctx.fill();
  }
  ctx.globalAlpha=1;
  const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;
  texture.wrapS=THREE.RepeatWrapping;texture.wrapT=THREE.RepeatWrapping;
  texture.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
+ texture.generateMipmaps=true;texture.minFilter=THREE.LinearMipmapLinearFilter;texture.magFilter=THREE.LinearFilter;
  return texture;
 }
 const grassTexture=makeIslandMeadowTexture();
