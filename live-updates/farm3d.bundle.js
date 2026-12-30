@@ -31555,6 +31555,7 @@ void main() {
       const muzzleMesh = part(new SphereGeometry(0.25, 12, 9), muzzleMaterial, 0, -0.17, 0.43, headPivot);
       muzzleMesh.scale.set(1.08, 0.7, 0.72);
       const ears = [], eyes = [];
+      const detailDark = mat("#40352e"), bellMetal = mat("#b99755");
       for (const side of [-1, 1]) {
         const earPivot = new Group();
         earPivot.position.set(side * 0.3, 0.12, 0.02);
@@ -31570,6 +31571,8 @@ void main() {
         const eye = part(new SphereGeometry(0.052, 8, 7), mat("#211f1c"), side * 0.19, 0.13, 0.36, headPivot);
         part(new SphereGeometry(0.025, 7, 6), mat("#f5e7d0"), side * 0.205, 0.15, 0.385, headPivot);
         eyes.push(eye);
+        const brow = part(new SphereGeometry(0.085, 8, 6), spotMaterial, side * 0.19, 0.19, 0.34, headPivot);
+        brow.scale.set(1, 0.22, 0.55);
         part(new SphereGeometry(0.035, 7, 6), mat("#754c46"), side * 0.105, -0.17, 0.62, headPivot);
       }
       const jaw = part(new SphereGeometry(0.19, 10, 7), muzzleMaterial, 0, -0.29, 0.35, headPivot);
@@ -31585,6 +31588,8 @@ void main() {
         hip.add(knee);
         part(new CylinderGeometry(0.075, 0.07, 0.34, 8), coatMaterial, 0, -0.16, 0, knee);
         const hoofMesh = part(new CylinderGeometry(0.105, 0.12, 0.15, 8), hoof, 0, -0.38, 0.015, knee);
+        const cleft = part(new BoxGeometry(0.025, 0.075, 0.16), detailDark, 0, -0.43, 0.085, knee);
+        part(new SphereGeometry(0.07, 8, 6), hoof, 0, -0.39, -0.07, knee).scale.set(1, 0.55, 1);
         legs.push({ hip, knee, front: lz > 0, side: lx });
       }
       const udder = part(new SphereGeometry(0.2, 10, 8), muzzleMaterial, 0, 0.77, 0.02);
@@ -31594,11 +31599,26 @@ void main() {
       const tailPivot = new Group();
       tailPivot.position.set(0, 1.28, -0.92);
       cow.add(tailPivot);
+      const tailTipPivot = new Group();
+      tailTipPivot.position.set(0, -0.48, -0.09);
+      tailPivot.add(tailTipPivot);
       const tailStem = part(new CylinderGeometry(0.035, 0.05, 0.62, 7), spotMaterial, 0, -0.3, -0.06, tailPivot);
       tailStem.rotation.x = -0.24;
-      const tailTuft = part(new SphereGeometry(0.105, 8, 7), spotMaterial, 0, -0.62, -0.11, tailPivot);
+      const tailTuft = part(new SphereGeometry(0.105, 8, 7), spotMaterial, 0, -0.14, -0.02, tailTipPivot);
       tailTuft.scale.set(0.72, 1.45, 0.72);
-      return { group: cow, head: headPivot, jaw, ears, eyes, udder, teats, tail: tailPivot, legs, phase: index * 2.17, homeX: x, homeZ: z, targetX: x, targetZ: z, state: index % 3 === 0 ? "graze" : "walk", stateTimer: 2.5 + index * 0.8, roamX: 1.15 + index % 2 * 0.35, roamZ: 1.35, speed: 0.52 + index % 3 * 0.07, turn, blinkAt: 3 + index * 1.7, blink: 0 };
+      const collarMat = mat(index % 2 ? "#80503b" : "#9b6542");
+      const collar = new Mesh(new TorusGeometry(0.39, 0.045, 8, 20), collarMat);
+      collar.rotation.x = Math.PI / 2;
+      collar.position.set(0, 1.23, 0.57);
+      collar.scale.set(1, 1, 0.82);
+      cow.add(collar);
+      const bellPivot = new Group();
+      bellPivot.position.set(0, 1.12, 0.67);
+      cow.add(bellPivot);
+      const bell = part(new SphereGeometry(0.11, 10, 8), bellMetal, 0, -0.08, 0, bellPivot);
+      bell.scale.set(0.8, 1.15, 0.65);
+      part(new SphereGeometry(0.035, 8, 6), detailDark, 0, -0.17, 0, bellPivot);
+      return { group: cow, body, head: headPivot, jaw, ears, eyes, udder, teats, tail: tailPivot, tailTip: tailTipPivot, bell: bellPivot, legs, phase: index * 2.17, homeX: x, homeZ: z, targetX: x, targetZ: z, state: index % 3 === 0 ? "graze" : "walk", stateTimer: 2.5 + index * 0.8, roamX: 1.15 + index % 2 * 0.35, roamZ: 1.35, speed: 0.52 + index % 3 * 0.07, turn, blinkAt: 3 + index * 1.7, blink: 0 };
     };
     const cows = [makeCow(58.8, 5.5, 0.9, 0.3, 0), makeCow(64.2, 7.4, 1.02, -0.35, 1), makeCow(70.1, 5.6, 0.88, 0.65, 2), makeCow(60.5, 12.2, 0.92, -0.2, 3)];
     cattleActors = cows;
@@ -33758,6 +33778,10 @@ void main() {
       cow.udder.rotation.z = walking ? Math.sin(t * 6.2 + cow.phase) * 0.06 : Math.sin(t * 0.9 + cow.phase) * 0.018;
       cow.tail.rotation.x = -0.12 + Math.sin(t * 2.1 + cow.phase) * 0.38;
       cow.tail.rotation.z = Math.sin(t * 1.55 + cow.phase) * 0.18;
+      cow.tailTip.rotation.x = Math.sin(t * 2.1 + cow.phase - 0.65) * 0.22;
+      cow.tailTip.rotation.z = Math.sin(t * 1.55 + cow.phase - 0.7) * 0.24;
+      cow.body.scale.y = 0.78 + Math.sin(t * 1.35 + cow.phase) * 0.012;
+      cow.bell.rotation.z = walking ? Math.sin(t * 6.2 + cow.phase) * 0.12 : Math.sin(t * 1.2 + cow.phase) * 0.035;
       cow.legs.forEach((leg, j) => {
         const offset = j === 0 || j === 3 ? 0 : Math.PI;
         if (resting) {
