@@ -1012,10 +1012,21 @@ function addCattleFarm(){
  box(barn,8.8,3.55,6.05,wood,0,2.05,0);
  for(let x=-4.1;x<=4.11;x+=.52)box(barn,.045,3.25,.055,woodLight,x,2.05,3.06);
  for(const side of [-1,1]){
-  const roof=box(barn,5.0,.2,7.1,mat('#82483a'),side*2.2,4.12,0);roof.rotation.z=side*.48;
+  // The two roof planes rise toward the centre ridge and fall toward the outer eaves.
+  const roof=box(barn,5.0,.2,7.1,mat('#82483a'),side*2.2,4.12,0);
+  roof.rotation.z=-side*.48;
+  // Continuous timber fascia follows the corrected lower roof edge.
   box(barn,.14,.2,7.2,woodLight,side*4.48,3.3,0);
   box(barn,.16,3.5,.18,woodLight,side*4.32,2.05,3.08);
+  // Exposed rafters reinforce the pitched silhouette along the front and rear.
+  for(const z of [-3.35,3.35]){
+   const rafter=box(barn,2.62,.13,.14,woodLight,side*2.25,4.13,z);
+   rafter.rotation.z=-side*.48;
+  }
  }
+ // Raised ridge cap closes the roof joint and makes the central peak unmistakable.
+ box(barn,.28,.22,7.28,woodLight,0,5.28,0);
+ box(barn,.38,.09,7.34,mat('#a86a4a'),0,5.39,0);
  const gable=new THREE.Mesh(new THREE.ConeGeometry(4.55,2.25,4),wood);gable.rotation.y=Math.PI/4;gable.position.set(0,4.85,2.98);gable.scale.set(1,.55,.12);barn.add(gable);
  /* Wide sliding stable doors, cross-bracing, hinges and ventilation window. */
  box(barn,3.15,2.55,.12,soilDark,0,1.62,3.13);
