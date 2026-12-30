@@ -124,41 +124,7 @@ const pathMaterial=mat('#ffffff');pathMaterial.map=pathTexture;pathMaterial.map.
 grassTexture.repeat.set(10,10);
 const ground=new THREE.Mesh(new THREE.BoxGeometry(ISLAND_WIDTH*1.5,.65,ISLAND_DEPTH*1.5),grass);ground.position.y=-.36;ground.receiveShadow=true;scene.add(ground);
 
-// Real scanned CC0 PBR surfaces from Poly Haven. Procedural maps above remain as a
-// reliable fallback if the texture host is unavailable or the game is offline.
-const pbrLoader=new THREE.TextureLoader();
-pbrLoader.setCrossOrigin('anonymous');
-const pbrTextureCache=new Map();
-function loadFarmPbr(asset,material,repeatX,repeatY,normalStrength=.32){
- const root='https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/'+asset+'/'+asset+'_';
- const configure=(texture,kind)=>{
-  texture.wrapS=THREE.RepeatWrapping;texture.wrapT=THREE.RepeatWrapping;
-  texture.repeat.set(repeatX,repeatY);
-  texture.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
-  if(kind==='diff')texture.colorSpace=THREE.SRGBColorSpace;
-  return texture;
- };
- const load=(kind,property)=>{
-  const url=root+kind+'_1k.jpg';
-  let pending=pbrTextureCache.get(url);
-  if(!pending){
-   pending=new Promise(resolve=>{
-    pbrLoader.load(url,resolve,undefined,error=>{
-     console.warn('Optional PBR texture unavailable:',asset,kind,error);resolve(null);
-    });
-   });
-   pbrTextureCache.set(url,pending);
-  }
-  pending.then(texture=>{
-   if(!texture)return;
-   material[property]=configure(texture.clone(),kind);material.needsUpdate=true;
-  });
- };
- load('diff','map');load('nor_gl','normalMap');load('rough','roughnessMap');
- if(material.normalScale)material.normalScale.set(normalStrength,normalStrength);
- material.roughness=.96;material.needsUpdate=true;
-}
-loadFarmPbr('grass_ground',grass,Math.round(ISLAND_WIDTH*1.5/2.5),Math.round(ISLAND_DEPTH*1.5/2.5),.24);
+
 
 const grid=new THREE.Group();scene.add(grid);
 const plotViews=[],cropViews=[],waterViews=[],fieldRows=[];
@@ -167,10 +133,7 @@ let fieldHit=null;
 const tilledTexture=makeFarmTexture('#68452f',['#875c3d','#4d3326','#a27550','#5b3928'],83,'soil');
 const wetTilledTexture=makeFarmTexture('#4b3428',['#674832','#39271e','#78543b','#54382a'],83,'soil');
 const tilledSoil=mat('#ffffff');tilledSoil.map=tilledTexture;
-const wetTilledSoil=mat('#b8a99a');wetTilledSoil.map=wetTilledTexture;
-const fieldTextureRepeatX=Math.max(1,Math.round(FIELD_HALF_SIZE*2/2));
-loadFarmPbr('farm_furrows',tilledSoil,fieldTextureRepeatX,.8,.22);
-loadFarmPbr('farm_furrows',wetTilledSoil,fieldTextureRepeatX,.8,.16);
+const wetTilledSoil=mat('#ffffff');wetTilledSoil.map=wetTilledTexture;
 const ridgeMat=new THREE.MeshStandardMaterial({color:'#a27650',roughness:1,metalness:0});
 const ridgeShadeMat=new THREE.MeshStandardMaterial({color:'#39271e',roughness:1,metalness:0});
 const ridgeHighlightMat=new THREE.MeshStandardMaterial({color:'#c09264',roughness:1,metalness:0});
