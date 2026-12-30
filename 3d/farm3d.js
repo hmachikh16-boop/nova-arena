@@ -56,7 +56,7 @@ try{
  host.appendChild(renderer.domElement);
 }catch(error){host.innerHTML='<div class="webgl-error"><b>تعذر تشغيل الرسوم ثلاثية الأبعاد</b><p>تأكد من تفعيل تسريع الرسوميات في Windows وتحديث تعريف بطاقة العرض.</p><small>'+String(error.message||error)+'</small></div>';throw error}
 const controls=new OrbitControls(camera,renderer.domElement);controls.target.set(0,0,0);controls.enableDamping=true;controls.dampingFactor=.085;controls.panSpeed=.9;controls.screenSpacePanning=true;controls.enablePan=true;controls.mouseButtons={LEFT:THREE.MOUSE.PAN,MIDDLE:THREE.MOUSE.DOLLY,RIGHT:THREE.MOUSE.ROTATE};controls.minPolarAngle=.35;controls.maxPolarAngle=1.48;controls.minZoom=.0045;controls.maxZoom=2.4;controls.rotateSpeed=.8;controls.zoomSpeed=1;controls.enableRotate=true;camera.far=10000;camera.updateProjectionMatrix();controls.update();
-let cameraFollowEnabled=true;controls.addEventListener('start',()=>{cameraFollowEnabled=false});
+let cameraFollowEnabled=true,cameraFitOnResize=true;controls.addEventListener('start',()=>{cameraFollowEnabled=false;cameraFitOnResize=false});
 scene.add(new THREE.HemisphereLight(0xeaf4d9,0x65734e,1.85));
 const sun=new THREE.DirectionalLight(0xffe5bd,2.25);sun.position.set(-12,22,10);sun.castShadow=true;sun.shadow.mapSize.set(512,512);sun.shadow.camera.left=-150;sun.shadow.camera.right=150;sun.shadow.camera.top=132;sun.shadow.camera.bottom=-132;sun.shadow.bias=-.00025;scene.add(sun);
 function makeFarmTexture(base,tones,seed,style='speckle'){
@@ -2087,11 +2087,23 @@ cameraTools.innerHTML='<button type="button" data-cam="fit" title="إظهار ك
 cameraTools.querySelectorAll('button').forEach(button=>{button.style.cssText='border:1px solid rgba(255,255,255,.32);border-radius:10px;padding:8px 11px;background:rgba(28,43,29,.88);color:#fff;font:600 12px system-ui,sans-serif;cursor:pointer;box-shadow:0 3px 12px #0003';button.addEventListener('mouseenter',()=>button.style.background='rgba(74,100,58,.96)');button.addEventListener('mouseleave',()=>button.style.background='rgba(28,43,29,.88)')});
 host.appendChild(cameraTools);
 function fitWholeIsland(){
- const target=new THREE.Vector3(0,0,0),direction=camera.position.clone().sub(controls.target).normalize();
- controls.target.copy(target);camera.position.copy(target).addScaledVector(direction,3600);
- const fitWidth=(camera.right-camera.left)/ISLAND_WIDTH,fitDepth=(camera.top-camera.bottom)/ISLAND_DEPTH;
- camera.zoom=Math.min(fitWidth,fitDepth)*.9;camera.updateProjectionMatrix();
- cameraFollowEnabled=false;controls.update();
+ const target=new THREE.Vector3(0,0,0);
+ const direction=camera.position.clone().sub(controls.target).normalize();
+ controls.target.copy(target);
+ camera.position.copy(target).addScaledVector(direction,3600);
+ camera.lookAt(target);camera.updateMatrixWorld(true);
+ let minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity;
+ for(const x of [-ISLAND_HALF_WIDTH,ISLAND_HALF_WIDTH])for(const z of [-ISLAND_HALF_DEPTH,ISLAND_HALF_DEPTH])for(const y of [-1,24]){
+  const point=new THREE.Vector3(x,y,z).applyMatrix4(camera.matrixWorldInverse);
+  minX=Math.min(minX,point.x);maxX=Math.max(maxX,point.x);
+  minY=Math.min(minY,point.y);maxY=Math.max(maxY,point.y);
+ }
+ const projectedWidth=maxX-minX,projectedHeight=maxY-minY;
+ const availableWidth=camera.right-camera.left,availableHeight=camera.top-camera.bottom;
+ const safeZoom=Math.min(availableWidth/projectedWidth,availableHeight/projectedHeight)*.88;
+ camera.zoom=THREE.MathUtils.clamp(safeZoom,.0001,2.4);
+ camera.updateProjectionMatrix();
+ cameraFollowEnabled=false;cameraFitOnResize=true;controls.update();
 }
 function rotateFarmView(direction){controls.rotateLeft(direction*Math.PI/10);controls.update();cameraFollowEnabled=false}
 cameraTools.addEventListener('click',event=>{
@@ -2272,5 +2284,5 @@ function animate(now=0){requestAnimationFrame(animate);if(now-lastRenderTime<FRA
  actors.forEach((a,i)=>{const phase=t*a.walkSpeed+a.phase,px=Math.sin(phase)*a.roamX,pz=Math.cos(phase*.72)*a.roamZ,dx=Math.cos(phase)*a.roamX*a.walkSpeed,dz=-Math.sin(phase*.72)*.72*a.roamZ*a.walkSpeed;a.group.position.x=a.baseX+px;a.group.position.z=a.baseZ+pz;a.group.position.y=.12+Math.abs(Math.sin(phase*2.1))*.025;a.group.rotation.y=Math.atan2(dx,dz);if(a.head){const peck=a.type==='chicken'?Math.max(0,Math.sin(t*1.35+a.phase))*.18:0;a.head.rotation.z=Math.sin(t*1.15+a.phase)*.055+peck}if(a.tail)a.tail.rotation.z=Math.sin(t*1.8+a.phase)*.16;a.legs?.forEach((leg,j)=>{leg.rotation.x=Math.sin(phase*2.3+a.phase+(j%2)*Math.PI)*.22})});
  controls.update();renderer.render(scene,camera)}
 animate();
-const resize=new ResizeObserver(()=>{const w=Math.max(1,host.clientWidth),h=Math.max(1,host.clientHeight),aspect=w/h,frustum=17;renderer.setSize(w,h);camera.left=-frustum*aspect/1.35;camera.right=frustum*aspect/1.35;camera.top=frustum/1.35;camera.bottom=-frustum/1.35;camera.updateProjectionMatrix()});resize.observe(host);
+const resize=new ResizeObserver(()=>{const w=Math.max(1,host.clientWidth),h=Math.max(1,host.clientHeight),aspect=w/h,frustum=17;renderer.setSize(w,h);camera.left=-frustum*aspect/1.35;camera.right=frustum*aspect/1.35;camera.top=frustum/1.35;camera.bottom=-frustum/1.35;camera.updateProjectionMatrix();if(cameraFitOnResize)fitWholeIsland()});resize.observe(host);
 window.addEventListener('beforeunload',save);setInterval(save,15000);
