@@ -30168,6 +30168,10 @@ void main() {
   // 3d/farm3d.js
   var $ = (s) => document.querySelector(s);
   var host = $("#stage");
+  var pomegranateWindBatches = [];
+  var pomegranateWindDummy = new Object3D();
+  var pomegranateWindQuaternion = new Quaternion();
+  var pomegranateWindEuler = new Euler();
   var crops = {
     wheat: { name: "\u0627\u0644\u0642\u0645\u062D", emoji: "\u{1F33E}", value: 8, days: 2, color: "#e7c45d" },
     carrot: { name: "\u0627\u0644\u062C\u0632\u0631", emoji: "\u{1F955}", value: 14, days: 3, color: "#e68b45" },
@@ -31094,6 +31098,19 @@ void main() {
   }
   var POMEGRANATE_ORCHARD_COST = 450;
   var pomegranatePurchasePoint = new Vector3(25.9, 0, 0);
+  function registerPomegranateWind(mesh, amplitude, phaseOffset = 0) {
+    const positions = [], quaternions = [], scales = [], phases = [];
+    const position = new Vector3(), quaternion = new Quaternion(), scale = new Vector3(), matrix = new Matrix4();
+    for (let i = 0; i < mesh.count; i++) {
+      mesh.getMatrixAt(i, matrix);
+      matrix.decompose(position, quaternion, scale);
+      positions.push(position.clone());
+      quaternions.push(quaternion.clone());
+      scales.push(scale.clone());
+      phases.push(i % 37 * 0.31 + phaseOffset);
+    }
+    pomegranateWindBatches.push({ mesh, amplitude, positions, quaternions, scales, phases });
+  }
   function addPomegranateOrchard() {
     const estate = new Group();
     scene.add(estate);
@@ -31286,6 +31303,10 @@ void main() {
       m.castShadow = true;
       estate.add(m);
     });
+    registerPomegranateWind(canopy, 0.012, 0);
+    registerPomegranateWind(leafClusters, 0.052, 1.7);
+    registerPomegranateWind(fruit, 0.022, 3.1);
+    registerPomegranateWind(blossomPetals, 0.038, 2.4);
     const shed = new Group();
     shed.position.set(39.6, 0, -6.65);
     estate.add(shed);
