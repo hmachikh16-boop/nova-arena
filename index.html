@@ -35,6 +35,34 @@
 <div id="updateToast" class="update-toast" role="status"><span id="updateText">حالة التحديث</span><button id="applyRuntimeUpdate" hidden>إعادة تحميل تحسينات المزرعة</button><button id="installUpdate" hidden>إعادة التشغيل وتثبيت تحديث البرنامج</button></div>
 <script>
 (async function loadFarm3dRuntime(){
+  const stage=document.getElementById('stage');
+  const report=(message,error)=>{
+    console.error('[Terra Verde] '+message,error||'');
+    if(stage)stage.innerHTML='<div class="webgl-error"><b>تعذر تحميل عالم المزرعة</b><p>'+message+'</p><small>'+(error&&error.message?String(error.message):'يمكنك إغلاق اللعبة وإعادة فتحها بعد التحديث.')+'</small></div>';
+  };
+  const clearFailedScene=()=>{
+    window.__terraFarm3dReady=false;
+    if(stage)stage.replaceChildren();
+  };
+  const runInline=js=>{
+    clearFailedScene();
+    const script=document.createElement('script');
+    script.dataset.runtimeVersion='live';
+    script.text='try {\\n'+js+'\\n; if(window.__terraFarm3dReady!==true) throw new Error("محرك المزرعة لم يؤكد اكتمال التهيئة");\\n} catch(error) { window.__terraFarm3dReady=false; window.__terraFarm3dError=error; console.error("[Terra Verde] Live engine failed:",error); }';
+    document.body.appendChild(script);
+    return window.__terraFarm3dReady===true;
+  };
+  const runEmbedded=()=>new Promise(resolve=>{
+    clearFailedScene();
+    const script=document.createElement('script');
+    script.src='3d/farm3d.bundle.js';
+    let settled=false;
+    const finish=ok=>{if(settled)return;settled=true;clearTimeout(timer);resolve(ok)};
+    const timer=setTimeout(()=>finish(false),12000);
+    script.onload=()=>finish(window.__terraFarm3dReady===true);
+    script.onerror=()=>finish(false);
+    document.body.appendChild(script);
+  });
   let runtime=null;
   try {
     if(window.terraDesktop&&window.terraDesktop.getFarm3dRuntime) runtime=await window.terraDesktop.getFarm3dRuntime();
@@ -45,10 +73,16 @@
     liveStyle.textContent=runtime.css;
     document.head.appendChild(liveStyle);
   }
-  const engine=document.createElement('script');
-  if(runtime&&runtime.js){engine.text=runtime.js;engine.dataset.runtimeVersion=runtime.version||'live';}
-  else {engine.src='3d/farm3d.bundle.js';}
-  document.body.appendChild(engine);
+  if(runtime&&runtime.js&&runInline(runtime.js)){
+    console.info('[Terra Verde] Live 3D engine started:',runtime.version||'live');
+    return;
+  }
+  console.warn('[Terra Verde] Live engine failed; trying the embedded engine.',window.__terraFarm3dError||'No ready signal');
+  if(await runEmbedded()){
+    console.info('[Terra Verde] Embedded 3D engine started successfully.');
+    return;
+  }
+  report('فشل تشغيل النسخة المحدّثة والنسخة الاحتياطية. تم تسجيل سبب المشكلة في وحدة التشخيص.',window.__terraFarm3dError);
 })();
 </script>
 <script>
