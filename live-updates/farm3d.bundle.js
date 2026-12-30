@@ -30298,11 +30298,11 @@ void main() {
   camera.far = 1e4;
   camera.updateProjectionMatrix();
   controls.update();
-  var CAMERA_STORAGE_KEY = "terra-verde-camera-v1";
+  var CAMERA_STORAGE_KEY = "terra-verde-camera-v3";
   var savedCamera = null;
   try {
     const rawCamera = JSON.parse(localStorage.getItem(CAMERA_STORAGE_KEY) || "null");
-    if (rawCamera && Array.isArray(rawCamera.position) && rawCamera.position.length === 3 && rawCamera.position.every(Number.isFinite) && Array.isArray(rawCamera.target) && rawCamera.target.length === 3 && rawCamera.target.every(Number.isFinite) && Number.isFinite(rawCamera.zoom) && rawCamera.zoom >= 0.02 && rawCamera.zoom <= 2.4 && Math.hypot(...rawCamera.position) < 500 && Math.hypot(...rawCamera.target) < 180) savedCamera = rawCamera;
+    if (rawCamera && Array.isArray(rawCamera.position) && rawCamera.position.length === 3 && rawCamera.position.every(Number.isFinite) && Array.isArray(rawCamera.target) && rawCamera.target.length === 3 && rawCamera.target.every(Number.isFinite) && Number.isFinite(rawCamera.zoom) && rawCamera.zoom >= 1e-4 && rawCamera.zoom <= 2.4 && Math.hypot(...rawCamera.position) < 500 && Math.hypot(...rawCamera.target) < 180) savedCamera = rawCamera;
     if (!savedCamera && rawCamera) {
       try {
         localStorage.removeItem(CAMERA_STORAGE_KEY);
@@ -34535,6 +34535,7 @@ void main() {
     cameraFollowEnabled = false;
     cameraFitOnResize = false;
     controls.update();
+    persistFarmCamera();
   }
   function rotateFarmView(direction) {
     controls.rotateLeft(direction * Math.PI / 10);
@@ -34555,6 +34556,7 @@ void main() {
       say("\u062A\u0645 \u062A\u062F\u0648\u064A\u0631 \u0627\u0644\u0645\u0646\u0638\u0648\u0631 \u0644\u0644\u064A\u0645\u064A\u0646.");
     }
   });
+  if (!savedCamera) fitWholeIsland();
   var farmerKeyName = (e) => ({ ArrowUp: "w", ArrowLeft: "a", ArrowDown: "s", ArrowRight: "d", " ": "space" })[e.key] || e.key.toLowerCase();
   function recenterFarmCamera() {
     const next = new Vector3(farmerActor.group.position.x, 0.45, farmerActor.group.position.z), shift = next.clone().sub(controls.target);
