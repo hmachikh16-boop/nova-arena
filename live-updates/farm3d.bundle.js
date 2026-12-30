@@ -33202,7 +33202,7 @@ void main() {
           updateHud();
           say("\u062C\u0645\u0639\u062A " + count + " \u0648\u062D\u062F\u0627\u062A \u062D\u0644\u064A\u0628 \u0645\u0646 \u0627\u0644\u062D\u0638\u064A\u0631\u0629.");
         } else {
-          const hungry = cattleActors.filter((c) => !c.fedDay);
+          const hungry = cattleActors.filter((c) => c.fedDay !== game.day);
           let fed = 0;
           for (const cow of hungry) {
             if (game.feed >= 2) {
@@ -33385,6 +33385,14 @@ void main() {
       });
     }
     game.day++;
+    if (game.cattleFarmOwned) {
+      cattleActors.forEach((cow) => {
+        if (cow.fedDay !== game.day && game.feed >= 2) {
+          game.feed -= 2;
+          cow.fedDay = game.day;
+        }
+      });
+    }
     if ((game.day - 1) % 7 === 0) game.seasonIndex = (game.seasonIndex + 1) % 4;
     if (currentWeather().key === "rainy") game.plots.forEach((p) => {
       if (p.tilled) p.water = 1;
