@@ -20,3 +20,12 @@ vm.runInContext(lock[0].replace('async function performRuntimeUpdateCheck()', ''
   assert.match(game,/finally\{manualChecking=false;checkButton\.disabled=false;\}/, 'button must recover after errors');
   console.log('Updater regression checks passed');
 })().catch(error => { console.error(error); process.exitCode=1; });
+
+const index = fs.readFileSync('index.html','utf8');
+const engine = fs.readFileSync('3d/farm3d.js','utf8');
+assert.match(index,/runInline\(runtime\.js\)/,'live runtime must be executed with readiness verification');
+assert.match(index,/runEmbedded\(\)/,'failed live runtime must fall back to embedded engine');
+assert.match(index,/script\.onerror/,'embedded engine load failures must be detected');
+assert.match(index,/__terraFarm3dReady!==true/,'loader must reject an engine that did not finish initialization');
+assert.match(engine,/animate\(\);\s*window\.__terraFarm3dReady=true;/,'engine must signal readiness only after animation starts');
+console.log('3D engine fallback regression checks passed');
