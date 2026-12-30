@@ -1951,7 +1951,7 @@ farmActionPanel.className='farm-selection-actions';
 farmActionPanel.innerHTML='<div class="farm-selection-heading"><b>الأرض المحددة</b><span id="farmSelectionCount">0 قطع</span><button type="button" data-job="cancel" aria-label="إلغاء">×</button></div><div class="farm-selection-buttons"><button type="button" data-job="plow">🚜 حرث الأرض</button><button type="button" data-job="plant">🌱 زراعة</button><button type="button" data-job="harvest">🌾 حصاد</button></div><small id="farmSelectionHint">اسحب حول القطع لتحديدها · Shift للإضافة.</small>';
 host.appendChild(farmActionPanel);
 const farmJobStatus=document.createElement('div');farmJobStatus.className='farm-job-status';farmJobStatus.innerHTML='<b>عمل المزرعة</b><span></span><i><em></em></i>';host.appendChild(farmJobStatus);
-let dragStart=null,dragCurrent=null,draggingField=false,pointerDown=false,selectionAdditive=false;
+let dragStart=null,dragCurrent=null,draggingField=false,selectionAdditive=false;
 controls.mouseButtons.LEFT=null;
 const selectionRaycaster=new THREE.Raycaster();
 function clearSelectionVisuals(){for(const mesh of selectionVisuals){scene.remove(mesh);mesh.geometry.dispose();mesh.material.dispose()}selectionVisuals.length=0}
