@@ -35005,6 +35005,7 @@ void main() {
     }
   }
   animate();
+  window.__terraFarm3dReady = true;
   var resize = new ResizeObserver(() => {
     const w = Math.max(1, host.clientWidth), h = Math.max(1, host.clientHeight), aspect2 = w / h, frustum = 17;
     renderer.setSize(w, h, false);
