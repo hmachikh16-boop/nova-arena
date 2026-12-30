@@ -30256,8 +30256,8 @@ void main() {
   var ISLAND_HALF_DEPTH = ISLAND_DEPTH / 2;
   var scene = new Scene();
   scene.background = new Color("#c5d8b4");
-  scene.fog = new Fog("#c5d8b4", 6500, 11000);
-  var camera = new OrthographicCamera(-16, 16, 12, -12, 0.1, 2e4);
+  scene.fog = new Fog("#c5d8b4", 2850, 5600);
+  var camera = new OrthographicCamera(-16, 16, 12, -12, 0.1, 420);
   camera.position.set(18, 22, 20);
   camera.lookAt(0, 0, 0);
   var renderer;
@@ -30298,7 +30298,7 @@ void main() {
   camera.far = 1e4;
   camera.updateProjectionMatrix();
   controls.update();
-  var CAMERA_STORAGE_KEY = "terra-verde-camera-v2";
+  var CAMERA_STORAGE_KEY = "terra-verde-camera-v1";
   var savedCamera = null;
   try {
     const rawCamera = JSON.parse(localStorage.getItem(CAMERA_STORAGE_KEY) || "null");
@@ -34555,7 +34555,6 @@ void main() {
       say("\u062A\u0645 \u062A\u062F\u0648\u064A\u0631 \u0627\u0644\u0645\u0646\u0638\u0648\u0631 \u0644\u0644\u064A\u0645\u064A\u0646.");
     }
   });
-  fitWholeIsland();
   var farmerKeyName = (e) => ({ ArrowUp: "w", ArrowLeft: "a", ArrowDown: "s", ArrowRight: "d", " ": "space" })[e.key] || e.key.toLowerCase();
   function recenterFarmCamera() {
     const next = new Vector3(farmerActor.group.position.x, 0.45, farmerActor.group.position.z), shift = next.clone().sub(controls.target);
