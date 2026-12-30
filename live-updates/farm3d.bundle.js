@@ -31428,7 +31428,15 @@ void main() {
     orchardBasinRims.castShadow = false;
     orchardBasinStones.castShadow = false;
     estate.add(orchardBasinRims, orchardBasinStones);
-    const orchardFineLeaves = new InstancedMesh(new SphereGeometry(0.105, 7, 5), mat("#4d8545"), TREE_COUNT * 24);
+    const pomegranateLeafShape = new Shape();
+    pomegranateLeafShape.moveTo(0, -0.14);
+    pomegranateLeafShape.quadraticCurveTo(0.135, -0.075, 0.095, 0.035);
+    pomegranateLeafShape.quadraticCurveTo(0.055, 0.135, 0, 0.17);
+    pomegranateLeafShape.quadraticCurveTo(-0.055, 0.135, -0.095, 0.035);
+    pomegranateLeafShape.quadraticCurveTo(-0.135, -0.075, 0, -0.14);
+    const pomegranateLeafGeometry = new ShapeGeometry(pomegranateLeafShape, 5);
+    const pomegranateLeafMaterial = new MeshStandardMaterial({ color: "#ffffff", roughness: 0.88, side: DoubleSide });
+    const orchardFineLeaves = new InstancedMesh(pomegranateLeafGeometry, pomegranateLeafMaterial, TREE_COUNT * 24);
     const orchardFruitStems = new InstancedMesh(new CylinderGeometry(0.012, 0.018, 0.105, 5), trunkLight, TREE_COUNT * 10);
     let fineLeafIndex = 0, fruitStemIndex = 0;
     rows.forEach((z, ri) => cols.forEach((x, ciRow) => {
