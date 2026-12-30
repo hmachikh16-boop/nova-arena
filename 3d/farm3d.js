@@ -110,7 +110,7 @@ renderer.domElement.addEventListener('pointermove',e=>{
 renderer.domElement.addEventListener('pointercancel',e=>{if(farmPointerGesture?.id===e.pointerId)farmPointerGesture=null});
 scene.add(new THREE.HemisphereLight(0xf2f6df,0x596b45,1.55));
 scene.add(new THREE.AmbientLight(0xffffff,.22));
-const sun=new THREE.DirectionalLight(0xffe8c7,2.55);sun.position.set(-12,22,10);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-150;sun.shadow.camera.right=150;sun.shadow.camera.top=132;sun.shadow.camera.bottom=-132;sun.shadow.bias=-.00025;scene.add(sun);
+const sun=new THREE.DirectionalLight(0xffe8c7,2.55);sun.position.set(-12,22,10);sun.castShadow=true;sun.shadow.mapSize.set(1536,1536);sun.shadow.camera.left=-150;sun.shadow.camera.right=150;sun.shadow.camera.top=132;sun.shadow.camera.bottom=-132;sun.shadow.bias=-.00025;scene.add(sun);
 function makeFarmTexture(base,tones,seed,style='speckle'){
  const canvas=document.createElement('canvas');canvas.width=256;canvas.height=256;
  const ctx=canvas.getContext('2d');ctx.fillStyle=base;ctx.fillRect(0,0,256,256);
@@ -3100,7 +3100,7 @@ function fitWholeIsland(){
  }
  const projectedWidth=maxX-minX,projectedHeight=maxY-minY;
  const availableWidth=camera.right-camera.left,availableHeight=camera.top-camera.bottom;
- const safeZoom=Math.min(availableWidth/projectedWidth,availableHeight/projectedHeight)*.78;
+ const safeZoom=Math.min(availableWidth/projectedWidth,availableHeight/projectedHeight)*.90;
  camera.zoom=THREE.MathUtils.clamp(safeZoom,.0001,2.4);
  camera.updateProjectionMatrix();
  cameraFollowEnabled=false;cameraFitOnResize=false;controls.update();persistFarmCamera();
