@@ -46,3 +46,6 @@
 .farm-job-status i{display:block;height:6px;border-radius:8px;background:#ffffff20;overflow:hidden}
 .farm-job-status em{display:block;height:100%;width:0;background:#c2d78a;transition:width .12s linear}
 @media(max-width:480px){.farm-selection-actions{top:58px}.farm-selection-buttons button{font-size:10px;padding:9px 2px}}
+
+/* The new contextual field menu replaces the old per-plot tool buttons. */
+.panel:has(.tools){display:none}
