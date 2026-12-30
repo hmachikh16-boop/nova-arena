@@ -1757,6 +1757,67 @@ function buildBeds(){
  }
 }
 buildBeds();
+/* Lightweight low-poly tractor and two farm workers used by visible field jobs. */
+const tractorActor=new THREE.Group();scene.add(tractorActor);tractorActor.visible=false;
+const tractorBody=box(tractorActor,1.15,.42,.72,mat('#477d3b'),0,.72,0);
+box(tractorActor,.55,.5,.67,mat('#d6b66b'),.48,.92,0);
+box(tractorActor,.48,.68,.62,mat('#8db4c0'),-.22,1.18,0);
+box(tractorActor,.58,.09,.76,mat('#273a2b'),-.22,1.56,0);
+const tractorWheels=[];
+for(const x of [-.38,.48])for(const z of [-.43,.43]){const wheel=new THREE.Mesh(new THREE.CylinderGeometry(x<0?.27:.19,x<0?.27:.19,.14,10),mat('#252923'));wheel.rotation.x=Math.PI/2;wheel.position.set(x,.35,z);tractorActor.add(wheel);tractorWheels.push(wheel)}
+box(tractorActor,.22,.08,.82,mat('#d8d2a0'),.83,.52,0);
+const workerActors=[];
+function makeFieldWorker(index){
+ const g=new THREE.Group(),shirt=mat(index?'#b86e45':'#527d9b'),pants=mat('#3c5261'),skin=mat('#d5a47c');
+ const torso=box(g,.34,.48,.24,shirt,0,.77,0),head=sphere(g,.17,skin,0,1.13,0);
+ const hat=new THREE.Mesh(new THREE.CylinderGeometry(.2,.2,.055,10),mat('#d2ad61'));hat.position.y=1.29;g.add(hat);
+ const arms=[];for(const side of [-1,1]){const arm=box(g,.11,.4,.12,shirt,side*.24,.79,0);arm.rotation.z=side*.18;arms.push(arm)}
+ const legs=[];for(const side of [-1,1]){const leg=box(g,.13,.4,.14,pants,side*.1,.28,0);legs.push(leg)}
+ scene.add(g);g.visible=false;workerActors.push({group:g,arms,legs,phase:index*1.7});
+}
+makeFieldWorker(0);makeFieldWorker(1);
+let farmJob=null;
+function startFarmJob(type){
+ if(farmJob){say('العمال مشغولون حالياً. انتظر انتهاء المهمة.');return}
+ const indices=[...selectedPlots].filter(i=>{const p=game.plots[i];return type==='plow'?!p.crop&&!p.tilled:type==='plant'?p.tilled&&!p.crop&&!p.weed&&game.seeds>0:isRipe(p)});
+ if(!indices.length){say('لا توجد قطع مناسبة لهذه المهمة في التحديد.');return}
+ if(type==='plant'&&game.seeds<indices.length){say('تحتاج إلى '+indices.length+' بذرة لإكمال زراعة كل القطع المحددة.');return}
+ farmJob={type,plots:indices,index:0,progress:0,crop:selectedCrop,workerStarts:[],tractorStart:new THREE.Vector3(-12.75,.02,6.25)};
+ tractorActor.position.copy(farmJob.tractorStart);
+ workerActors.forEach((w,i)=>{w.group.visible=type!=='plow';w.group.position.set(-12.75+i*.75,.02,6.25);});
+ farmJob.workerStarts=workerActors.map(w=>w.group.position.clone());
+ farmJobStatus.classList.add('visible');farmJobStatus.querySelector('span').textContent=type==='plow'?'الجرار يستعد لحرث الأرض':type==='plant'?'العمال يستعدون لزراعة البذور':'العمال يستعدون للحصاد';
+ farmJobStatus.querySelector('em').style.width='0%';
+ say(type==='plow'?'بدأ الجرار بالتوجه إلى الأرض المحددة.':type==='plant'?'وصل العمال لبدء الزراعة.':'وصل العمال لبدء الحصاد.');
+}
+function updateFarmJob(delta,t){
+ if(!farmJob)return;
+ const job=farmJob,plot=plotViews[job.plots[job.index]],target=plot.group.position;
+ const duration=job.type==='plow'?2.35:1.8;
+ job.progress=Math.min(1,job.progress+delta/duration);
+ const x=target.x,z=target.z,ease=job.progress*job.progress*(3-2*job.progress);
+ if(job.type==='plow'){
+  tractorActor.position.set(THREE.MathUtils.lerp(job.tractorStart.x,x,ease),.02,THREE.MathUtils.lerp(job.tractorStart.z,z,ease));
+  tractorActor.rotation.y=Math.atan2(x-job.tractorStart.x,z-job.tractorStart.z);
+  tractorWheels.forEach(w=>w.rotation.y+=delta*5.2);
+ }else{
+  workerActors.forEach((w,i)=>{const offset=i===0?-.28:.28,from=job.workerStarts[i]||w.group.position;w.group.position.set(THREE.MathUtils.lerp(from.x,x+offset,ease),.02,THREE.MathUtils.lerp(from.z,z+(i===0?-.2:.2),ease));w.group.rotation.y=Math.atan2(x-from.x,z-from.z)+Math.sin(t*1.5+w.phase)*.12;w.arms.forEach((a,j)=>{a.rotation.x=Math.sin(t*5+w.phase+j)*.5;a.rotation.z=(j===0?-.3:.3)+Math.sin(t*4+w.phase)*.12});w.legs.forEach((l,j)=>{l.rotation.x=Math.sin(t*5+w.phase+j*Math.PI)*.16})});
+ }
+ farmJobStatus.querySelector('span').textContent=(job.type==='plow'?'الجرار يحرث':job.type==='plant'?'العمال يزرعون':'العمال يحصدون')+' · '+(job.index+1)+' / '+job.plots.length;
+ farmJobStatus.querySelector('em').style.width=((job.index+job.progress)/job.plots.length*100)+'%';
+ if(job.progress>=1){
+  const p=game.plots[job.plots[job.index]];
+  if(job.type==='plow'){p.tilled=true;p.weed=false;p.water=0}
+  else if(job.type==='plant'){p.crop=true;p.kind=job.crop;p.age=0;p.water=0;game.seeds--}
+  else{const crop=crops[p.kind]||crops.wheat;p.crop=false;p.age=0;p.water=0;p.fertility=Math.max(0,p.fertility-15);game.stock++;game.stockValue+=crop.value}
+  job.index++;job.progress=0;job.tractorStart=tractorActor.position.clone();job.workerStarts=workerActors.map(w=>w.group.position.clone());
+  if(job.index>=job.plots.length){
+   const completed=job.plots.length;farmJob=null;tractorActor.visible=false;workerActors.forEach(w=>w.group.visible=false);
+   farmJobStatus.classList.remove('visible');refreshPlots();selectedPlots.clear();showFarmSelection();
+   say(job.type==='plow'?'أنهى الجرار حرث '+completed+' قطعة أرض.':job.type==='plant'?'أنهى العمال زراعة '+completed+' قطعة بمحصول '+crops[job.crop].name+'.':'أنهى العمال حصاد '+completed+' قطعة وأضيف المحصول إلى المخزن.');
+  }
+ }
+}
 function makeCrop(kind,age){
  const g=new THREE.Group(),def=crops[kind]||crops.wheat;
  const progress=Math.min(1,(age+1)/(def.days+1));
@@ -1834,17 +1895,67 @@ buildingCard.innerHTML='<span class="farm-building-icon">🏡</span><span class=
 host.appendChild(buildingCard);
 buildingCard.querySelector('button').addEventListener('click',()=>buildingCard.classList.remove('visible'));
 function showBuilding(building){const data=building.userData.farmBuilding;if(!data)return;buildingCard.querySelector('.farm-building-icon').textContent=data.icon;buildingCard.querySelector('strong').textContent=data.name;buildingCard.querySelector('em').textContent=data.subtitle;buildingCard.classList.add('visible')}
+/* Drag a rectangle over the field; selection is based on projected plot centers. */
+const selectedPlots=new Set(),selectionVisuals=[];
+const selectionBox=document.createElement('div');
+selectionBox.className='farm-selection-box';host.appendChild(selectionBox);
+const farmActionPanel=document.createElement('div');
+farmActionPanel.className='farm-selection-actions';
+farmActionPanel.innerHTML='<div class="farm-selection-heading"><b>الأرض المحددة</b><span id="farmSelectionCount">0 قطع</span><button type="button" data-job="cancel" aria-label="إلغاء">×</button></div><div class="farm-selection-buttons"><button type="button" data-job="plow">🚜 حرث الأرض</button><button type="button" data-job="plant">🌱 زراعة</button><button type="button" data-job="harvest">🌾 حصاد</button></div><small id="farmSelectionHint">اسحب لتحديد عدة قطع أرض.</small>';
+host.appendChild(farmActionPanel);
+const farmJobStatus=document.createElement('div');farmJobStatus.className='farm-job-status';farmJobStatus.innerHTML='<b>عمل المزرعة</b><span></span><i><em></em></i>';host.appendChild(farmJobStatus);
+let dragStart=null,dragCurrent=null,draggingField=false;
+controls.mouseButtons.LEFT=null;
+function clearSelectionVisuals(){for(const mesh of selectionVisuals){scene.remove(mesh);mesh.geometry.dispose();mesh.material.dispose()}selectionVisuals.length=0}
+function showFarmSelection(){
+ clearSelectionVisuals();
+ selectedPlots.forEach(index=>{const p=plotViews[index];if(!p)return;const ring=new THREE.Mesh(new THREE.RingGeometry(.48,.59,28),new THREE.MeshBasicMaterial({color:'#ffe28a',side:THREE.DoubleSide,transparent:true,opacity:.95,depthWrite:false}));ring.rotation.x=-Math.PI/2;ring.position.set(p.group.position.x,.34,p.group.position.z);scene.add(ring);selectionVisuals.push(ring)});
+ const count=selectedPlots.size;
+ farmActionPanel.classList.toggle('visible',count>0);
+ farmActionPanel.querySelector('#farmSelectionCount').textContent=count+' قطع';
+ const indices=[...selectedPlots],hasUntilled=indices.some(i=>!game.plots[i].crop&&!game.plots[i].tilled),hasTilled=indices.some(i=>game.plots[i].tilled&&!game.plots[i].crop&&!game.plots[i].weed),hasRipe=indices.some(i=>isRipe(game.plots[i]));
+ farmActionPanel.querySelector('[data-job="plow"]').hidden=!hasUntilled;
+ farmActionPanel.querySelector('[data-job="plant"]').hidden=!hasTilled;
+ farmActionPanel.querySelector('[data-job="harvest"]').hidden=!hasRipe;
+ farmActionPanel.querySelector('#farmSelectionHint').textContent='المحصول المختار: '+crops[selectedCrop].name+' · اختر المهمة المطلوبة';
+}
+function selectPlotsInRect(rect){
+ selectedPlots.clear();
+ const r=renderer.domElement.getBoundingClientRect();
+ plotViews.forEach((plot,index)=>{const point=plot.group.position.clone().project(camera),x=r.left+(point.x+1)*.5*r.width,y=r.top+(1-point.y)*.5*r.height;if(x>=rect.left&&x<=rect.right&&y>=rect.top&&y<=rect.bottom)selectedPlots.add(index)});
+ showFarmSelection();
+}
+function pointerPosition(e){return {x:e.clientX,y:e.clientY}}
 renderer.domElement.addEventListener('pointerdown',e=>{
- if(e.button!==0)return;pointerDown=true;
- const r=renderer.domElement.getBoundingClientRect();pointer.x=((e.clientX-r.left)/r.width)*2-1;pointer.y=-((e.clientY-r.top)/r.height)*2+1;
- raycaster.setFromCamera(pointer,camera);
- const buildingHits=raycaster.intersectObjects(farmBuildings,true);
- if(buildingHits.length){let root=buildingHits[0].object;while(root.parent&&!root.userData.farmBuilding)root=root.parent;if(root.userData.farmBuilding){showBuilding(root);return}}
- const hits=raycaster.intersectObjects(plotViews.map(p=>p.hit),false);
- if(hits.length){buildingCard.classList.remove('visible');lastPlot=hits[0].object.userData.plot;action(lastPlot)}
+ if(e.button!==0)return;
+ dragStart=pointerPosition(e);dragCurrent=dragStart;draggingField=false;pointerDown=true;
 });
-renderer.domElement.addEventListener('pointerup',()=>{pointerDown=false;lastPlot=-1});
-renderer.domElement.addEventListener('pointercancel',()=>{pointerDown=false;lastPlot=-1});
+renderer.domElement.addEventListener('pointermove',e=>{
+ if(!pointerDown||!dragStart)return;
+ dragCurrent=pointerPosition(e);
+ const dx=dragCurrent.x-dragStart.x,dy=dragCurrent.y-dragStart.y;
+ if(Math.hypot(dx,dy)>7)draggingField=true;
+ if(draggingField){const hostRect=host.getBoundingClientRect(),left=Math.min(dragStart.x,dragCurrent.x),top=Math.min(dragStart.y,dragCurrent.y);selectionBox.style.display='block';selectionBox.style.left=(left-hostRect.left)+'px';selectionBox.style.top=(top-hostRect.top)+'px';selectionBox.style.width=Math.abs(dx)+'px';selectionBox.style.height=Math.abs(dy)+'px'}
+});
+function finishFieldSelection(e){
+ if(!pointerDown)return;
+ pointerDown=false;selectionBox.style.display='none';
+ if(draggingField){
+  const left=Math.min(dragStart.x,dragCurrent.x),right=Math.max(dragStart.x,dragCurrent.x),top=Math.min(dragStart.y,dragCurrent.y),bottom=Math.max(dragStart.y,dragCurrent.y);
+  selectPlotsInRect({left,top,right,bottom});
+ }else{
+  const r=renderer.domElement.getBoundingClientRect();pointer.x=((e.clientX-r.left)/r.width)*2-1;pointer.y=-((e.clientY-r.top)/r.height)*2+1;raycaster.setFromCamera(pointer,camera);
+  const buildingHits=raycaster.intersectObjects(farmBuildings,true);
+  if(buildingHits.length){let root=buildingHits[0].object;while(root.parent&&!root.userData.farmBuilding)root=root.parent;if(root.userData.farmBuilding){showBuilding(root);dragStart=null;return}}
+  const hits=raycaster.intersectObjects(plotViews.map(p=>p.hit),false);
+  if(hits.length){selectedPlots.clear();selectedPlots.add(hits[0].object.userData.plot);buildingCard.classList.remove('visible');showFarmSelection()}else if(!e.target.closest('.farm-selection-actions')){selectedPlots.clear();showFarmSelection()}
+ }
+ dragStart=null;dragCurrent=null;draggingField=false;
+}
+renderer.domElement.addEventListener('pointerup',finishFieldSelection);
+renderer.domElement.addEventListener('pointercancel',()=>{pointerDown=false;selectionBox.style.display='none';dragStart=null;dragCurrent=null});
+farmActionPanel.addEventListener('click',e=>{const type=e.target.closest('[data-job]')?.dataset.job;if(type==='cancel'){selectedPlots.clear();showFarmSelection()}else if(type)startFarmJob(type)});
+
 function setMode(next){mode=next;document.querySelectorAll('[data-mode]').forEach(b=>b.classList.toggle('active',b.dataset.mode===mode));const labels={hoe:'الحرث: انقر على حوض فارغ أو أزل الأعشاب.',plant:'الزراعة: اختر نوع البذور ثم انقر على حوض محروث.',water:'السقي: اسقِ المحاصيل مرة كل يوم.',harvest:'الحصاد: اجمع المحاصيل الناضجة.',compost:'السماد: حسّن خصوبة التربة.',weed:'الأعشاب: انقر على الحوض لإزالة الأعشاب.'};say(labels[mode]||'اختر حوضاً زراعياً.')}
 document.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.mode)));
 document.querySelectorAll('[data-crop]').forEach(b=>b.addEventListener('click',()=>{selectedCrop=b.dataset.crop;game.activeCrop=selectedCrop;document.querySelectorAll('[data-crop]').forEach(x=>x.classList.toggle('active',x===b));say('المحصول المختار: '+crops[selectedCrop].name);save()}));
@@ -1899,7 +2010,7 @@ const farmerCanStand=(x,z)=>{
 };
 const farmerHint=document.createElement('div');
 farmerHint.style.cssText='position:absolute;left:14px;bottom:14px;z-index:8;padding:9px 12px;border:1px solid rgba(255,255,255,.22);border-radius:12px;background:rgba(24,34,25,.78);color:#fff;font:12px/1.7 system-ui,sans-serif;direction:rtl;pointer-events:none;backdrop-filter:blur(6px);box-shadow:0 4px 18px #0003';
-farmerHint.innerHTML='<b style="color:#f2d99b">التحكم بالمزارع والكاميرا</b><br>W A S D · حركة &nbsp; | &nbsp; Shift · جري<br>Space · قفز &nbsp; | &nbsp; E · تفاعل<br>اسحب بزر الفأرة الأيسر لتحريك المشهد · C لإعادة التمركز';
+farmerHint.innerHTML='<b style="color:#f2d99b">التحكم بالمزارع والكاميرا</b><br>W A S D · حركة &nbsp; | &nbsp; Shift · جري<br>Space · قفز &nbsp; | &nbsp; E · تفاعل<br>اسحب بالزر الأيسر لتحديد قطع الأرض · C لإعادة التمركز';
 if(getComputedStyle(host).position==='static')host.style.position='relative';
 host.appendChild(farmerHint);
 /* Camera tools: fit the complete enlarged island and orbit around its center. */
@@ -1978,7 +2089,7 @@ function farmerInteract(){
   else say('لا يوجد علف كافٍ. اشترِ العلف من لوحة المزرعة.');
   return;
  }
- if(nearestPlot>=0){action(nearestPlot);return}
+ if(nearestPlot>=0){selectedPlots.clear();selectedPlots.add(nearestPlot);showFarmSelection();return}
  say('اقترب من حوض زراعي أو حيوان للتفاعل معه.');
 }
 let lastRenderTime=0;const FRAME_INTERVAL=1000/60;
@@ -2025,6 +2136,7 @@ function animate(now=0){requestAnimationFrame(animate);if(now-lastRenderTime<FRA
   if(farmerPause>0&&a.side<0&&!farmerManualControl)a.pivot.rotation.z=-.24+Math.sin(t*2)*.035;
  });
  const oldTarget=controls.target.clone();cameraTarget.set(farmerActor.group.position.x,.45,farmerActor.group.position.z);
+ updateFarmJob(delta,t);
  if(cameraFollowEnabled){controls.target.lerp(cameraTarget,Math.min(1,delta*3.8));camera.position.add(controls.target.clone().sub(oldTarget));}bladeMesh.rotation.z=Math.sin(t*.55)*.018;flowerMesh.rotation.y=Math.sin(t*.22)*.025;butterflies.forEach((b,i)=>{const p=t*.42+b.phase;b.group.position.set(b.centerX+Math.sin(p)*1.15,.72+Math.sin(t*2.4+b.phase)*.18,b.centerZ+Math.cos(p*.83)*.78);b.group.rotation.y=-p*.65;b.group.rotation.z=Math.sin(p*1.6)*.12;const flap=Math.sin(t*13+b.phase)*.72;b.wings.forEach(w=>{w.mesh.rotation.z=w.side*flap})});cropViews.forEach((crop,i)=>{if(crop)crop.rotation.z=Math.sin(t*1.45+i*.63)*.025});pondPlants.forEach(p=>{p.group.rotation.z=Math.sin(t*1.15+p.phase)*.055});pondRipples.forEach((ring,i)=>{const pulse=(t*.22+i/3)%1;ring.scale.setScalar(.65+pulse*1.5);ring.material.opacity=.32*(1-pulse)});moteBase.forEach((m,i)=>{motePositions[i*3]=m.x+Math.sin(t*.32+m.phase)*.16;motePositions[i*3+1]=.8+((m.y-.8+t*.12+i*.037)%3.1);motePositions[i*3+2]=m.z+Math.cos(t*.27+m.phase)*.13});moteGeometry.attributes.position.needsUpdate=true;sun.position.x=-12+Math.sin(t*.035)*2.5;sun.intensity=(game.seasonIndex===3?1.72:2.05)+Math.sin(t*.09)*.16;
  const weather=currentWeather(),isRain=weather.key==='rainy',isWind=weather.key==='windy',isSnow=game.seasonIndex===3;
  weatherPoints.visible=isRain||isSnow;
