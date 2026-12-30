@@ -7,7 +7,15 @@
 <div class="header-meta"><span id="season">🌷 الربيع</span><span id="weather">☀️ مشمس</span></div><div class="resources"><span>🪙 <b id="gold">100</b></span><span>🌰 <b id="seeds">10</b></span><span>🧺 <b id="stock">0</b></span></div><button id="toggleManagement" type="button">⚙ إدارة</button><button id="checkUpdates" class="update-button">↻ تحديث اللعبة</button></header>
 <main>
 <section class="world-column"><div class="world-top"><div><small>مزرعتك ثلاثية الأبعاد</small><h2>وادي الخُضرة</h2></div><div class="day-chip" id="dayLabel">اليوم 1 · الربيع</div></div>
-<div class="viewport"><div id="stage"></div><div class="scene-label">المزرعة الرئيسية <small>عالم ثلاثي الأبعاد قابل للاستكشاف</small></div><div class="camera-hint">اضغط على الأرض لاختيار المربع كاملاً · عجلة الفأرة للتقريب</div><div id="toast" role="status">اضغط على الأرض لاختيار المزرعة كاملة، ثم اختر المهمة.</div></div>
+<div class="viewport"><div id="stage"></div><div class="scene-label">المزرعة الرئيسية <small>عالم ثلاثي الأبعاد قابل للاستكشاف</small></div><div class="camera-hint">اضغط على الأرض لاختيار المربع كاملاً · عجلة الفأرة للتقريب</div><div id="toast" role="status">اضغط على الأرض لاختيار المزرعة كاملة، ثم اختر المهمة.</div><div class="fullscreen-quickbar" aria-label="اختصارات المزرعة">
+<button type="button" data-crop="wheat" title="اختيار القمح">🌾<span>قمح</span></button>
+<button type="button" data-crop="carrot" title="اختيار الجزر">🥕<span>جزر</span></button>
+<button type="button" data-crop="pumpkin" title="اختيار القرع">🎃<span>قرع</span></button>
+<button type="button" class="quick-primary" data-proxy="#buySeeds" title="شراء بذور">＋ بذور</button>
+<button type="button" data-proxy="#sellCrops" title="بيع المحصول">🧺 بيع</button>
+<button type="button" data-proxy="#nextDay" title="اليوم التالي">🌅 يوم</button>
+<button type="button" data-proxy="#saveButton" title="حفظ">💾</button>
+</div></div>
 <div class="world-footer"><span>🌱 الأحواض المزروعة: <b id="planted">0</b>/120</span><span>🌾 جاهز للحصاد: <b id="ready">0</b></span><span>💾 <b id="saveStatus">حفظ تلقائي</b></span></div>
 </section>
 <aside>
