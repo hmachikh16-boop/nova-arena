@@ -18307,6 +18307,19 @@
       return this;
     }
   };
+  var AmbientLight = class extends Light {
+    /**
+     * Constructs a new ambient light.
+     *
+     * @param {(number|Color|string)} [color=0xffffff] - The light's color.
+     * @param {number} [intensity=1] - The light's strength/intensity.
+     */
+    constructor(color, intensity) {
+      super(color, intensity);
+      this.isAmbientLight = true;
+      this.type = "AmbientLight";
+    }
+  };
   var ArrayCamera = class extends PerspectiveCamera {
     /**
      * Constructs a new array camera.
@@ -30237,8 +30250,8 @@ void main() {
   var ISLAND_HALF_WIDTH = ISLAND_WIDTH / 2;
   var ISLAND_HALF_DEPTH = ISLAND_DEPTH / 2;
   var scene = new Scene();
-  scene.background = new Color("#b9c9b0");
-  scene.fog = new Fog("#b9c9b0", 2600, 5200);
+  scene.background = new Color("#c5d8b4");
+  scene.fog = new Fog("#c5d8b4", 2850, 5600);
   var camera = new OrthographicCamera(-16, 16, 12, -12, 0.1, 420);
   camera.position.set(18, 22, 20);
   camera.lookAt(0, 0, 0);
@@ -30251,7 +30264,7 @@ void main() {
     renderer.shadowMap.type = PCFSoftShadowMap;
     renderer.outputColorSpace = SRGBColorSpace;
     renderer.toneMapping = ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.12;
+    renderer.toneMappingExposure = 1.18;
     host.appendChild(renderer.domElement);
   } catch (error) {
     host.innerHTML = '<div class="webgl-error"><b>\u062A\u0639\u0630\u0631 \u062A\u0634\u063A\u064A\u0644 \u0627\u0644\u0631\u0633\u0648\u0645 \u062B\u0644\u0627\u062B\u064A\u0629 \u0627\u0644\u0623\u0628\u0639\u0627\u062F</b><p>\u062A\u0623\u0643\u062F \u0645\u0646 \u062A\u0641\u0639\u064A\u0644 \u062A\u0633\u0631\u064A\u0639 \u0627\u0644\u0631\u0633\u0648\u0645\u064A\u0627\u062A \u0641\u064A Windows \u0648\u062A\u062D\u062F\u064A\u062B \u062A\u0639\u0631\u064A\u0641 \u0628\u0637\u0627\u0642\u0629 \u0627\u0644\u0639\u0631\u0636.</p><small>' + String(error.message || error) + "</small></div>";
@@ -30275,8 +30288,45 @@ void main() {
   camera.far = 1e4;
   camera.updateProjectionMatrix();
   controls.update();
-  var cameraFollowEnabled = true;
-  var cameraFitOnResize = true;
+  var CAMERA_STORAGE_KEY = "terra-verde-camera-v1";
+  var savedCamera = null;
+  try {
+    const rawCamera = JSON.parse(localStorage.getItem(CAMERA_STORAGE_KEY) || "null");
+    if (rawCamera && Array.isArray(rawCamera.position) && rawCamera.position.length === 3 && rawCamera.position.every(Number.isFinite) && Array.isArray(rawCamera.target) && rawCamera.target.length === 3 && rawCamera.target.every(Number.isFinite) && Number.isFinite(rawCamera.zoom) && rawCamera.zoom >= 45e-4 && rawCamera.zoom <= 2.4) savedCamera = rawCamera;
+  } catch (error) {
+    console.warn("Could not restore farm camera:", error);
+  }
+  var cameraFollowEnabled = !savedCamera;
+  var cameraFitOnResize = !savedCamera;
+  if (savedCamera) {
+    controls.target.fromArray(savedCamera.target);
+    camera.position.fromArray(savedCamera.position);
+    camera.zoom = MathUtils.clamp(savedCamera.zoom, controls.minZoom, controls.maxZoom);
+    camera.lookAt(controls.target);
+    camera.updateProjectionMatrix();
+    controls.update();
+  }
+  var cameraSaveTimer = 0;
+  function persistFarmCamera() {
+    try {
+      localStorage.setItem(CAMERA_STORAGE_KEY, JSON.stringify({
+        position: camera.position.toArray(),
+        target: controls.target.toArray(),
+        zoom: camera.zoom
+      }));
+    } catch (error) {
+      console.warn("Farm camera save failed:", error);
+    }
+  }
+  function queueFarmCameraSave() {
+    clearTimeout(cameraSaveTimer);
+    cameraSaveTimer = setTimeout(persistFarmCamera, 180);
+  }
+  controls.addEventListener("change", queueFarmCameraSave);
+  controls.addEventListener("start", () => {
+    cameraFollowEnabled = false;
+    cameraFitOnResize = false;
+  });
   var farmPointerGesture = null;
   renderer.domElement.addEventListener("pointerdown", (e) => {
     farmPointerGesture = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false, button: e.button };
@@ -30292,8 +30342,9 @@ void main() {
   renderer.domElement.addEventListener("pointercancel", (e) => {
     if (farmPointerGesture?.id === e.pointerId) farmPointerGesture = null;
   });
-  scene.add(new HemisphereLight(15398105, 6648654, 1.85));
-  var sun = new DirectionalLight(16770493, 2.25);
+  scene.add(new HemisphereLight(15922911, 5860165, 1.55));
+  scene.add(new AmbientLight(16777215, 0.22));
+  var sun = new DirectionalLight(16771271, 2.55);
   sun.position.set(-12, 22, 10);
   sun.castShadow = true;
   sun.shadow.mapSize.set(512, 512);
@@ -30336,23 +30387,23 @@ void main() {
     texture.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
     return texture;
   }
-  var grassTexture = makeFarmTexture("#78985f", ["#9bb777", "#607f4d", "#b0bd7c", "#526f43"], 17);
-  var soilTexture = makeFarmTexture("#80583c", ["#a47750", "#5c3d2b", "#bd9164", "#6d4932"], 31, "soil");
-  var pathTexture = makeFarmTexture("#bca77e", ["#d5c49b", "#988667", "#e1d1aa", "#8d8064"], 53);
+  var grassTexture = makeFarmTexture("#719653", ["#a3c779", "#5b8248", "#c0cc82", "#456e3d", "#86ad60"], 17);
+  var soilTexture = makeFarmTexture("#805237", ["#b17c4e", "#573a29", "#d09a62", "#70452d", "#936344"], 31, "soil");
+  var pathTexture = makeFarmTexture("#c6ad7c", ["#e1ce9e", "#9b8862", "#f0dcb0", "#887553", "#b9a178"], 53);
   var grass = mat("#ffffff");
   grass.map = grassTexture;
   var grassLight = mat("#91aa69");
   var soil = mat("#ffffff");
   soil.map = soilTexture;
   soil.map.repeat.set(1.2, 1.2);
-  var soilDark = mat("#533a2d");
-  var wood = mat("#93633e");
-  var woodLight = mat("#bd8b54");
-  var leaf = mat("#4f7e43");
-  var leafLight = mat("#7fa85a");
-  var stone = mat("#8b9180");
-  var water = mat("#6da9b4", 0.28);
-  var weedMat = mat("#8d9e4d");
+  var soilDark = mat("#4d3024");
+  var wood = mat("#895633");
+  var woodLight = mat("#c18b4e");
+  var leaf = mat("#477a3d");
+  var leafLight = mat("#8eb85b");
+  var stone = mat("#969b88");
+  var water = mat("#58b7cf", 0.22);
+  var weedMat = mat("#9caf4d");
   var pathMaterial = mat("#ffffff");
   pathMaterial.map = pathTexture;
   pathMaterial.map.repeat.set(3, 1);
@@ -33720,6 +33771,7 @@ void main() {
     controls.rotateLeft(direction * Math.PI / 10);
     controls.update();
     cameraFollowEnabled = false;
+    cameraFitOnResize = false;
   }
   cameraTools.addEventListener("click", (event) => {
     const action = event.target.closest("button")?.dataset.cam;
@@ -33740,6 +33792,7 @@ void main() {
     camera.position.add(shift);
     controls.target.copy(next);
     cameraFollowEnabled = true;
+    cameraFitOnResize = false;
     controls.update();
   }
   window.addEventListener("keydown", (e) => {
@@ -34052,7 +34105,14 @@ void main() {
     if (cameraFitOnResize) fitWholeIsland();
   });
   resize.observe(host);
-  window.addEventListener("beforeunload", save);
+  window.addEventListener("beforeunload", () => {
+    save();
+    persistFarmCamera();
+  });
+  window.addEventListener("pagehide", persistFarmCamera);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") persistFarmCamera();
+  });
   setInterval(save, 15e3);
 })();
 /*! Bundled license information:
