@@ -2502,6 +2502,34 @@ for(let i=0;i<96;i++){
 cliffMineralVeins.instanceMatrix.needsUpdate=true;if(cliffMineralVeins.instanceColor)cliffMineralVeins.instanceColor.needsUpdate=true;
 cliffMineralVeins.castShadow=false;cliffMineralVeins.receiveShadow=false;outerMeadow.add(cliffMineralVeins);
 
+
+/* Broken horizontal sediment seams give the exposed cliff face layered geology.
+   Short, irregular instanced bands follow all four island edges without touching
+   the walkable meadow, buildings, paths, or farm plots. */
+const cliffStrataGeometry=new THREE.BoxGeometry(1,1,1);
+const cliffStrataMaterial=mat('#777568',1);
+const cliffStrataBands=new THREE.InstancedMesh(cliffStrataGeometry,cliffStrataMaterial,220);
+const strataPalette=['#777568','#8a806e','#5f685f','#938a78','#6b7068','#a0957e'];
+for(let i=0;i<220;i++){
+ const perimeter=((i*73)%220)/220*4;
+ const edge=perimeter<1?'north':perimeter<2?'east':perimeter<3?'south':'west';
+ const t=perimeter%1;
+ let x=edge==='north'?-islandHalfWidth+t*islandHalfWidth*2:edge==='south'?islandHalfWidth-t*islandHalfWidth*2:edge==='east'?islandHalfWidth:-islandHalfWidth;
+ let z=edge==='east'?-islandHalfDepth+t*islandHalfDepth*2:edge==='west'?islandHalfDepth-t*islandHalfDepth*2:edge==='north'?-islandHalfDepth:islandHalfDepth;
+ const outward=1.05+outerRand()*1.7;
+ if(edge==='north')z-=outward;else if(edge==='south')z+=outward;else if(edge==='east')x+=outward;else x-=outward;
+ const bandLength=.48+outerRand()*1.75;
+ const bandHeight=.018+outerRand()*.045;
+ cliffDummy.position.set(x,-.38-outerRand()*1.05,z);
+ cliffDummy.rotation.set((outerRand()-.5)*.035,0,(outerRand()-.5)*.025);
+ cliffDummy.scale.set(edge==='east'||edge==='west'?.055:bandLength,bandHeight,edge==='east'||edge==='west'?bandLength:.055);
+ cliffDummy.updateMatrix();cliffStrataBands.setMatrixAt(i,cliffDummy.matrix);
+ cliffStrataBands.setColorAt(i,new THREE.Color(strataPalette[i%strataPalette.length]).multiplyScalar(.82+outerRand()*.28));
+}
+cliffStrataBands.instanceMatrix.needsUpdate=true;
+if(cliffStrataBands.instanceColor)cliffStrataBands.instanceColor.needsUpdate=true;
+cliffStrataBands.castShadow=false;cliffStrataBands.receiveShadow=false;outerMeadow.add(cliffStrataBands);
+
 const pondRipples=[];
 for(let i=0;i<3;i++){
  const ring=new THREE.Mesh(new THREE.TorusGeometry(.34+i*.28,.018,5,32),new THREE.MeshBasicMaterial({color:'#d1edf0',transparent:true,opacity:.36,depthWrite:false}));
