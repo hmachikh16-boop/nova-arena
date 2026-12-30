@@ -3544,7 +3544,18 @@ function advanceTerraStoryMission(state, action) {
   }
   button.addEventListener('click', function (event) {
     event.stopPropagation(); panel.hidden = !panel.hidden;
-    button.setAttribute('aria-expanded', String(!panel.hidden)); if (!panel.hidden) renderOrder();
+    button.setAttribute('aria-expanded', String(!panel.hidden));
+    if (!panel.hidden) {
+      const missionPanel = document.getElementById('terra-story-mission-panel');
+      const missionButton = document.querySelector('.terra-mission-button');
+      if (missionPanel && !missionPanel.hidden) missionPanel.hidden = true;
+      if (missionButton) missionButton.setAttribute('aria-expanded', 'false');
+      renderOrder();
+    }
+  });
+  const missionButton = document.querySelector('.terra-mission-button');
+  if (missionButton) missionButton.addEventListener('click', function () {
+    if (!panel.hidden) { panel.hidden = true; button.setAttribute('aria-expanded', 'false'); }
   });
   panel.querySelector('.terra-market-close').addEventListener('click', function (event) {
     event.stopPropagation(); panel.hidden = true; button.setAttribute('aria-expanded', 'false');
