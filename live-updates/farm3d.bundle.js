@@ -30261,11 +30261,14 @@ void main() {
   camera.position.set(18, 22, 20);
   camera.lookAt(0, 0, 0);
   var renderer;
+  var adaptiveRenderScale = 1;
+  var renderCostAverage = 16;
+  var lastScaleAdjustment = 0;
   try {
     renderer = new WebGLRenderer({ antialias: false, powerPreference: "high-performance", alpha: false });
     const initialRenderScale = host.clientWidth >= 2560 || host.clientHeight >= 1440 ? navigator.hardwareConcurrency <= 4 ? 0.68 : 0.82 : 1;
-    let adaptiveRenderScale2 = initialRenderScale, renderCostAverage2 = 16, lastScaleAdjustment2 = 0;
-    renderer.setPixelRatio(adaptiveRenderScale2);
+    adaptiveRenderScale = initialRenderScale;
+    renderer.setPixelRatio(adaptiveRenderScale);
     renderer.setSize(host.clientWidth, host.clientHeight);
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = PCFSoftShadowMap;
@@ -30287,7 +30290,7 @@ void main() {
   controls.mouseButtons = { LEFT: MOUSE.PAN, MIDDLE: MOUSE.DOLLY, RIGHT: MOUSE.ROTATE };
   controls.minPolarAngle = 0.35;
   controls.maxPolarAngle = 1.48;
-  controls.minZoom = 45e-4;
+  controls.minZoom = 1e-4;
   controls.maxZoom = 2.4;
   controls.rotateSpeed = 0.8;
   controls.zoomSpeed = 1;
@@ -34512,7 +34515,7 @@ void main() {
     const target = new Vector3(0, 0, 0);
     const direction = camera.position.clone().sub(controls.target).normalize();
     controls.target.copy(target);
-    camera.position.copy(target).addScaledVector(direction, 3600);
+    camera.position.copy(target).addScaledVector(direction, 300);
     camera.lookAt(target);
     camera.updateMatrixWorld(true);
     let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
