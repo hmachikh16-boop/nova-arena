@@ -16483,6 +16483,84 @@
       return new _PlaneGeometry(data.width, data.height, data.widthSegments, data.heightSegments);
     }
   };
+  var RingGeometry = class _RingGeometry extends BufferGeometry {
+    /**
+     * Constructs a new ring geometry.
+     *
+     * @param {number} [innerRadius=0.5] - The inner radius of the ring.
+     * @param {number} [outerRadius=1] - The outer radius of the ring.
+     * @param {number} [thetaSegments=32] - Number of segments. A higher number means the ring will be more round. Minimum is `3`.
+     * @param {number} [phiSegments=1] - Number of segments per ring segment. Minimum is `1`.
+     * @param {number} [thetaStart=0] - Starting angle in radians.
+     * @param {number} [thetaLength=Math.PI*2] - Central angle in radians.
+     */
+    constructor(innerRadius = 0.5, outerRadius = 1, thetaSegments = 32, phiSegments = 1, thetaStart = 0, thetaLength = Math.PI * 2) {
+      super();
+      this.type = "RingGeometry";
+      this.parameters = {
+        innerRadius,
+        outerRadius,
+        thetaSegments,
+        phiSegments,
+        thetaStart,
+        thetaLength
+      };
+      thetaSegments = Math.max(3, thetaSegments);
+      phiSegments = Math.max(1, phiSegments);
+      const indices = [];
+      const vertices = [];
+      const normals = [];
+      const uvs = [];
+      let radius = innerRadius;
+      const radiusStep = (outerRadius - innerRadius) / phiSegments;
+      const vertex2 = new Vector3();
+      const uv = new Vector2();
+      for (let j = 0; j <= phiSegments; j++) {
+        for (let i = 0; i <= thetaSegments; i++) {
+          const segment = thetaStart + i / thetaSegments * thetaLength;
+          vertex2.x = radius * Math.cos(segment);
+          vertex2.y = radius * Math.sin(segment);
+          vertices.push(vertex2.x, vertex2.y, vertex2.z);
+          normals.push(0, 0, 1);
+          uv.x = (vertex2.x / outerRadius + 1) / 2;
+          uv.y = (vertex2.y / outerRadius + 1) / 2;
+          uvs.push(uv.x, uv.y);
+        }
+        radius += radiusStep;
+      }
+      for (let j = 0; j < phiSegments; j++) {
+        const thetaSegmentLevel = j * (thetaSegments + 1);
+        for (let i = 0; i < thetaSegments; i++) {
+          const segment = i + thetaSegmentLevel;
+          const a = segment;
+          const b = segment + thetaSegments + 1;
+          const c = segment + thetaSegments + 2;
+          const d = segment + 1;
+          indices.push(a, b, d);
+          indices.push(b, c, d);
+        }
+      }
+      this.setIndex(indices);
+      this.setAttribute("position", new Float32BufferAttribute(vertices, 3));
+      this.setAttribute("normal", new Float32BufferAttribute(normals, 3));
+      this.setAttribute("uv", new Float32BufferAttribute(uvs, 2));
+    }
+    copy(source) {
+      super.copy(source);
+      this.parameters = Object.assign({}, source.parameters);
+      return this;
+    }
+    /**
+     * Factory method for creating an instance of this class from the given
+     * JSON object.
+     *
+     * @param {Object} data - A JSON object representing the serialized geometry.
+     * @return {RingGeometry} A new instance.
+     */
+    static fromJSON(data) {
+      return new _RingGeometry(data.innerRadius, data.outerRadius, data.thetaSegments, data.phiSegments, data.thetaStart, data.thetaLength);
+    }
+  };
   var ShapeGeometry = class _ShapeGeometry extends BufferGeometry {
     /**
      * Constructs a new shape geometry.
@@ -32593,6 +32671,140 @@ void main() {
     }
   }
   buildBeds();
+  var tractorActor = new Group();
+  scene.add(tractorActor);
+  tractorActor.visible = false;
+  var tractorBody = box(tractorActor, 1.15, 0.42, 0.72, mat("#477d3b"), 0, 0.72, 0);
+  box(tractorActor, 0.55, 0.5, 0.67, mat("#d6b66b"), 0.48, 0.92, 0);
+  box(tractorActor, 0.48, 0.68, 0.62, mat("#8db4c0"), -0.22, 1.18, 0);
+  box(tractorActor, 0.58, 0.09, 0.76, mat("#273a2b"), -0.22, 1.56, 0);
+  var tractorWheels = [];
+  for (const x of [-0.38, 0.48]) for (const z of [-0.43, 0.43]) {
+    const wheel = new Mesh(new CylinderGeometry(x < 0 ? 0.27 : 0.19, x < 0 ? 0.27 : 0.19, 0.14, 10), mat("#252923"));
+    wheel.rotation.x = Math.PI / 2;
+    wheel.position.set(x, 0.35, z);
+    tractorActor.add(wheel);
+    tractorWheels.push(wheel);
+  }
+  box(tractorActor, 0.22, 0.08, 0.82, mat("#d8d2a0"), 0.83, 0.52, 0);
+  var workerActors = [];
+  function makeFieldWorker(index) {
+    const g = new Group(), shirt = mat(index ? "#b86e45" : "#527d9b"), pants = mat("#3c5261"), skin = mat("#d5a47c");
+    const torso = box(g, 0.34, 0.48, 0.24, shirt, 0, 0.77, 0), head = sphere(g, 0.17, skin, 0, 1.13, 0);
+    const hat = new Mesh(new CylinderGeometry(0.2, 0.2, 0.055, 10), mat("#d2ad61"));
+    hat.position.y = 1.29;
+    g.add(hat);
+    const arms = [];
+    for (const side of [-1, 1]) {
+      const arm = box(g, 0.11, 0.4, 0.12, shirt, side * 0.24, 0.79, 0);
+      arm.rotation.z = side * 0.18;
+      arms.push(arm);
+    }
+    const legs = [];
+    for (const side of [-1, 1]) {
+      const leg = box(g, 0.13, 0.4, 0.14, pants, side * 0.1, 0.28, 0);
+      legs.push(leg);
+    }
+    scene.add(g);
+    g.visible = false;
+    workerActors.push({ group: g, arms, legs, phase: index * 1.7 });
+  }
+  makeFieldWorker(0);
+  makeFieldWorker(1);
+  var farmJob = null;
+  function startFarmJob(type) {
+    if (farmJob) {
+      say("\u0627\u0644\u0639\u0645\u0627\u0644 \u0645\u0634\u063A\u0648\u0644\u0648\u0646 \u062D\u0627\u0644\u064A\u0627\u064B. \u0627\u0646\u062A\u0638\u0631 \u0627\u0646\u062A\u0647\u0627\u0621 \u0627\u0644\u0645\u0647\u0645\u0629.");
+      return;
+    }
+    const indices = [...selectedPlots].filter((i) => {
+      const p = game.plots[i];
+      return type === "plow" ? !p.crop && !p.tilled : type === "plant" ? p.tilled && !p.crop && !p.weed && game.seeds > 0 : isRipe(p);
+    });
+    if (!indices.length) {
+      say("\u0644\u0627 \u062A\u0648\u062C\u062F \u0642\u0637\u0639 \u0645\u0646\u0627\u0633\u0628\u0629 \u0644\u0647\u0630\u0647 \u0627\u0644\u0645\u0647\u0645\u0629 \u0641\u064A \u0627\u0644\u062A\u062D\u062F\u064A\u062F.");
+      return;
+    }
+    if (type === "plant" && game.seeds < indices.length) {
+      say("\u062A\u062D\u062A\u0627\u062C \u0625\u0644\u0649 " + indices.length + " \u0628\u0630\u0631\u0629 \u0644\u0625\u0643\u0645\u0627\u0644 \u0632\u0631\u0627\u0639\u0629 \u0643\u0644 \u0627\u0644\u0642\u0637\u0639 \u0627\u0644\u0645\u062D\u062F\u062F\u0629.");
+      return;
+    }
+    farmJob = { type, plots: indices, index: 0, progress: 0, crop: selectedCrop, workerStarts: [], tractorStart: new Vector3(-12.75, 0.02, 6.25) };
+    tractorActor.position.copy(farmJob.tractorStart);
+    workerActors.forEach((w, i) => {
+      w.group.visible = type !== "plow";
+      w.group.position.set(-12.75 + i * 0.75, 0.02, 6.25);
+    });
+    farmJob.workerStarts = workerActors.map((w) => w.group.position.clone());
+    farmJobStatus.classList.add("visible");
+    farmJobStatus.querySelector("span").textContent = type === "plow" ? "\u0627\u0644\u062C\u0631\u0627\u0631 \u064A\u0633\u062A\u0639\u062F \u0644\u062D\u0631\u062B \u0627\u0644\u0623\u0631\u0636" : type === "plant" ? "\u0627\u0644\u0639\u0645\u0627\u0644 \u064A\u0633\u062A\u0639\u062F\u0648\u0646 \u0644\u0632\u0631\u0627\u0639\u0629 \u0627\u0644\u0628\u0630\u0648\u0631" : "\u0627\u0644\u0639\u0645\u0627\u0644 \u064A\u0633\u062A\u0639\u062F\u0648\u0646 \u0644\u0644\u062D\u0635\u0627\u062F";
+    farmJobStatus.querySelector("em").style.width = "0%";
+    say(type === "plow" ? "\u0628\u062F\u0623 \u0627\u0644\u062C\u0631\u0627\u0631 \u0628\u0627\u0644\u062A\u0648\u062C\u0647 \u0625\u0644\u0649 \u0627\u0644\u0623\u0631\u0636 \u0627\u0644\u0645\u062D\u062F\u062F\u0629." : type === "plant" ? "\u0648\u0635\u0644 \u0627\u0644\u0639\u0645\u0627\u0644 \u0644\u0628\u062F\u0621 \u0627\u0644\u0632\u0631\u0627\u0639\u0629." : "\u0648\u0635\u0644 \u0627\u0644\u0639\u0645\u0627\u0644 \u0644\u0628\u062F\u0621 \u0627\u0644\u062D\u0635\u0627\u062F.");
+  }
+  function updateFarmJob(delta, t) {
+    if (!farmJob) return;
+    const job = farmJob, plot = plotViews[job.plots[job.index]], target = plot.group.position;
+    const duration = job.type === "plow" ? 2.35 : 1.8;
+    job.progress = Math.min(1, job.progress + delta / duration);
+    const x = target.x, z = target.z, ease = job.progress * job.progress * (3 - 2 * job.progress);
+    if (job.type === "plow") {
+      tractorActor.position.set(MathUtils.lerp(job.tractorStart.x, x, ease), 0.02, MathUtils.lerp(job.tractorStart.z, z, ease));
+      tractorActor.rotation.y = Math.atan2(x - job.tractorStart.x, z - job.tractorStart.z);
+      tractorWheels.forEach((w) => w.rotation.y += delta * 5.2);
+    } else {
+      workerActors.forEach((w, i) => {
+        const offset = i === 0 ? -0.28 : 0.28, from = job.workerStarts[i] || w.group.position;
+        w.group.position.set(MathUtils.lerp(from.x, x + offset, ease), 0.02, MathUtils.lerp(from.z, z + (i === 0 ? -0.2 : 0.2), ease));
+        w.group.rotation.y = Math.atan2(x - from.x, z - from.z) + Math.sin(t * 1.5 + w.phase) * 0.12;
+        w.arms.forEach((a, j) => {
+          a.rotation.x = Math.sin(t * 5 + w.phase + j) * 0.5;
+          a.rotation.z = (j === 0 ? -0.3 : 0.3) + Math.sin(t * 4 + w.phase) * 0.12;
+        });
+        w.legs.forEach((l, j) => {
+          l.rotation.x = Math.sin(t * 5 + w.phase + j * Math.PI) * 0.16;
+        });
+      });
+    }
+    farmJobStatus.querySelector("span").textContent = (job.type === "plow" ? "\u0627\u0644\u062C\u0631\u0627\u0631 \u064A\u062D\u0631\u062B" : job.type === "plant" ? "\u0627\u0644\u0639\u0645\u0627\u0644 \u064A\u0632\u0631\u0639\u0648\u0646" : "\u0627\u0644\u0639\u0645\u0627\u0644 \u064A\u062D\u0635\u062F\u0648\u0646") + " \xB7 " + (job.index + 1) + " / " + job.plots.length;
+    farmJobStatus.querySelector("em").style.width = (job.index + job.progress) / job.plots.length * 100 + "%";
+    if (job.progress >= 1) {
+      const p = game.plots[job.plots[job.index]];
+      if (job.type === "plow") {
+        p.tilled = true;
+        p.weed = false;
+        p.water = 0;
+      } else if (job.type === "plant") {
+        p.crop = true;
+        p.kind = job.crop;
+        p.age = 0;
+        p.water = 0;
+        game.seeds--;
+      } else {
+        const crop = crops[p.kind] || crops.wheat;
+        p.crop = false;
+        p.age = 0;
+        p.water = 0;
+        p.fertility = Math.max(0, p.fertility - 15);
+        game.stock++;
+        game.stockValue += crop.value;
+      }
+      job.index++;
+      job.progress = 0;
+      job.tractorStart = tractorActor.position.clone();
+      job.workerStarts = workerActors.map((w) => w.group.position.clone());
+      if (job.index >= job.plots.length) {
+        const completed = job.plots.length;
+        farmJob = null;
+        tractorActor.visible = false;
+        workerActors.forEach((w) => w.group.visible = false);
+        farmJobStatus.classList.remove("visible");
+        refreshPlots();
+        selectedPlots.clear();
+        showFarmSelection();
+        say(job.type === "plow" ? "\u0623\u0646\u0647\u0649 \u0627\u0644\u062C\u0631\u0627\u0631 \u062D\u0631\u062B " + completed + " \u0642\u0637\u0639\u0629 \u0623\u0631\u0636." : job.type === "plant" ? "\u0623\u0646\u0647\u0649 \u0627\u0644\u0639\u0645\u0627\u0644 \u0632\u0631\u0627\u0639\u0629 " + completed + " \u0642\u0637\u0639\u0629 \u0628\u0645\u062D\u0635\u0648\u0644 " + crops[job.crop].name + "." : "\u0623\u0646\u0647\u0649 \u0627\u0644\u0639\u0645\u0627\u0644 \u062D\u0635\u0627\u062F " + completed + " \u0642\u0637\u0639\u0629 \u0648\u0623\u0636\u064A\u0641 \u0627\u0644\u0645\u062D\u0635\u0648\u0644 \u0625\u0644\u0649 \u0627\u0644\u0645\u062E\u0632\u0646.");
+      }
+    }
+  }
   function makeCrop(kind, age) {
     const g = new Group(), def = crops[kind] || crops.wheat;
     const progress = Math.min(1, (age + 1) / (def.days + 1));
@@ -32826,98 +33038,9 @@ void main() {
       clearGroup(a.group);
     }
   }
-  function action(index) {
-    const p = game.plots[index];
-    if (!p) return;
-    if (mode === "hoe") {
-      if (p.weed) {
-        p.weed = false;
-        say("\u0623\u0632\u0644\u062A \u0627\u0644\u0623\u0639\u0634\u0627\u0628 \u0627\u0644\u0636\u0627\u0631\u0629.");
-      } else if (p.crop) {
-        say("\u0627\u062D\u0635\u062F \u0627\u0644\u0645\u062D\u0635\u0648\u0644 \u0642\u0628\u0644 \u062D\u0631\u062B \u0627\u0644\u062D\u0648\u0636.");
-        return;
-      } else {
-        p.tilled = true;
-        say("\u062A\u0645 \u062D\u0631\u062B \u0627\u0644\u062D\u0648\u0636 \u0648\u062A\u062C\u0647\u064A\u0632 \u0627\u0644\u062A\u0631\u0628\u0629.");
-      }
-    } else if (mode === "weed") {
-      if (!p.weed) {
-        say("\u0644\u0627 \u062A\u0648\u062C\u062F \u0623\u0639\u0634\u0627\u0628 \u0636\u0627\u0631\u0629 \u0641\u064A \u0647\u0630\u0627 \u0627\u0644\u062D\u0648\u0636.");
-        return;
-      }
-      p.weed = false;
-      say("\u0623\u0632\u0644\u062A \u0627\u0644\u0623\u0639\u0634\u0627\u0628 \u0627\u0644\u0636\u0627\u0631\u0629 \u0648\u062D\u0645\u064A\u062A \u0627\u0644\u0645\u062D\u0635\u0648\u0644.");
-    } else if (mode === "plant") {
-      if (p.weed) {
-        say("\u0623\u0632\u0644 \u0627\u0644\u0623\u0639\u0634\u0627\u0628 \u0627\u0644\u0636\u0627\u0631\u0629 \u0642\u0628\u0644 \u0627\u0644\u0632\u0631\u0627\u0639\u0629.");
-        return;
-      }
-      if (!p.tilled || p.crop) {
-        say("\u0627\u062D\u0631\u062B \u062D\u0648\u0636\u0627\u064B \u0641\u0627\u0631\u063A\u0627\u064B \u0623\u0648\u0644\u0627\u064B.");
-        return;
-      }
-      if (game.seeds <= 0) {
-        say("\u0644\u0627 \u062A\u0648\u062C\u062F \u0628\u0630\u0648\u0631 \u0643\u0627\u0641\u064A\u0629.");
-        return;
-      }
-      p.crop = true;
-      p.kind = selectedCrop;
-      p.age = 0;
-      p.water = currentWeather().key === "rainy" ? 1 : 0;
-      game.seeds--;
-      say("\u0632\u0631\u0639\u062A " + crops[selectedCrop].name + ". \u0627\u0633\u0642\u0647\u0627 \u0644\u062A\u0646\u0645\u0648.");
-    } else if (mode === "water") {
-      if (!p.crop) {
-        say("\u0644\u0627 \u064A\u0648\u062C\u062F \u0645\u062D\u0635\u0648\u0644 \u0644\u0633\u0642\u064A\u0647.");
-        return;
-      }
-      if (isRipe(p)) {
-        say("\u0647\u0630\u0627 \u0627\u0644\u0645\u062D\u0635\u0648\u0644 \u0646\u0627\u0636\u062C \u0648\u062C\u0627\u0647\u0632 \u0644\u0644\u062D\u0635\u0627\u062F.");
-        return;
-      }
-      if (p.water) {
-        say("\u0647\u0630\u0627 \u0627\u0644\u062D\u0648\u0636 \u0645\u0633\u0642\u064A \u0628\u0627\u0644\u0641\u0639\u0644 \u0627\u0644\u064A\u0648\u0645.");
-        return;
-      }
-      p.water = 1;
-      say("\u062A\u0645 \u0633\u0642\u064A " + crops[p.kind].name + ".");
-    } else if (mode === "harvest") {
-      if (!isRipe(p)) {
-        say("\u0627\u0644\u0645\u062D\u0635\u0648\u0644 \u0644\u0645 \u064A\u0646\u0636\u062C \u0628\u0639\u062F.");
-        return;
-      }
-      const crop = crops[p.kind] || crops.wheat;
-      p.crop = false;
-      p.age = 0;
-      p.water = 0;
-      game.stock++;
-      game.stockValue += crop.value;
-      p.fertility = Math.max(0, p.fertility - 15);
-      if (Math.random() < 0.22) p.weed = true;
-      say("\u062D\u0635\u062F\u062A " + crop.name + " \u0648\u0623\u0636\u0641\u062A " + crop.value + " \u0630\u0647\u0628 \u0625\u0644\u0649 \u0627\u0644\u0645\u062E\u0632\u0646.");
-    } else if (mode === "compost") {
-      if (!p.tilled || p.crop) {
-        say("\u0636\u0639 \u0627\u0644\u0633\u0645\u0627\u062F \u0639\u0644\u0649 \u062D\u0648\u0636 \u0645\u062D\u0631\u0648\u062B \u0648\u0641\u0627\u0631\u063A.");
-        return;
-      }
-      if (game.compost < 1) {
-        say("\u0644\u0627 \u064A\u0648\u062C\u062F \u0633\u0645\u0627\u062F. \u0623\u0637\u0639\u0645 \u0627\u0644\u062D\u064A\u0648\u0627\u0646\u0627\u062A \u0644\u062A\u062D\u0635\u0644 \u0639\u0644\u0649 \u0633\u0645\u0627\u062F \u0637\u0628\u064A\u0639\u064A.");
-        return;
-      }
-      if (p.fertility >= 100) {
-        say("\u0647\u0630\u0647 \u0627\u0644\u062A\u0631\u0628\u0629 \u063A\u0646\u064A\u0629 \u0628\u0627\u0644\u0641\u0639\u0644.");
-        return;
-      }
-      game.compost--;
-      p.fertility = Math.min(100, p.fertility + 35);
-      say("\u0623\u0636\u0641\u062A \u0627\u0644\u0633\u0645\u0627\u062F. \u062E\u0635\u0648\u0628\u0629 \u0627\u0644\u062D\u0648\u0636 " + p.fertility + "%.");
-    }
-    refreshPlots();
-  }
   var raycaster = new Raycaster();
   var pointer = new Vector2();
   var pointerDown = false;
-  var lastPlot = -1;
   var buildingCard = document.createElement("div");
   buildingCard.className = "farm-building-card";
   buildingCard.setAttribute("role", "status");
@@ -32933,36 +33056,134 @@ void main() {
     buildingCard.querySelector("em").textContent = data.subtitle;
     buildingCard.classList.add("visible");
   }
+  var selectedPlots = /* @__PURE__ */ new Set();
+  var selectionVisuals = [];
+  var selectionBox = document.createElement("div");
+  selectionBox.className = "farm-selection-box";
+  host.appendChild(selectionBox);
+  var farmActionPanel = document.createElement("div");
+  farmActionPanel.className = "farm-selection-actions";
+  farmActionPanel.innerHTML = '<div class="farm-selection-heading"><b>\u0627\u0644\u0623\u0631\u0636 \u0627\u0644\u0645\u062D\u062F\u062F\u0629</b><span id="farmSelectionCount">0 \u0642\u0637\u0639</span><button type="button" data-job="cancel" aria-label="\u0625\u0644\u063A\u0627\u0621">\xD7</button></div><div class="farm-selection-buttons"><button type="button" data-job="plow">\u{1F69C} \u062D\u0631\u062B \u0627\u0644\u0623\u0631\u0636</button><button type="button" data-job="plant">\u{1F331} \u0632\u0631\u0627\u0639\u0629</button><button type="button" data-job="harvest">\u{1F33E} \u062D\u0635\u0627\u062F</button></div><small id="farmSelectionHint">\u0627\u0633\u062D\u0628 \u0644\u062A\u062D\u062F\u064A\u062F \u0639\u062F\u0629 \u0642\u0637\u0639 \u0623\u0631\u0636.</small>';
+  host.appendChild(farmActionPanel);
+  var farmJobStatus = document.createElement("div");
+  farmJobStatus.className = "farm-job-status";
+  farmJobStatus.innerHTML = "<b>\u0639\u0645\u0644 \u0627\u0644\u0645\u0632\u0631\u0639\u0629</b><span></span><i><em></em></i>";
+  host.appendChild(farmJobStatus);
+  var dragStart = null;
+  var dragCurrent = null;
+  var draggingField = false;
+  controls.mouseButtons.LEFT = null;
+  function clearSelectionVisuals() {
+    for (const mesh of selectionVisuals) {
+      scene.remove(mesh);
+      mesh.geometry.dispose();
+      mesh.material.dispose();
+    }
+    selectionVisuals.length = 0;
+  }
+  function showFarmSelection() {
+    clearSelectionVisuals();
+    selectedPlots.forEach((index) => {
+      const p = plotViews[index];
+      if (!p) return;
+      const ring = new Mesh(new RingGeometry(0.48, 0.59, 28), new MeshBasicMaterial({ color: "#ffe28a", side: DoubleSide, transparent: true, opacity: 0.95, depthWrite: false }));
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.set(p.group.position.x, 0.34, p.group.position.z);
+      scene.add(ring);
+      selectionVisuals.push(ring);
+    });
+    const count = selectedPlots.size;
+    farmActionPanel.classList.toggle("visible", count > 0);
+    farmActionPanel.querySelector("#farmSelectionCount").textContent = count + " \u0642\u0637\u0639";
+    const indices = [...selectedPlots], hasUntilled = indices.some((i) => !game.plots[i].crop && !game.plots[i].tilled), hasTilled = indices.some((i) => game.plots[i].tilled && !game.plots[i].crop && !game.plots[i].weed), hasRipe = indices.some((i) => isRipe(game.plots[i]));
+    farmActionPanel.querySelector('[data-job="plow"]').hidden = !hasUntilled;
+    farmActionPanel.querySelector('[data-job="plant"]').hidden = !hasTilled;
+    farmActionPanel.querySelector('[data-job="harvest"]').hidden = !hasRipe;
+    farmActionPanel.querySelector("#farmSelectionHint").textContent = "\u0627\u0644\u0645\u062D\u0635\u0648\u0644 \u0627\u0644\u0645\u062E\u062A\u0627\u0631: " + crops[selectedCrop].name + " \xB7 \u0627\u062E\u062A\u0631 \u0627\u0644\u0645\u0647\u0645\u0629 \u0627\u0644\u0645\u0637\u0644\u0648\u0628\u0629";
+  }
+  function selectPlotsInRect(rect) {
+    selectedPlots.clear();
+    const r = renderer.domElement.getBoundingClientRect();
+    plotViews.forEach((plot, index) => {
+      const point = plot.group.position.clone().project(camera), x = r.left + (point.x + 1) * 0.5 * r.width, y = r.top + (1 - point.y) * 0.5 * r.height;
+      if (x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom) selectedPlots.add(index);
+    });
+    showFarmSelection();
+  }
+  function pointerPosition(e) {
+    return { x: e.clientX, y: e.clientY };
+  }
   renderer.domElement.addEventListener("pointerdown", (e) => {
     if (e.button !== 0) return;
+    dragStart = pointerPosition(e);
+    dragCurrent = dragStart;
+    draggingField = false;
     pointerDown = true;
-    const r = renderer.domElement.getBoundingClientRect();
-    pointer.x = (e.clientX - r.left) / r.width * 2 - 1;
-    pointer.y = -((e.clientY - r.top) / r.height) * 2 + 1;
-    raycaster.setFromCamera(pointer, camera);
-    const buildingHits = raycaster.intersectObjects(farmBuildings, true);
-    if (buildingHits.length) {
-      let root = buildingHits[0].object;
-      while (root.parent && !root.userData.farmBuilding) root = root.parent;
-      if (root.userData.farmBuilding) {
-        showBuilding(root);
-        return;
+  });
+  renderer.domElement.addEventListener("pointermove", (e) => {
+    if (!pointerDown || !dragStart) return;
+    dragCurrent = pointerPosition(e);
+    const dx = dragCurrent.x - dragStart.x, dy = dragCurrent.y - dragStart.y;
+    if (Math.hypot(dx, dy) > 7) draggingField = true;
+    if (draggingField) {
+      const hostRect = host.getBoundingClientRect(), left = Math.min(dragStart.x, dragCurrent.x), top = Math.min(dragStart.y, dragCurrent.y);
+      selectionBox.style.display = "block";
+      selectionBox.style.left = left - hostRect.left + "px";
+      selectionBox.style.top = top - hostRect.top + "px";
+      selectionBox.style.width = Math.abs(dx) + "px";
+      selectionBox.style.height = Math.abs(dy) + "px";
+    }
+  });
+  function finishFieldSelection(e) {
+    if (!pointerDown) return;
+    pointerDown = false;
+    selectionBox.style.display = "none";
+    if (draggingField) {
+      const left = Math.min(dragStart.x, dragCurrent.x), right = Math.max(dragStart.x, dragCurrent.x), top = Math.min(dragStart.y, dragCurrent.y), bottom = Math.max(dragStart.y, dragCurrent.y);
+      selectPlotsInRect({ left, top, right, bottom });
+    } else {
+      const r = renderer.domElement.getBoundingClientRect();
+      pointer.x = (e.clientX - r.left) / r.width * 2 - 1;
+      pointer.y = -((e.clientY - r.top) / r.height) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const buildingHits = raycaster.intersectObjects(farmBuildings, true);
+      if (buildingHits.length) {
+        let root = buildingHits[0].object;
+        while (root.parent && !root.userData.farmBuilding) root = root.parent;
+        if (root.userData.farmBuilding) {
+          showBuilding(root);
+          dragStart = null;
+          return;
+        }
+      }
+      const hits = raycaster.intersectObjects(plotViews.map((p) => p.hit), false);
+      if (hits.length) {
+        selectedPlots.clear();
+        selectedPlots.add(hits[0].object.userData.plot);
+        buildingCard.classList.remove("visible");
+        showFarmSelection();
+      } else if (!e.target.closest(".farm-selection-actions")) {
+        selectedPlots.clear();
+        showFarmSelection();
       }
     }
-    const hits = raycaster.intersectObjects(plotViews.map((p) => p.hit), false);
-    if (hits.length) {
-      buildingCard.classList.remove("visible");
-      lastPlot = hits[0].object.userData.plot;
-      action(lastPlot);
-    }
-  });
-  renderer.domElement.addEventListener("pointerup", () => {
-    pointerDown = false;
-    lastPlot = -1;
-  });
+    dragStart = null;
+    dragCurrent = null;
+    draggingField = false;
+  }
+  renderer.domElement.addEventListener("pointerup", finishFieldSelection);
   renderer.domElement.addEventListener("pointercancel", () => {
     pointerDown = false;
-    lastPlot = -1;
+    selectionBox.style.display = "none";
+    dragStart = null;
+    dragCurrent = null;
+  });
+  farmActionPanel.addEventListener("click", (e) => {
+    const type = e.target.closest("[data-job]")?.dataset.job;
+    if (type === "cancel") {
+      selectedPlots.clear();
+      showFarmSelection();
+    } else if (type) startFarmJob(type);
   });
   function setMode(next) {
     mode = next;
@@ -33197,7 +33418,7 @@ void main() {
   };
   var farmerHint = document.createElement("div");
   farmerHint.style.cssText = "position:absolute;left:14px;bottom:14px;z-index:8;padding:9px 12px;border:1px solid rgba(255,255,255,.22);border-radius:12px;background:rgba(24,34,25,.78);color:#fff;font:12px/1.7 system-ui,sans-serif;direction:rtl;pointer-events:none;backdrop-filter:blur(6px);box-shadow:0 4px 18px #0003";
-  farmerHint.innerHTML = '<b style="color:#f2d99b">\u0627\u0644\u062A\u062D\u0643\u0645 \u0628\u0627\u0644\u0645\u0632\u0627\u0631\u0639 \u0648\u0627\u0644\u0643\u0627\u0645\u064A\u0631\u0627</b><br>W A S D \xB7 \u062D\u0631\u0643\u0629 &nbsp; | &nbsp; Shift \xB7 \u062C\u0631\u064A<br>Space \xB7 \u0642\u0641\u0632 &nbsp; | &nbsp; E \xB7 \u062A\u0641\u0627\u0639\u0644<br>\u0627\u0633\u062D\u0628 \u0628\u0632\u0631 \u0627\u0644\u0641\u0623\u0631\u0629 \u0627\u0644\u0623\u064A\u0633\u0631 \u0644\u062A\u062D\u0631\u064A\u0643 \u0627\u0644\u0645\u0634\u0647\u062F \xB7 C \u0644\u0625\u0639\u0627\u062F\u0629 \u0627\u0644\u062A\u0645\u0631\u0643\u0632';
+  farmerHint.innerHTML = '<b style="color:#f2d99b">\u0627\u0644\u062A\u062D\u0643\u0645 \u0628\u0627\u0644\u0645\u0632\u0627\u0631\u0639 \u0648\u0627\u0644\u0643\u0627\u0645\u064A\u0631\u0627</b><br>W A S D \xB7 \u062D\u0631\u0643\u0629 &nbsp; | &nbsp; Shift \xB7 \u062C\u0631\u064A<br>Space \xB7 \u0642\u0641\u0632 &nbsp; | &nbsp; E \xB7 \u062A\u0641\u0627\u0639\u0644<br>\u0627\u0633\u062D\u0628 \u0628\u0627\u0644\u0632\u0631 \u0627\u0644\u0623\u064A\u0633\u0631 \u0644\u062A\u062D\u062F\u064A\u062F \u0642\u0637\u0639 \u0627\u0644\u0623\u0631\u0636 \xB7 C \u0644\u0625\u0639\u0627\u062F\u0629 \u0627\u0644\u062A\u0645\u0631\u0643\u0632';
   if (getComputedStyle(host).position === "static") host.style.position = "relative";
   host.appendChild(farmerHint);
   var cameraTools = document.createElement("div");
@@ -33225,14 +33446,14 @@ void main() {
     cameraFollowEnabled = false;
   }
   cameraTools.addEventListener("click", (event) => {
-    const action2 = event.target.closest("button")?.dataset.cam;
-    if (action2 === "fit") {
+    const action = event.target.closest("button")?.dataset.cam;
+    if (action === "fit") {
       fitWholeIsland();
       say("\u062A\u0645 \u0625\u0638\u0647\u0627\u0631 \u0627\u0644\u062C\u0632\u064A\u0631\u0629 \u0643\u0627\u0645\u0644\u0629.");
-    } else if (action2 === "left") {
+    } else if (action === "left") {
       rotateFarmView(1);
       say("\u062A\u0645 \u062A\u062F\u0648\u064A\u0631 \u0627\u0644\u0645\u0646\u0638\u0648\u0631 \u0644\u0644\u064A\u0633\u0627\u0631.");
-    } else if (action2 === "right") {
+    } else if (action === "right") {
       rotateFarmView(-1);
       say("\u062A\u0645 \u062A\u062F\u0648\u064A\u0631 \u0627\u0644\u0645\u0646\u0638\u0648\u0631 \u0644\u0644\u064A\u0645\u064A\u0646.");
     }
@@ -33342,7 +33563,9 @@ void main() {
       return;
     }
     if (nearestPlot >= 0) {
-      action(nearestPlot);
+      selectedPlots.clear();
+      selectedPlots.add(nearestPlot);
+      showFarmSelection();
       return;
     }
     say("\u0627\u0642\u062A\u0631\u0628 \u0645\u0646 \u062D\u0648\u0636 \u0632\u0631\u0627\u0639\u064A \u0623\u0648 \u062D\u064A\u0648\u0627\u0646 \u0644\u0644\u062A\u0641\u0627\u0639\u0644 \u0645\u0639\u0647.");
@@ -33411,6 +33634,7 @@ void main() {
     });
     const oldTarget = controls.target.clone();
     cameraTarget.set(farmerActor.group.position.x, 0.45, farmerActor.group.position.z);
+    updateFarmJob(delta, t);
     if (cameraFollowEnabled) {
       controls.target.lerp(cameraTarget, Math.min(1, delta * 3.8));
       camera.position.add(controls.target.clone().sub(oldTarget));
