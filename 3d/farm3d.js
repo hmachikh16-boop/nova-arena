@@ -1044,6 +1044,30 @@ function addCattleFarm(){
  // Ridge cap sits exactly at the meeting point of the two roof planes.
  box(barn,.3,.2,7.28,woodLight,0,5.3,0);
  box(barn,.4,.08,7.34,mat('#a86a4a'),0,5.41,0);
+ // Roof detailing: raised tile battens follow each roof slope without changing its geometry.
+ for(const side of [-1,1]){
+  const tileDetail=new THREE.Group();tileDetail.position.set(side*2.3,4.55,0);tileDetail.rotation.z=-side*.32;barn.add(tileDetail);
+  const tileEdgeMat=mat('#a96a54'),tileRibMat=mat('#713d34');
+  for(let z=-3.18;z<=3.19;z+=.7){
+   const row=new THREE.Mesh(new THREE.BoxGeometry(4.62,.035,.045),tileEdgeMat);
+   row.position.set(0,.125,z);row.castShadow=true;tileDetail.add(row);
+  }
+  for(let x=-1.82;x<=1.83;x+=.91){
+   const seam=new THREE.Mesh(new THREE.BoxGeometry(.035,.04,6.92),tileRibMat);
+   seam.position.set(x,.13,0);seam.castShadow=true;tileDetail.add(seam);
+  }
+ }
+ // Continuous rain gutters and downpipes at the barn eaves.
+ const gutterMat=mat('#55534b'),pipeMat=mat('#484943');
+ for(const side of [-1,1]){
+  const gutter=box(barn,.16,.13,7.34,gutterMat,side*4.61,3.72,0);gutter.castShadow=true;
+  for(const z of [-3.48,3.48]){
+   const pipe= new THREE.Mesh(new THREE.CylinderGeometry(.055,.055,3.22,8),pipeMat);
+   pipe.position.set(side*4.66,2.08,z);pipe.castShadow=true;pipe.receiveShadow=true;barn.add(pipe);
+   const elbow=new THREE.Mesh(new THREE.TorusGeometry(.105,.045,6,10,Math.PI/2),pipeMat);
+   elbow.rotation.x=Math.PI/2;elbow.position.set(side*4.66,.48,z);barn.add(elbow);
+  }
+ }
  // Proper triangular gable panels replace the oversized diamond-shaped cone.
  const gableShape=new THREE.Shape();
  gableShape.moveTo(-4.42,0);
