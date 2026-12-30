@@ -69,7 +69,13 @@ try{
  const rawCamera=JSON.parse(localStorage.getItem(CAMERA_STORAGE_KEY)||'null');
  if(rawCamera&&Array.isArray(rawCamera.position)&&rawCamera.position.length===3&&rawCamera.position.every(Number.isFinite)&&
     Array.isArray(rawCamera.target)&&rawCamera.target.length===3&&rawCamera.target.every(Number.isFinite)&&
-    Number.isFinite(rawCamera.zoom)&&rawCamera.zoom>=.0045&&rawCamera.zoom<=2.4)savedCamera=rawCamera;
+    Number.isFinite(rawCamera.zoom)&&rawCamera.zoom>=.02&&rawCamera.zoom<=2.4&&
+    Math.hypot(...rawCamera.position)<500&&Math.hypot(...rawCamera.target)<180)savedCamera=rawCamera;
+ // Reject the old full-island framing camera: its 3600-unit distance and tiny zoom
+ // make the playable farm appear missing when the game is reopened.
+ if(!savedCamera&&rawCamera){
+  try{localStorage.removeItem(CAMERA_STORAGE_KEY)}catch(error){console.warn('Could not clear stale farm camera:',error)}
+ }
 }catch(error){console.warn('Could not restore farm camera:',error)}
 // Keep the saved camera completely still unless the player deliberately moves it.
 let cameraFollowEnabled=false,cameraFitOnResize=false;
