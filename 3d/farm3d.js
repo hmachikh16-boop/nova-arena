@@ -1106,7 +1106,15 @@ function addPomegranateOrchard(){
  estate.add(orchardBasinRims,orchardBasinStones);
 
  /* Fine individual leaflets break up the broad foliage clusters with a more natural pomegranate silhouette. */
- const orchardFineLeaves=new THREE.InstancedMesh(new THREE.SphereGeometry(.105,7,5),mat('#4d8545'),TREE_COUNT*24);
+ const pomegranateLeafShape=new THREE.Shape();
+ pomegranateLeafShape.moveTo(0,-.14);
+ pomegranateLeafShape.quadraticCurveTo(.135,-.075,.095,.035);
+ pomegranateLeafShape.quadraticCurveTo(.055,.135,0,.17);
+ pomegranateLeafShape.quadraticCurveTo(-.055,.135,-.095,.035);
+ pomegranateLeafShape.quadraticCurveTo(-.135,-.075,0,-.14);
+ const pomegranateLeafGeometry=new THREE.ShapeGeometry(pomegranateLeafShape,5);
+ const pomegranateLeafMaterial=new THREE.MeshStandardMaterial({color:'#ffffff',roughness:.88,side:THREE.DoubleSide});
+ const orchardFineLeaves=new THREE.InstancedMesh(pomegranateLeafGeometry,pomegranateLeafMaterial,TREE_COUNT*24);
  const orchardFruitStems=new THREE.InstancedMesh(new THREE.CylinderGeometry(.012,.018,.105,5),trunkLight,TREE_COUNT*10);
  let fineLeafIndex=0,fruitStemIndex=0;
  rows.forEach((z,ri)=>cols.forEach((x,ciRow)=>{
