@@ -3539,6 +3539,7 @@ function advanceTerraStoryMission(state, action) {
     game.stockValue = Math.max(0, Math.round(game.stockValue - unitValue * order.quantity));
     game.money += order.reward;
     orderState.completed += 1; game.marketOrders = orderState;
+    window.dispatchEvent(new CustomEvent('terra-farm-progression-action', { detail: { type: 'market', completed: 1, quantity: order.quantity } }));
     updateHud(); renderOrder(); save();
     say('تم تسليم طلب ' + order.name + ' بنجاح! حصلت على ' + order.reward + ' ذهب.');
   }
@@ -3566,4 +3567,81 @@ function advanceTerraStoryMission(state, action) {
   const originalHud = updateHud;
   updateHud = function () { originalHud(); if (!panel.hidden) renderOrder(); };
   renderOrder();
+})();
+/* Terra Verde phase three: persistent farm progression and claimable achievements. */
+(function installTerraFarmProgression() {
+  if (window.__terraFarmProgressionInstalled || !host || !game) return;
+  const panel = document.getElementById('terra-story-mission-panel');
+  if (!panel) return;
+  window.__terraFarmProgressionInstalled = true;
+  const marker = 'terra-farm-progression-v1';
+  const kinds = ['plow', 'plant', 'water', 'harvest', 'market'];
+  const raw = game.farmProgress && game.farmProgress.version === 1 ? game.farmProgress : {};
+  const counts = {};
+  for (const key of kinds) counts[key] = Number.isSafeInteger(raw.counts && raw.counts[key]) ? Math.max(0, raw.counts[key]) : 0;
+  const claimed = Object.create(null);
+  if (raw.claimed && typeof raw.claimed === 'object') for (const key of Object.keys(raw.claimed)) if (raw.claimed[key] === true) claimed[key] = true;
+  const state = { version: 1, xp: Number.isSafeInteger(raw.xp) ? Math.max(0, raw.xp) : 0, counts: counts, claimed: claimed };
+  game.farmProgress = state;
+  const achievements = [
+    { id: 'first-plow', type: 'plow', target: 120, title: 'أرض جاهزة', text: 'احرث 120 موضعاً في الحقل.', reward: 50 },
+    { id: 'first-plant', type: 'plant', target: 120, title: 'مزارع البذور', text: 'ازرع 120 موضعاً بالمحاصيل.', reward: 70 },
+    { id: 'first-water', type: 'water', target: 120, title: 'ساقي الوادي', text: 'اسقِ 120 موضعاً مزروعاً.', reward: 80 },
+    { id: 'first-harvest', type: 'harvest', target: 120, title: 'حصاد وفير', text: 'احصد 120 موضعاً ناضجاً.', reward: 120 },
+    { id: 'market-three', type: 'market', target: 3, title: 'تاجر الوادي', text: 'سلّم ثلاثة طلبات لزبائن السوق.', reward: 150 },
+    { id: 'xp-five-hundred', type: 'xp', target: 500, title: 'خبير المزرعة', text: 'اجمع 500 نقطة خبرة من أعمال المزرعة والسوق.', reward: 250 }
+  ];
+  function levelFor(xp) { return Math.min(100, 1 + Math.floor(Math.sqrt(xp / 100))); }
+  function nextLevelXp(level) { return level * level * 100; }
+  function achievementValue(item) { return item.type === 'xp' ? state.xp : state.counts[item.type]; }
+  function safeText(value) { return String(value).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  const style = document.createElement('style');
+  style.id = marker + '-style';
+  style.textContent = '.terra-farm-progression{margin-top:14px;padding-top:13px;border-top:1px solid #c9b47c;color:#59452b;direction:rtl}.terra-farm-progression-head{display:flex;align-items:center;justify-content:space-between;gap:8px}.terra-farm-progression-head h3{margin:0;font-size:15px;color:#4d7938}.terra-farm-level{padding:5px 9px;border-radius:9px;background:#dce9bd;color:#426b32;font-size:11px;font-weight:800;white-space:nowrap}.terra-farm-xp{margin:8px 0 4px;font-size:11px;color:#725b38}.terra-farm-xp-track{height:8px;overflow:hidden;border-radius:99px;background:#d9c79b}.terra-farm-xp-track i{display:block;height:100%;background:linear-gradient(90deg,#6da449,#b7d978);width:0}.terra-farm-achievements{display:grid;gap:7px;margin-top:10px}.terra-farm-achievement{padding:9px;border:1px solid #d6c18d;border-radius:10px;background:#fff8df}.terra-farm-achievement b{display:block;color:#4d7938;font-size:11px}.terra-farm-achievement p{margin:4px 0;color:#725b38;font-size:10px;line-height:1.6}.terra-farm-achievement footer{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:10px;color:#80633d}.terra-farm-achievement button{border:1px solid #6e9b4e;border-radius:7px;padding:5px 8px;background:#76a951;color:white;font:800 10px Tahoma,Arial,sans-serif;cursor:pointer}.terra-farm-achievement button:disabled{background:#d6d6c4;color:#74765f;border-color:#c7c9b3;cursor:default}.terra-farm-achievement button:focus-visible{outline:2px solid #365d28;outline-offset:2px}#terra-story-mission-panel{box-sizing:border-box;max-height:calc(100% - var(--terra-overlay-top,88px) - 54px);overflow-y:auto}';
+  document.head.appendChild(style);
+  const section = document.createElement('section');
+  section.className = 'terra-farm-progression';
+  section.setAttribute('aria-label', 'مستوى المزرعة والإنجازات');
+  section.innerHTML = '<div class="terra-farm-progression-head"><h3>🏆 مستوى المزرعة والإنجازات</h3><span class="terra-farm-level" id="terraFarmLevel"></span></div><div class="terra-farm-xp" id="terraFarmXp"></div><div class="terra-farm-xp-track" role="progressbar" aria-label="نقاط الخبرة للمستوى التالي"><i></i></div><div class="terra-farm-achievements" id="terraFarmAchievements"></div>';
+  panel.appendChild(section);
+  const levelLabel = section.querySelector('#terraFarmLevel'), xpLabel = section.querySelector('#terraFarmXp'), xpTrack = section.querySelector('.terra-farm-xp-track'), xpFill = xpTrack.querySelector('i'), list = section.querySelector('#terraFarmAchievements');
+  function render() {
+    const level = levelFor(state.xp), lower = (level - 1) * (level - 1) * 100, upper = nextLevelXp(level), maxed = level >= 100;
+    levelLabel.textContent = 'المستوى ' + level;
+    xpLabel.textContent = maxed ? 'الحد الأقصى · ' + state.xp + ' XP' : state.xp + ' / ' + upper + ' XP';
+    xpFill.style.width = (maxed ? 100 : Math.max(0, Math.min(100, (state.xp - lower) / (upper - lower) * 100))) + '%';
+    xpTrack.setAttribute('aria-valuemin', String(lower)); xpTrack.setAttribute('aria-valuemax', String(maxed ? state.xp : upper)); xpTrack.setAttribute('aria-valuenow', String(state.xp));
+    list.innerHTML = achievements.map(function (item) {
+      const value = achievementValue(item), done = value >= item.target, isClaimed = !!state.claimed[item.id];
+      const label = isClaimed ? 'تم الاستلام ✓' : done ? 'استلام ' + item.reward + ' ذهب' : 'قيد التقدم';
+      return '<article class="terra-farm-achievement"><b>' + safeText(item.title) + '</b><p>' + safeText(item.text) + '</p><footer><span>' + Math.min(value, item.target) + ' / ' + item.target + '</span><button type="button" data-terra-achievement="' + safeText(item.id) + '"' + (isClaimed || !done ? ' disabled' : '') + '>' + safeText(label) + '</button></footer></article>';
+    }).join('');
+  }
+  function record(detail) {
+    if (!detail || !kinds.includes(detail.type)) return;
+    const amount = Number.isSafeInteger(detail.completed) ? Math.max(0, Math.min(120, detail.completed)) : 0;
+    if (!amount) return;
+    const type = detail.type;
+    const xp = type === 'market' ? 15 : type === 'harvest' ? amount * 2 : amount;
+    state.counts[type] = Math.min(Number.MAX_SAFE_INTEGER, state.counts[type] + amount);
+    state.xp = Math.min(Number.MAX_SAFE_INTEGER, state.xp + xp);
+    render(); save();
+  }
+  window.addEventListener('terra-farm-job-finished', function (event) { record(event.detail); });
+  window.addEventListener('terra-farm-progression-action', function (event) { record(event.detail); });
+  section.addEventListener('pointerdown', function (event) { event.stopPropagation(); });
+  section.addEventListener('click', function (event) {
+    event.stopPropagation();
+    const button = event.target.closest('[data-terra-achievement]');
+    if (!button || button.disabled) return;
+    const item = achievements.find(function (entry) { return entry.id === button.dataset.terraAchievement; });
+    if (!item || state.claimed[item.id] || achievementValue(item) < item.target) return;
+    state.claimed[item.id] = true;
+    game.money += item.reward;
+    updateHud(); save(); render();
+    say('مبروك! أنجزت «' + item.title + '» وحصلت على ' + item.reward + ' ذهب.');
+  });
+  const previousHud = updateHud;
+  updateHud = function () { previousHud(); if (!panel.hidden) render(); };
+  render(); save();
 })();
