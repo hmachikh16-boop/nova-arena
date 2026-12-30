@@ -13374,228 +13374,6 @@
       return new this.constructor().copy(this);
     }
   };
-  var LineBasicMaterial = class extends Material {
-    /**
-     * Constructs a new line basic material.
-     *
-     * @param {Object} [parameters] - An object with one or more properties
-     * defining the material's appearance. Any property of the material
-     * (including any property from inherited materials) can be passed
-     * in here. Color values can be passed any type of value accepted
-     * by {@link Color#set}.
-     */
-    constructor(parameters) {
-      super();
-      this.isLineBasicMaterial = true;
-      this.type = "LineBasicMaterial";
-      this.color = new Color(16777215);
-      this.map = null;
-      this.linewidth = 1;
-      this.linecap = "round";
-      this.linejoin = "round";
-      this.fog = true;
-      this.setValues(parameters);
-    }
-    copy(source) {
-      super.copy(source);
-      this.color.copy(source.color);
-      this.map = source.map;
-      this.linewidth = source.linewidth;
-      this.linecap = source.linecap;
-      this.linejoin = source.linejoin;
-      this.fog = source.fog;
-      return this;
-    }
-  };
-  var _vStart = /* @__PURE__ */ new Vector3();
-  var _vEnd = /* @__PURE__ */ new Vector3();
-  var _inverseMatrix$1 = /* @__PURE__ */ new Matrix4();
-  var _ray$1 = /* @__PURE__ */ new Ray();
-  var _sphere$1 = /* @__PURE__ */ new Sphere();
-  var _intersectPointOnRay = /* @__PURE__ */ new Vector3();
-  var _intersectPointOnSegment = /* @__PURE__ */ new Vector3();
-  var Line = class extends Object3D {
-    /**
-     * Constructs a new line.
-     *
-     * @param {BufferGeometry} [geometry] - The line geometry.
-     * @param {Material|Array<Material>} [material] - The line material.
-     */
-    constructor(geometry = new BufferGeometry(), material = new LineBasicMaterial()) {
-      super();
-      this.isLine = true;
-      this.type = "Line";
-      this.geometry = geometry;
-      this.material = material;
-      this.morphTargetDictionary = void 0;
-      this.morphTargetInfluences = void 0;
-      this.updateMorphTargets();
-    }
-    copy(source, recursive) {
-      super.copy(source, recursive);
-      this.material = Array.isArray(source.material) ? source.material.slice() : source.material;
-      this.geometry = source.geometry;
-      return this;
-    }
-    /**
-     * Computes an array of distance values which are necessary for rendering dashed lines.
-     * For each vertex in the geometry, the method calculates the cumulative length from the
-     * current point to the very beginning of the line.
-     *
-     * @return {Line} A reference to this line.
-     */
-    computeLineDistances() {
-      const geometry = this.geometry;
-      if (geometry.index === null) {
-        const positionAttribute = geometry.attributes.position;
-        const lineDistances = [0];
-        for (let i = 1, l = positionAttribute.count; i < l; i++) {
-          _vStart.fromBufferAttribute(positionAttribute, i - 1);
-          _vEnd.fromBufferAttribute(positionAttribute, i);
-          lineDistances[i] = lineDistances[i - 1];
-          lineDistances[i] += _vStart.distanceTo(_vEnd);
-        }
-        geometry.setAttribute("lineDistance", new Float32BufferAttribute(lineDistances, 1));
-      } else {
-        console.warn("THREE.Line.computeLineDistances(): Computation only possible with non-indexed BufferGeometry.");
-      }
-      return this;
-    }
-    /**
-     * Computes intersection points between a casted ray and this line.
-     *
-     * @param {Raycaster} raycaster - The raycaster.
-     * @param {Array<Object>} intersects - The target array that holds the intersection points.
-     */
-    raycast(raycaster2, intersects2) {
-      const geometry = this.geometry;
-      const matrixWorld = this.matrixWorld;
-      const threshold = raycaster2.params.Line.threshold;
-      const drawRange = geometry.drawRange;
-      if (geometry.boundingSphere === null) geometry.computeBoundingSphere();
-      _sphere$1.copy(geometry.boundingSphere);
-      _sphere$1.applyMatrix4(matrixWorld);
-      _sphere$1.radius += threshold;
-      if (raycaster2.ray.intersectsSphere(_sphere$1) === false) return;
-      _inverseMatrix$1.copy(matrixWorld).invert();
-      _ray$1.copy(raycaster2.ray).applyMatrix4(_inverseMatrix$1);
-      const localThreshold = threshold / ((this.scale.x + this.scale.y + this.scale.z) / 3);
-      const localThresholdSq = localThreshold * localThreshold;
-      const step = this.isLineSegments ? 2 : 1;
-      const index = geometry.index;
-      const attributes = geometry.attributes;
-      const positionAttribute = attributes.position;
-      if (index !== null) {
-        const start = Math.max(0, drawRange.start);
-        const end = Math.min(index.count, drawRange.start + drawRange.count);
-        for (let i = start, l = end - 1; i < l; i += step) {
-          const a = index.getX(i);
-          const b = index.getX(i + 1);
-          const intersect2 = checkIntersection(this, raycaster2, _ray$1, localThresholdSq, a, b, i);
-          if (intersect2) {
-            intersects2.push(intersect2);
-          }
-        }
-        if (this.isLineLoop) {
-          const a = index.getX(end - 1);
-          const b = index.getX(start);
-          const intersect2 = checkIntersection(this, raycaster2, _ray$1, localThresholdSq, a, b, end - 1);
-          if (intersect2) {
-            intersects2.push(intersect2);
-          }
-        }
-      } else {
-        const start = Math.max(0, drawRange.start);
-        const end = Math.min(positionAttribute.count, drawRange.start + drawRange.count);
-        for (let i = start, l = end - 1; i < l; i += step) {
-          const intersect2 = checkIntersection(this, raycaster2, _ray$1, localThresholdSq, i, i + 1, i);
-          if (intersect2) {
-            intersects2.push(intersect2);
-          }
-        }
-        if (this.isLineLoop) {
-          const intersect2 = checkIntersection(this, raycaster2, _ray$1, localThresholdSq, end - 1, start, end - 1);
-          if (intersect2) {
-            intersects2.push(intersect2);
-          }
-        }
-      }
-    }
-    /**
-     * Sets the values of {@link Line#morphTargetDictionary} and {@link Line#morphTargetInfluences}
-     * to make sure existing morph targets can influence this 3D object.
-     */
-    updateMorphTargets() {
-      const geometry = this.geometry;
-      const morphAttributes = geometry.morphAttributes;
-      const keys = Object.keys(morphAttributes);
-      if (keys.length > 0) {
-        const morphAttribute = morphAttributes[keys[0]];
-        if (morphAttribute !== void 0) {
-          this.morphTargetInfluences = [];
-          this.morphTargetDictionary = {};
-          for (let m = 0, ml = morphAttribute.length; m < ml; m++) {
-            const name = morphAttribute[m].name || String(m);
-            this.morphTargetInfluences.push(0);
-            this.morphTargetDictionary[name] = m;
-          }
-        }
-      }
-    }
-  };
-  function checkIntersection(object, raycaster2, ray, thresholdSq, a, b, i) {
-    const positionAttribute = object.geometry.attributes.position;
-    _vStart.fromBufferAttribute(positionAttribute, a);
-    _vEnd.fromBufferAttribute(positionAttribute, b);
-    const distSq = ray.distanceSqToSegment(_vStart, _vEnd, _intersectPointOnRay, _intersectPointOnSegment);
-    if (distSq > thresholdSq) return;
-    _intersectPointOnRay.applyMatrix4(object.matrixWorld);
-    const distance = raycaster2.ray.origin.distanceTo(_intersectPointOnRay);
-    if (distance < raycaster2.near || distance > raycaster2.far) return;
-    return {
-      distance,
-      // What do we want? intersection point on the ray or on the segment??
-      // point: raycaster.ray.at( distance ),
-      point: _intersectPointOnSegment.clone().applyMatrix4(object.matrixWorld),
-      index: i,
-      face: null,
-      faceIndex: null,
-      barycoord: null,
-      object
-    };
-  }
-  var _start = /* @__PURE__ */ new Vector3();
-  var _end = /* @__PURE__ */ new Vector3();
-  var LineSegments = class extends Line {
-    /**
-     * Constructs a new line segments.
-     *
-     * @param {BufferGeometry} [geometry] - The line geometry.
-     * @param {Material|Array<Material>} [material] - The line material.
-     */
-    constructor(geometry, material) {
-      super(geometry, material);
-      this.isLineSegments = true;
-      this.type = "LineSegments";
-    }
-    computeLineDistances() {
-      const geometry = this.geometry;
-      if (geometry.index === null) {
-        const positionAttribute = geometry.attributes.position;
-        const lineDistances = [];
-        for (let i = 0, l = positionAttribute.count; i < l; i += 2) {
-          _start.fromBufferAttribute(positionAttribute, i);
-          _end.fromBufferAttribute(positionAttribute, i + 1);
-          lineDistances[i] = i === 0 ? 0 : lineDistances[i - 1];
-          lineDistances[i + 1] = lineDistances[i] + _start.distanceTo(_end);
-        }
-        geometry.setAttribute("lineDistance", new Float32BufferAttribute(lineDistances, 1));
-      } else {
-        console.warn("THREE.LineSegments.computeLineDistances(): Computation only possible with non-indexed BufferGeometry.");
-      }
-      return this;
-    }
-  };
   var PointsMaterial = class extends Material {
     /**
      * Constructs a new points material.
@@ -14560,99 +14338,6 @@
      */
     static fromJSON(data) {
       return new _DodecahedronGeometry(data.radius, data.detail);
-    }
-  };
-  var _v0 = /* @__PURE__ */ new Vector3();
-  var _v1$1 = /* @__PURE__ */ new Vector3();
-  var _normal = /* @__PURE__ */ new Vector3();
-  var _triangle = /* @__PURE__ */ new Triangle();
-  var EdgesGeometry = class extends BufferGeometry {
-    /**
-     * Constructs a new edges geometry.
-     *
-     * @param {?BufferGeometry} [geometry=null] - The geometry.
-     * @param {number} [thresholdAngle=1] - An edge is only rendered if the angle (in degrees)
-     * between the face normals of the adjoining faces exceeds this value.
-     */
-    constructor(geometry = null, thresholdAngle = 1) {
-      super();
-      this.type = "EdgesGeometry";
-      this.parameters = {
-        geometry,
-        thresholdAngle
-      };
-      if (geometry !== null) {
-        const precisionPoints = 4;
-        const precision = Math.pow(10, precisionPoints);
-        const thresholdDot = Math.cos(DEG2RAD * thresholdAngle);
-        const indexAttr = geometry.getIndex();
-        const positionAttr = geometry.getAttribute("position");
-        const indexCount = indexAttr ? indexAttr.count : positionAttr.count;
-        const indexArr = [0, 0, 0];
-        const vertKeys = ["a", "b", "c"];
-        const hashes = new Array(3);
-        const edgeData = {};
-        const vertices = [];
-        for (let i = 0; i < indexCount; i += 3) {
-          if (indexAttr) {
-            indexArr[0] = indexAttr.getX(i);
-            indexArr[1] = indexAttr.getX(i + 1);
-            indexArr[2] = indexAttr.getX(i + 2);
-          } else {
-            indexArr[0] = i;
-            indexArr[1] = i + 1;
-            indexArr[2] = i + 2;
-          }
-          const { a, b, c } = _triangle;
-          a.fromBufferAttribute(positionAttr, indexArr[0]);
-          b.fromBufferAttribute(positionAttr, indexArr[1]);
-          c.fromBufferAttribute(positionAttr, indexArr[2]);
-          _triangle.getNormal(_normal);
-          hashes[0] = `${Math.round(a.x * precision)},${Math.round(a.y * precision)},${Math.round(a.z * precision)}`;
-          hashes[1] = `${Math.round(b.x * precision)},${Math.round(b.y * precision)},${Math.round(b.z * precision)}`;
-          hashes[2] = `${Math.round(c.x * precision)},${Math.round(c.y * precision)},${Math.round(c.z * precision)}`;
-          if (hashes[0] === hashes[1] || hashes[1] === hashes[2] || hashes[2] === hashes[0]) {
-            continue;
-          }
-          for (let j = 0; j < 3; j++) {
-            const jNext = (j + 1) % 3;
-            const vecHash0 = hashes[j];
-            const vecHash1 = hashes[jNext];
-            const v0 = _triangle[vertKeys[j]];
-            const v1 = _triangle[vertKeys[jNext]];
-            const hash = `${vecHash0}_${vecHash1}`;
-            const reverseHash = `${vecHash1}_${vecHash0}`;
-            if (reverseHash in edgeData && edgeData[reverseHash]) {
-              if (_normal.dot(edgeData[reverseHash].normal) <= thresholdDot) {
-                vertices.push(v0.x, v0.y, v0.z);
-                vertices.push(v1.x, v1.y, v1.z);
-              }
-              edgeData[reverseHash] = null;
-            } else if (!(hash in edgeData)) {
-              edgeData[hash] = {
-                index0: indexArr[j],
-                index1: indexArr[jNext],
-                normal: _normal.clone()
-              };
-            }
-          }
-        }
-        for (const key in edgeData) {
-          if (edgeData[key]) {
-            const { index0, index1 } = edgeData[key];
-            _v0.fromBufferAttribute(positionAttr, index0);
-            _v1$1.fromBufferAttribute(positionAttr, index1);
-            vertices.push(_v0.x, _v0.y, _v0.z);
-            vertices.push(_v1$1.x, _v1$1.y, _v1$1.z);
-          }
-        }
-        this.setAttribute("position", new Float32BufferAttribute(vertices, 3));
-      }
-    }
-    copy(source) {
-      super.copy(source);
-      this.parameters = Object.assign({}, source.parameters);
-      return this;
     }
   };
   var Curve = class {
@@ -22905,12 +22590,12 @@
     }
     return "vec3 " + functionName + "( vec3 color ) { return " + toneMappingName + "ToneMapping( color ); }";
   }
-  var _v02 = /* @__PURE__ */ new Vector3();
+  var _v0 = /* @__PURE__ */ new Vector3();
   function getLuminanceFunction() {
-    ColorManagement.getLuminanceCoefficients(_v02);
-    const r = _v02.x.toFixed(4);
-    const g = _v02.y.toFixed(4);
-    const b = _v02.z.toFixed(4);
+    ColorManagement.getLuminanceCoefficients(_v0);
+    const r = _v0.x.toFixed(4);
+    const g = _v0.y.toFixed(4);
+    const b = _v0.z.toFixed(4);
     return [
       "float luminance( const in vec3 rgb ) {",
       `	const vec3 weights = vec3( ${r}, ${g}, ${b} );`,
@@ -33034,53 +32719,69 @@ void main() {
   var farmJob = null;
   function startFarmJob(type) {
     if (farmJob) {
-      say("\u0627\u0644\u0639\u0645\u0627\u0644 \u0645\u0634\u063A\u0648\u0644\u0648\u0646 \u062D\u0627\u0644\u064A\u0627\u064B. \u0627\u0646\u062A\u0638\u0631 \u0627\u0646\u062A\u0647\u0627\u0621 \u0627\u0644\u0645\u0647\u0645\u0629.");
+      say("\u0627\u0644\u062C\u0631\u0627\u0631 \u0623\u0648 \u0627\u0644\u0639\u0645\u0627\u0644 \u0645\u0634\u063A\u0648\u0644\u0648\u0646 \u062D\u0627\u0644\u064A\u0627\u064B. \u0627\u0646\u062A\u0638\u0631 \u0627\u0646\u062A\u0647\u0627\u0621 \u0627\u0644\u0645\u0647\u0645\u0629.");
       return;
     }
-    const indices = [...selectedPlots].filter((i) => {
+    const all = [...selectedPlots].sort((a, b) => a - b);
+    const indices = all.filter((i) => {
       const p = game.plots[i];
-      return type === "plow" ? !p.crop && !p.tilled : type === "plant" ? p.tilled && !p.crop && !p.weed && game.seeds > 0 : isRipe(p);
-    });
-    indices.sort((a, b) => {
-      const rowA = Math.floor(a / 12), rowB = Math.floor(b / 12);
-      if (rowA !== rowB) return rowA - rowB;
-      return rowA % 2 === 0 ? a - b : b - a;
+      return type === "plow" ? !p.crop && !p.tilled : type === "plant" ? p.tilled && !p.crop && !p.weed : isRipe(p);
     });
     if (!indices.length) {
-      say("\u0644\u0627 \u062A\u0648\u062C\u062F \u0642\u0637\u0639 \u0645\u0646\u0627\u0633\u0628\u0629 \u0644\u0647\u0630\u0647 \u0627\u0644\u0645\u0647\u0645\u0629 \u0641\u064A \u0627\u0644\u062A\u062D\u062F\u064A\u062F.");
+      say(type === "plow" ? "\u0627\u0644\u0623\u0631\u0636 \u0645\u062D\u0631\u0648\u062B\u0629 \u0628\u0627\u0644\u0643\u0627\u0645\u0644 \u0628\u0627\u0644\u0641\u0639\u0644." : "\u0644\u0627 \u062A\u0648\u062C\u062F \u0623\u062D\u0648\u0627\u0636 \u0645\u0646\u0627\u0633\u0628\u0629 \u0644\u0647\u0630\u0647 \u0627\u0644\u0645\u0647\u0645\u0629.");
       return;
     }
     if (type === "plant" && game.seeds < indices.length) {
-      say("\u062A\u062D\u062A\u0627\u062C \u0625\u0644\u0649 " + indices.length + " \u0628\u0630\u0631\u0629 \u0644\u0625\u0643\u0645\u0627\u0644 \u0632\u0631\u0627\u0639\u0629 \u0643\u0644 \u0627\u0644\u0642\u0637\u0639 \u0627\u0644\u0645\u062D\u062F\u062F\u0629.");
+      say("\u062A\u062D\u062A\u0627\u062C \u0625\u0644\u0649 " + indices.length + " \u0628\u0630\u0631\u0629 \u0644\u0625\u0643\u0645\u0627\u0644 \u0632\u0631\u0627\u0639\u0629 \u0627\u0644\u0623\u0631\u0636 \u0627\u0644\u0645\u062D\u062F\u062F\u0629.");
       return;
     }
-    const first = plotViews[indices[0]].group.position;
-    const tractorStart = new Vector3(first.x, FIELD_SURFACE_Y, FIELD_CENTER_Z + FIELD_HALF_SIZE + 0.36);
-    farmJob = { type, plots: indices, index: 0, progress: 0, crop: selectedCrop, workerStarts: [], tractorStart };
+    const rowPath = Array.from({ length: 120 }, (_, i) => i).sort((a, b) => {
+      const ra = Math.floor(a / 12), rb = Math.floor(b / 12);
+      if (ra !== rb) return ra - rb;
+      return ra % 2 === 0 ? a - b : b - a;
+    });
+    const route = rowPath.map((i) => plotViews[i].group.position.clone());
+    const first = route[0];
+    const tractorStart = new Vector3(first.x, FIELD_SURFACE_Y, first.z);
+    farmJob = { type, plots: type === "plow" ? rowPath : indices, index: 0, progress: 0, elapsed: 0, crop: selectedCrop, workerStarts: [], tractorStart, route, completedCells: 0 };
     tractorActor.visible = type === "plow";
-    tractorActor.position.copy(farmJob.tractorStart);
-    tractorActor.rotation.set(0, Math.PI, 0);
+    tractorActor.position.copy(tractorStart);
+    tractorActor.rotation.set(0, Math.PI / 2, 0);
     workerActors.forEach((w, i) => {
       w.group.visible = type !== "plow";
-      w.group.position.set(first.x + i * 0.75, 0.02, FIELD_CENTER_Z + FIELD_HALF_SIZE + 0.36);
+      w.group.position.set(first.x + i * 0.75, 0.02, first.z);
     });
     farmJob.workerStarts = workerActors.map((w) => w.group.position.clone());
     farmJobStatus.classList.add("visible");
-    farmJobStatus.querySelector("span").textContent = type === "plow" ? "\u0627\u0644\u062C\u0631\u0627\u0631 \u064A\u0633\u062A\u0639\u062F \u0644\u062D\u0631\u062B \u0627\u0644\u0623\u0631\u0636" : type === "plant" ? "\u0627\u0644\u0639\u0645\u0627\u0644 \u064A\u0633\u062A\u0639\u062F\u0648\u0646 \u0644\u0632\u0631\u0627\u0639\u0629 \u0627\u0644\u0628\u0630\u0648\u0631" : "\u0627\u0644\u0639\u0645\u0627\u0644 \u064A\u0633\u062A\u0639\u062F\u0648\u0646 \u0644\u0644\u062D\u0635\u0627\u062F";
+    farmJobStatus.querySelector("span").textContent = type === "plow" ? "\u0627\u0644\u062C\u0631\u0627\u0631 \u064A\u0633\u062A\u0639\u062F \u0644\u062D\u0631\u062B \u0627\u0644\u0645\u0631\u0628\u0639 \u0643\u0627\u0645\u0644\u0627\u064B \xB7 90 \u062B\u0627\u0646\u064A\u0629" : type === "plant" ? "\u0627\u0644\u0639\u0645\u0627\u0644 \u064A\u0633\u062A\u0639\u062F\u0648\u0646 \u0644\u0632\u0631\u0627\u0639\u0629 \u0627\u0644\u0623\u0631\u0636" : "\u0627\u0644\u0639\u0645\u0627\u0644 \u064A\u0633\u062A\u0639\u062F\u0648\u0646 \u0644\u0644\u062D\u0635\u0627\u062F";
     farmJobStatus.querySelector("em").style.width = "0%";
-    say(type === "plow" ? "\u0628\u062F\u0623 \u0627\u0644\u062C\u0631\u0627\u0631 \u0628\u0627\u0644\u062A\u0648\u062C\u0647 \u0625\u0644\u0649 \u0627\u0644\u0623\u0631\u0636 \u0627\u0644\u0645\u062D\u062F\u062F\u0629." : type === "plant" ? "\u0648\u0635\u0644 \u0627\u0644\u0639\u0645\u0627\u0644 \u0644\u0628\u062F\u0621 \u0627\u0644\u0632\u0631\u0627\u0639\u0629." : "\u0648\u0635\u0644 \u0627\u0644\u0639\u0645\u0627\u0644 \u0644\u0628\u062F\u0621 \u0627\u0644\u062D\u0635\u0627\u062F.");
+    say(type === "plow" ? "\u0628\u062F\u0623 \u0627\u0644\u062C\u0631\u0627\u0631 \u062D\u0631\u062B \u0627\u0644\u0623\u0631\u0636 \u0643\u0627\u0645\u0644\u0629. \u0633\u064A\u0639\u0645\u0644 \u0641\u064A \u062E\u0637\u0648\u0637 \u0645\u0633\u062A\u0642\u064A\u0645\u0629 \u0630\u0647\u0627\u0628\u0627\u064B \u0648\u0625\u064A\u0627\u0628\u0627\u064B \u0644\u0645\u062F\u0629 \u062F\u0642\u064A\u0642\u0629 \u0648\u0646\u0635\u0641." : type === "plant" ? "\u0648\u0635\u0644 \u0627\u0644\u0639\u0645\u0627\u0644 \u0644\u0628\u062F\u0621 \u0632\u0631\u0627\u0639\u0629 \u0627\u0644\u0623\u0631\u0636." : "\u0648\u0635\u0644 \u0627\u0644\u0639\u0645\u0627\u0644 \u0644\u0628\u062F\u0621 \u062D\u0635\u0627\u062F \u0627\u0644\u0623\u0631\u0636.");
+  }
+  function finishFarmJob(job) {
+    const completed = job.type === "plow" ? job.completedCells : job.plots.length;
+    farmJob = null;
+    tractorActor.visible = false;
+    workerActors.forEach((w) => w.group.visible = false);
+    farmJobStatus.classList.remove("visible");
+    refreshPlots();
+    selectedPlots.clear();
+    for (let i = 0; i < 120; i++) selectedPlots.add(i);
+    showFarmSelection();
+    say(job.type === "plow" ? "\u0623\u0643\u0645\u0644 \u0627\u0644\u062C\u0631\u0627\u0631 \u062D\u0631\u062B \u0627\u0644\u0645\u0631\u0628\u0639 \u0643\u0627\u0645\u0644\u0627\u064B \u062E\u0644\u0627\u0644 90 \u062B\u0627\u0646\u064A\u0629." : job.type === "plant" ? "\u0623\u0646\u0647\u0649 \u0627\u0644\u0639\u0645\u0627\u0644 \u0632\u0631\u0627\u0639\u0629 " + completed + " \u062D\u0648\u0636 \u0628\u0645\u062D\u0635\u0648\u0644 " + crops[job.crop].name + "." : "\u0623\u0646\u0647\u0649 \u0627\u0644\u0639\u0645\u0627\u0644 \u062D\u0635\u0627\u062F " + completed + " \u062D\u0648\u0636 \u0648\u0623\u0636\u064A\u0641 \u0627\u0644\u0645\u062D\u0635\u0648\u0644 \u0625\u0644\u0649 \u0627\u0644\u0645\u062E\u0632\u0646.");
   }
   function updateFarmJob(delta, t) {
     if (!farmJob) return;
-    const job = farmJob, plot = plotViews[job.plots[job.index]], target = plot.group.position;
-    const duration = job.type === "plow" ? 2.8 : 1.8;
-    job.progress = Math.min(1, job.progress + delta / duration);
-    const x = target.x, z = target.z, ease = job.progress * job.progress * (3 - 2 * job.progress);
+    const job = farmJob;
     if (job.type === "plow") {
-      const dx = x - job.tractorStart.x, dz = z - job.tractorStart.z, length = Math.hypot(dx, dz) || 1;
+      const duration2 = 90;
+      job.elapsed = Math.min(duration2, job.elapsed + delta);
+      const travel = job.elapsed / duration2 * (job.route.length - 1);
+      const segment = Math.min(job.route.length - 1, Math.floor(travel));
+      const blend = segment >= job.route.length - 1 ? 0 : travel - segment;
+      const from = job.route[segment], to = job.route[Math.min(segment + 1, job.route.length - 1)];
+      const dx = to.x - from.x, dz = to.z - from.z, length = Math.hypot(dx, dz) || 1;
       const forwardX = dx / length, forwardZ = dz / length;
-      const tractorTargetX = x + forwardX * 1.03, tractorTargetZ = z + forwardZ * 1.03;
-      tractorActor.position.set(MathUtils.lerp(job.tractorStart.x, tractorTargetX, ease), FIELD_SURFACE_Y, MathUtils.lerp(job.tractorStart.z, tractorTargetZ, ease));
+      tractorActor.position.set(MathUtils.lerp(from.x, to.x, blend), FIELD_SURFACE_Y, MathUtils.lerp(from.z, to.z, blend));
       tractorActor.rotation.set(0, Math.atan2(forwardX, forwardZ), 0);
       tractorWheels.forEach((w) => w.rotation.x += delta * 6.4);
       ploughDiscs.forEach((disc, i) => {
@@ -33088,29 +32789,45 @@ void main() {
         disc.rotation.y = Math.sin(t * 2.4 + i * 0.7) * 0.08;
       });
       ploughHitch.rotation.x = Math.sin(t * 3.2) * 0.025;
-    } else {
-      workerActors.forEach((w, i) => {
-        const offset = i === 0 ? -0.28 : 0.28, from = job.workerStarts[i] || w.group.position;
-        w.group.position.set(MathUtils.lerp(from.x, x + offset, ease), 0.02, MathUtils.lerp(from.z, z + (i === 0 ? -0.2 : 0.2), ease));
-        w.group.rotation.y = Math.atan2(x - from.x, z - from.z) + Math.sin(t * 1.5 + w.phase) * 0.12;
-        w.arms.forEach((a, j) => {
-          a.rotation.x = Math.sin(t * 5 + w.phase + j) * 0.5;
-          a.rotation.z = (j === 0 ? -0.3 : 0.3) + Math.sin(t * 4 + w.phase) * 0.12;
-        });
-        w.legs.forEach((l, j) => {
-          l.rotation.x = Math.sin(t * 5 + w.phase + j * Math.PI) * 0.16;
-        });
-      });
+      let changed = false;
+      while (job.completedCells <= segment && job.completedCells < job.route.length) {
+        const plotIndex = job.plots[job.completedCells], p = game.plots[plotIndex];
+        if (!p.crop && !p.tilled) {
+          p.tilled = true;
+          p.weed = false;
+          p.water = 0;
+          changed = true;
+        }
+        job.completedCells++;
+      }
+      if (changed) refreshPlots();
+      const percent = job.elapsed / duration2 * 100;
+      farmJobStatus.querySelector("span").textContent = "\u0627\u0644\u062C\u0631\u0627\u0631 \u064A\u062D\u0631\u062B \u0628\u062E\u0637\u0648\u0637 \u0645\u0633\u062A\u0642\u064A\u0645\u0629 \u0630\u0647\u0627\u0628\u0627\u064B \u0648\u0625\u064A\u0627\u0628\u0627\u064B \xB7 " + Math.floor(percent) + "%";
+      farmJobStatus.querySelector("em").style.width = percent + "%";
+      if (job.elapsed >= duration2) finishFarmJob(job);
+      return;
     }
-    farmJobStatus.querySelector("span").textContent = (job.type === "plow" ? "\u0627\u0644\u062C\u0631\u0627\u0631 \u064A\u062D\u0631\u062B" : job.type === "plant" ? "\u0627\u0644\u0639\u0645\u0627\u0644 \u064A\u0632\u0631\u0639\u0648\u0646" : "\u0627\u0644\u0639\u0645\u0627\u0644 \u064A\u062D\u0635\u062F\u0648\u0646") + " \xB7 " + (job.index + 1) + " / " + job.plots.length;
+    const plot = plotViews[job.plots[job.index]], target = plot.group.position;
+    const duration = 1.8;
+    job.progress = Math.min(1, job.progress + delta / duration);
+    const x = target.x, z = target.z, ease = job.progress * job.progress * (3 - 2 * job.progress);
+    workerActors.forEach((w, i) => {
+      const offset = i === 0 ? -0.28 : 0.28, from = job.workerStarts[i] || w.group.position;
+      w.group.position.set(MathUtils.lerp(from.x, x + offset, ease), 0.02, MathUtils.lerp(from.z, z + (i === 0 ? -0.2 : 0.2), ease));
+      w.group.rotation.y = Math.atan2(x - from.x, z - from.z) + Math.sin(t * 1.5 + w.phase) * 0.12;
+      w.arms.forEach((a, j) => {
+        a.rotation.x = Math.sin(t * 5 + w.phase + j) * 0.5;
+        a.rotation.z = (j === 0 ? -0.3 : 0.3) + Math.sin(t * 4 + w.phase) * 0.12;
+      });
+      w.legs.forEach((l, j) => {
+        l.rotation.x = Math.sin(t * 5 + w.phase + j * Math.PI) * 0.16;
+      });
+    });
+    farmJobStatus.querySelector("span").textContent = (job.type === "plant" ? "\u0627\u0644\u0639\u0645\u0627\u0644 \u064A\u0632\u0631\u0639\u0648\u0646" : "\u0627\u0644\u0639\u0645\u0627\u0644 \u064A\u062D\u0635\u062F\u0648\u0646") + " \xB7 " + (job.index + 1) + " / " + job.plots.length;
     farmJobStatus.querySelector("em").style.width = (job.index + job.progress) / job.plots.length * 100 + "%";
     if (job.progress >= 1) {
       const p = game.plots[job.plots[job.index]];
-      if (job.type === "plow") {
-        p.tilled = true;
-        p.weed = false;
-        p.water = 0;
-      } else if (job.type === "plant") {
+      if (job.type === "plant") {
         p.crop = true;
         p.kind = job.crop;
         p.age = 0;
@@ -33125,22 +32842,10 @@ void main() {
         game.stock++;
         game.stockValue += crop.value;
       }
-      if (job.type === "plow") refreshPlots();
       job.index++;
       job.progress = 0;
-      job.tractorStart = tractorActor.position.clone();
       job.workerStarts = workerActors.map((w) => w.group.position.clone());
-      if (job.index >= job.plots.length) {
-        const completed = job.plots.length;
-        farmJob = null;
-        tractorActor.visible = false;
-        workerActors.forEach((w) => w.group.visible = false);
-        farmJobStatus.classList.remove("visible");
-        refreshPlots();
-        selectedPlots.clear();
-        showFarmSelection();
-        say(job.type === "plow" ? "\u0623\u0646\u0647\u0649 \u0627\u0644\u062C\u0631\u0627\u0631 \u062D\u0631\u062B " + completed + " \u0642\u0637\u0639\u0629 \u0623\u0631\u0636." : job.type === "plant" ? "\u0623\u0646\u0647\u0649 \u0627\u0644\u0639\u0645\u0627\u0644 \u0632\u0631\u0627\u0639\u0629 " + completed + " \u0642\u0637\u0639\u0629 \u0628\u0645\u062D\u0635\u0648\u0644 " + crops[job.crop].name + "." : "\u0623\u0646\u0647\u0649 \u0627\u0644\u0639\u0645\u0627\u0644 \u062D\u0635\u0627\u062F " + completed + " \u0642\u0637\u0639\u0629 \u0648\u0623\u0636\u064A\u0641 \u0627\u0644\u0645\u062D\u0635\u0648\u0644 \u0625\u0644\u0649 \u0627\u0644\u0645\u062E\u0632\u0646.");
-      }
+      if (job.index >= job.plots.length) finishFarmJob(job);
     }
   }
   function makeCrop(kind, age) {
@@ -33378,7 +33083,6 @@ void main() {
   }
   var raycaster = new Raycaster();
   var pointer = new Vector2();
-  var pointerDown = false;
   var buildingCard = document.createElement("div");
   buildingCard.className = "farm-building-card";
   buildingCard.setAttribute("role", "status");
@@ -33395,169 +33099,53 @@ void main() {
     buildingCard.classList.add("visible");
   }
   var selectedPlots = /* @__PURE__ */ new Set();
-  var selectionVisuals = [];
-  var selectionBox = document.createElement("div");
-  selectionBox.className = "farm-selection-box";
-  host.appendChild(selectionBox);
   var farmActionPanel = document.createElement("div");
   farmActionPanel.className = "farm-selection-actions";
-  farmActionPanel.innerHTML = '<div class="farm-selection-heading"><b>\u0627\u0644\u0623\u0631\u0636 \u0627\u0644\u0645\u062D\u062F\u062F\u0629</b><span id="farmSelectionCount">0 \u0642\u0637\u0639</span><button type="button" data-job="cancel" aria-label="\u0625\u0644\u063A\u0627\u0621">\xD7</button></div><div class="farm-selection-buttons"><button type="button" data-job="plow">\u{1F69C} \u062D\u0631\u062B \u0627\u0644\u0623\u0631\u0636</button><button type="button" data-job="plant">\u{1F331} \u0632\u0631\u0627\u0639\u0629</button><button type="button" data-job="harvest">\u{1F33E} \u062D\u0635\u0627\u062F</button></div><small id="farmSelectionHint">\u0627\u0633\u062D\u0628 \u062D\u0648\u0644 \u0627\u0644\u0642\u0637\u0639 \u0644\u062A\u062D\u062F\u064A\u062F\u0647\u0627 \xB7 Shift \u0644\u0644\u0625\u0636\u0627\u0641\u0629.</small>';
+  farmActionPanel.innerHTML = '<div class="farm-selection-heading"><b>\u0627\u0644\u0645\u0632\u0631\u0639\u0629 \u0643\u0627\u0645\u0644\u0629</b><span id="farmSelectionCount">120 \u062D\u0648\u0636</span><button type="button" data-job="cancel" aria-label="\u0625\u063A\u0644\u0627\u0642">\xD7</button></div><div class="farm-selection-buttons"><button type="button" data-job="plow">\u{1F69C} \u062D\u0631\u062B \u0627\u0644\u0645\u0631\u0628\u0639 \u0643\u0627\u0645\u0644\u0627\u064B</button><button type="button" data-job="plant">\u{1F331} \u0632\u0631\u0627\u0639\u0629</button><button type="button" data-job="harvest">\u{1F33E} \u062D\u0635\u0627\u062F</button></div><small id="farmSelectionHint">\u0627\u0636\u063A\u0637 \u0639\u0644\u0649 \u0627\u0644\u0623\u0631\u0636 \u0644\u0627\u062E\u062A\u064A\u0627\u0631 \u0627\u0644\u0645\u0631\u0628\u0639 \u0643\u0627\u0645\u0644\u0627\u064B \xB7 \u0627\u0644\u0645\u062D\u0635\u0648\u0644: ' + crops[selectedCrop].name + "</small>";
   host.appendChild(farmActionPanel);
   var farmJobStatus = document.createElement("div");
   farmJobStatus.className = "farm-job-status";
   farmJobStatus.innerHTML = "<b>\u0639\u0645\u0644 \u0627\u0644\u0645\u0632\u0631\u0639\u0629</b><span></span><i><em></em></i>";
   host.appendChild(farmJobStatus);
-  var dragStart = null;
-  var dragCurrent = null;
-  var draggingField = false;
-  var selectionAdditive = false;
   controls.mouseButtons.LEFT = null;
   var selectionRaycaster = new Raycaster();
-  function clearSelectionVisuals() {
-    for (const mesh of selectionVisuals) {
-      scene.remove(mesh);
-      mesh.geometry.dispose();
-      mesh.material.dispose();
-    }
-    selectionVisuals.length = 0;
-  }
   function showFarmSelection() {
-    clearSelectionVisuals();
-    selectedPlots.forEach((index) => {
-      const p = plotViews[index];
-      if (!p) return;
-      const outline = new LineSegments(new EdgesGeometry(new BoxGeometry(1.26, 0.012, 1.52)), new LineBasicMaterial({ color: "#ffe28a", transparent: true, opacity: 0.98 }));
-      outline.position.set(p.group.position.x, 0.148, p.group.position.z);
-      scene.add(outline);
-      selectionVisuals.push(outline);
-    });
-    const count = selectedPlots.size, indices = [...selectedPlots];
-    farmActionPanel.classList.toggle("visible", count > 0);
-    farmActionPanel.querySelector("#farmSelectionCount").textContent = count + " \u0642\u0637\u0639\u0629 \u0645\u062D\u062F\u062F\u0629";
+    const indices = [...selectedPlots];
+    farmActionPanel.classList.toggle("visible", indices.length > 0);
+    farmActionPanel.querySelector("#farmSelectionCount").textContent = indices.length === 120 ? "\u0627\u0644\u0645\u0633\u0627\u062D\u0629 \u0643\u0627\u0645\u0644\u0629 \xB7 120 \u062D\u0648\u0636" : indices.length + " \u062D\u0648\u0636";
     const hasUntilled = indices.some((i) => !game.plots[i].crop && !game.plots[i].tilled);
     const hasTilled = indices.some((i) => game.plots[i].tilled && !game.plots[i].crop && !game.plots[i].weed);
     const hasRipe = indices.some((i) => isRipe(game.plots[i]));
     farmActionPanel.querySelector('[data-job="plow"]').hidden = !hasUntilled;
     farmActionPanel.querySelector('[data-job="plant"]').hidden = !hasTilled;
     farmActionPanel.querySelector('[data-job="harvest"]').hidden = !hasRipe;
-    const valid = (hasUntilled ? 1 : 0) + (hasTilled ? 1 : 0) + (hasRipe ? 1 : 0);
-    farmActionPanel.querySelector("#farmSelectionHint").textContent = count ? "\u0627\u0644\u0645\u0646\u0627\u0633\u0628 \u0644\u0644\u0639\u0645\u0644: " + (hasUntilled ? "\u062D\u0631\u062B " : "") + (hasTilled ? "\u0632\u0631\u0627\u0639\u0629 " : "") + (hasRipe ? "\u062D\u0635\u0627\u062F" : "") + " \xB7 \u0627\u0644\u0645\u062D\u0635\u0648\u0644: " + crops[selectedCrop].name : "";
+    farmActionPanel.querySelector("#farmSelectionHint").textContent = "\u0627\u0644\u0645\u0632\u0631\u0639\u0629 \u0643\u0644\u0647\u0627 \u0645\u062D\u062F\u062F\u0629 \xB7 \u0627\u0644\u0645\u062D\u0635\u0648\u0644 \u0627\u0644\u0645\u062E\u062A\u0627\u0631: " + crops[selectedCrop].name;
   }
-  function selectPlotsInRect(rect, additive = false) {
-    if (!additive) selectedPlots.clear();
-    camera.updateMatrixWorld(true);
-    const bounds = renderer.domElement.getBoundingClientRect();
-    const clipped = { left: Math.max(rect.left, bounds.left), right: Math.min(rect.right, bounds.right), top: Math.max(rect.top, bounds.top), bottom: Math.min(rect.bottom, bounds.bottom) };
-    if (clipped.right <= clipped.left || clipped.bottom <= clipped.top) {
+  renderer.domElement.addEventListener("pointerup", (e) => {
+    if (e.button !== 0) return;
+    const rect = renderer.domElement.getBoundingClientRect();
+    pointer.x = (e.clientX - rect.left) / rect.width * 2 - 1;
+    pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+    selectionRaycaster.setFromCamera(pointer, camera);
+    const buildingHits = selectionRaycaster.intersectObjects(farmBuildings, true);
+    if (buildingHits.length) {
+      let root = buildingHits[0].object;
+      while (root.parent && !root.userData.farmBuilding) root = root.parent;
+      if (root.userData.farmBuilding) {
+        showBuilding(root);
+        return;
+      }
+    }
+    const hits = selectionRaycaster.intersectObjects(plotViews.map((p) => p.hit), false);
+    if (hits.length) {
+      selectedPlots.clear();
+      for (let i = 0; i < 120; i++) selectedPlots.add(i);
+      buildingCard.classList.remove("visible");
       showFarmSelection();
-      return;
+    } else if (!e.target.closest?.(".farm-selection-actions")) {
+      selectedPlots.clear();
+      showFarmSelection();
     }
-    const corners = [[-0.65, -0.78], [0.65, -0.78], [0.65, 0.78], [-0.65, 0.78]];
-    const rectCorners = [[clipped.left, clipped.top], [clipped.right, clipped.top], [clipped.right, clipped.bottom], [clipped.left, clipped.bottom]];
-    const pointInRect = (p) => p[0] >= clipped.left && p[0] <= clipped.right && p[1] >= clipped.top && p[1] <= clipped.bottom;
-    const pointInPolygon = (p, poly) => {
-      let inside = false;
-      for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
-        const a = poly[i], b = poly[j];
-        if (a[1] > p[1] !== b[1] > p[1] && p[0] < (b[0] - a[0]) * (p[1] - a[1]) / (b[1] - a[1]) + a[0]) inside = !inside;
-      }
-      return inside;
-    };
-    const segmentsCross = (a, b, c, d) => {
-      const orient = (p, q, r) => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]);
-      const o1 = orient(a, b, c), o2 = orient(a, b, d), o3 = orient(c, d, a), o4 = orient(c, d, b);
-      return (o1 > 0 && o2 < 0 || o1 < 0 && o2 > 0) && (o3 > 0 && o4 < 0 || o3 < 0 && o4 > 0);
-    };
-    const polygonTouchesRect = (poly) => {
-      if (poly.some(pointInRect) || rectCorners.some((p) => pointInPolygon(p, poly))) return true;
-      for (let i = 0; i < poly.length; i++) for (let j = 0; j < 4; j++) if (segmentsCross(poly[i], poly[(i + 1) % poly.length], rectCorners[j], rectCorners[(j + 1) % 4])) return true;
-      return false;
-    };
-    plotViews.forEach((plot, index) => {
-      const center = plot.group.position;
-      const poly = corners.map(([x, z]) => {
-        const p = new Vector3(center.x + x, 0.145, center.z + z).project(camera);
-        return [bounds.left + (p.x + 1) * 0.5 * bounds.width, bounds.top + (1 - p.y) * 0.5 * bounds.height];
-      });
-      if (polygonTouchesRect(poly)) selectedPlots.add(index);
-    });
-    showFarmSelection();
-  }
-  function pointerPosition(e) {
-    return { x: e.clientX, y: e.clientY };
-  }
-  renderer.domElement.addEventListener("pointerdown", (e) => {
-    if (e.button !== 0 || e.target.closest?.(".farm-selection-actions")) return;
-    dragStart = pointerPosition(e);
-    dragCurrent = dragStart;
-    draggingField = false;
-    pointerDown = true;
-    selectionAdditive = !!(e.shiftKey || e.ctrlKey || e.metaKey);
-    renderer.domElement.setPointerCapture?.(e.pointerId);
-  });
-  renderer.domElement.addEventListener("pointermove", (e) => {
-    if (!pointerDown || !dragStart) return;
-    dragCurrent = pointerPosition(e);
-    const dx = dragCurrent.x - dragStart.x, dy = dragCurrent.y - dragStart.y;
-    if (Math.hypot(dx, dy) > 5) draggingField = true;
-    if (draggingField) {
-      const hostRect = host.getBoundingClientRect(), left = Math.max(hostRect.left, Math.min(dragStart.x, dragCurrent.x)), top = Math.max(hostRect.top, Math.min(dragStart.y, dragCurrent.y));
-      const right = Math.min(hostRect.right, Math.max(dragStart.x, dragCurrent.x)), bottom = Math.min(hostRect.bottom, Math.max(dragStart.y, dragCurrent.y));
-      selectionBox.style.display = "block";
-      selectionBox.style.left = left - hostRect.left + "px";
-      selectionBox.style.top = top - hostRect.top + "px";
-      selectionBox.style.width = Math.max(0, right - left) + "px";
-      selectionBox.style.height = Math.max(0, bottom - top) + "px";
-    }
-  });
-  function finishFieldSelection(e) {
-    if (!pointerDown) return;
-    pointerDown = false;
-    selectionBox.style.display = "none";
-    if (draggingField) {
-      const left = Math.min(dragStart.x, dragCurrent.x), right = Math.max(dragStart.x, dragCurrent.x), top = Math.min(dragStart.y, dragCurrent.y), bottom = Math.max(dragStart.y, dragCurrent.y);
-      selectPlotsInRect({ left, top, right, bottom }, selectionAdditive);
-    } else {
-      const r = renderer.domElement.getBoundingClientRect();
-      pointer.x = (e.clientX - r.left) / r.width * 2 - 1;
-      pointer.y = -((e.clientY - r.top) / r.height) * 2 + 1;
-      selectionRaycaster.setFromCamera(pointer, camera);
-      const buildingHits = selectionRaycaster.intersectObjects(farmBuildings, true);
-      if (buildingHits.length) {
-        let root = buildingHits[0].object;
-        while (root.parent && !root.userData.farmBuilding) root = root.parent;
-        if (root.userData.farmBuilding) {
-          showBuilding(root);
-          dragStart = null;
-          return;
-        }
-      }
-      const hits = selectionRaycaster.intersectObjects(plotViews.map((p) => p.hit), false);
-      if (hits.length) {
-        if (!selectionAdditive) selectedPlots.clear();
-        const index = hits[0].object.userData.plot;
-        if (selectionAdditive && selectedPlots.has(index)) selectedPlots.delete(index);
-        else selectedPlots.add(index);
-        buildingCard.classList.remove("visible");
-        showFarmSelection();
-      } else if (!selectionAdditive && !e.target.closest(".farm-selection-actions")) {
-        selectedPlots.clear();
-        showFarmSelection();
-      }
-    }
-    dragStart = null;
-    dragCurrent = null;
-    draggingField = false;
-    selectionAdditive = false;
-  }
-  renderer.domElement.addEventListener("pointerup", finishFieldSelection);
-  renderer.domElement.addEventListener("pointercancel", () => {
-    pointerDown = false;
-    selectionBox.style.display = "none";
-    dragStart = null;
-    dragCurrent = null;
-    draggingField = false;
-    selectionAdditive = false;
   });
   farmActionPanel.addEventListener("click", (e) => {
     const type = e.target.closest("[data-job]")?.dataset.job;
