@@ -30266,9 +30266,8 @@ void main() {
   var lastScaleAdjustment = 0;
   try {
     renderer = new WebGLRenderer({ antialias: true, powerPreference: "high-performance", alpha: false });
-    const initialRenderScale = host.clientWidth >= 2560 || host.clientHeight >= 1440 ? navigator.hardwareConcurrency <= 4 ? 0.78 : 0.9 : 1;
-    adaptiveRenderScale = initialRenderScale;
-    renderer.setPixelRatio(adaptiveRenderScale);
+    adaptiveRenderScale = 1;
+    renderer.setPixelRatio(1);
     renderer.setSize(host.clientWidth, host.clientHeight);
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = PCFSoftShadowMap;
@@ -30315,6 +30314,7 @@ void main() {
   }
   var cameraFollowEnabled = false;
   var cameraFitOnResize = false;
+  var initialIslandFitPending = !savedCamera;
   if (savedCamera) {
     controls.target.fromArray(savedCamera.target);
     camera.position.fromArray(savedCamera.position);
@@ -34520,7 +34520,7 @@ void main() {
     camera.lookAt(target);
     camera.updateMatrixWorld(true);
     let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
-    for (const x of [-ISLAND_HALF_WIDTH, ISLAND_HALF_WIDTH]) for (const z of [-ISLAND_HALF_DEPTH, ISLAND_HALF_DEPTH]) for (const y of [-1, 24]) {
+    for (const x of [-ISLAND_HALF_WIDTH - 12, ISLAND_HALF_WIDTH + 12]) for (const z of [-ISLAND_HALF_DEPTH - 12, ISLAND_HALF_DEPTH + 12]) for (const y of [-4, 24]) {
       const point = new Vector3(x, y, z).applyMatrix4(camera.matrixWorldInverse);
       minX = Math.min(minX, point.x);
       maxX = Math.max(maxX, point.x);
@@ -34529,7 +34529,7 @@ void main() {
     }
     const projectedWidth = maxX - minX, projectedHeight = maxY - minY;
     const availableWidth = camera.right - camera.left, availableHeight = camera.top - camera.bottom;
-    const safeZoom = Math.min(availableWidth / projectedWidth, availableHeight / projectedHeight) * 0.88;
+    const safeZoom = Math.min(availableWidth / projectedWidth, availableHeight / projectedHeight) * 0.78;
     camera.zoom = MathUtils.clamp(safeZoom, 1e-4, 2.4);
     camera.updateProjectionMatrix();
     cameraFollowEnabled = false;
@@ -34556,7 +34556,7 @@ void main() {
       say("\u062A\u0645 \u062A\u062F\u0648\u064A\u0631 \u0627\u0644\u0645\u0646\u0638\u0648\u0631 \u0644\u0644\u064A\u0645\u064A\u0646.");
     }
   });
-  if (!savedCamera) fitWholeIsland();
+  // First-launch framing runs after ResizeObserver has measured the actual viewport.
   var farmerKeyName = (e) => ({ ArrowUp: "w", ArrowLeft: "a", ArrowDown: "s", ArrowRight: "d", " ": "space" })[e.key] || e.key.toLowerCase();
   function recenterFarmCamera() {
     const next = new Vector3(farmerActor.group.position.x, 0.45, farmerActor.group.position.z), shift = next.clone().sub(controls.target);
@@ -34998,7 +34998,7 @@ void main() {
     const renderCost = performance.now() - renderStart;
     renderCostAverage = renderCostAverage * 0.9 + renderCost * 0.1;
     if (now - lastScaleAdjustment > 1800) {
-      const nextScale = renderCostAverage > 25 ? Math.max(0.68, adaptiveRenderScale - 0.05) : renderCostAverage < 13 ? Math.min(1, adaptiveRenderScale + 0.035) : adaptiveRenderScale;
+      const nextScale = 1; // Keep native-resolution output; do not blur the island to chase frame time.
       if (Math.abs(nextScale - adaptiveRenderScale) > 5e-3) {
         adaptiveRenderScale = nextScale;
         renderer.setPixelRatio(adaptiveRenderScale);
@@ -35011,13 +35011,17 @@ void main() {
   window.__terraFarm3dReady = true;
   var resize = new ResizeObserver(() => {
     const w = Math.max(1, host.clientWidth), h = Math.max(1, host.clientHeight), aspect2 = w / h, frustum = 17;
+    renderer.setPixelRatio(1);
     renderer.setSize(w, h, false);
     camera.left = -frustum * aspect2 / 1.35;
     camera.right = frustum * aspect2 / 1.35;
     camera.top = frustum / 1.35;
     camera.bottom = -frustum / 1.35;
     camera.updateProjectionMatrix();
-    if (cameraFitOnResize) fitWholeIsland();
+    if (initialIslandFitPending) {
+      fitWholeIsland();
+      initialIslandFitPending = false;
+    } else if (cameraFitOnResize) fitWholeIsland();
   });
   resize.observe(host);
   window.addEventListener("beforeunload", () => {
