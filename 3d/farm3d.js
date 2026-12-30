@@ -45,18 +45,46 @@ const isRipe=p=>!!p.crop&&p.age>=(crops[p.kind]||crops.wheat).days;
 const mat=(color,roughness=.92)=>new THREE.MeshStandardMaterial({color,roughness});
 const ISLAND_WIDTH=2969,ISLAND_DEPTH=2544;
 const ISLAND_HALF_WIDTH=ISLAND_WIDTH/2,ISLAND_HALF_DEPTH=ISLAND_DEPTH/2;
-const scene=new THREE.Scene();scene.background=new THREE.Color('#b9c9b0');scene.fog=new THREE.Fog('#b9c9b0',2600,5200);
+const scene=new THREE.Scene();scene.background=new THREE.Color('#c5d8b4');scene.fog=new THREE.Fog('#c5d8b4',2850,5600);
 const camera=new THREE.OrthographicCamera(-16,16,12,-12,.1,420);camera.position.set(18,22,20);camera.lookAt(0,0,0);
 let renderer;
 try{
  renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'low-power',alpha:false});
  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1));renderer.setSize(host.clientWidth,host.clientHeight);
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
- renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
+ renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;
  host.appendChild(renderer.domElement);
 }catch(error){host.innerHTML='<div class="webgl-error"><b>تعذر تشغيل الرسوم ثلاثية الأبعاد</b><p>تأكد من تفعيل تسريع الرسوميات في Windows وتحديث تعريف بطاقة العرض.</p><small>'+String(error.message||error)+'</small></div>';throw error}
 const controls=new OrbitControls(camera,renderer.domElement);controls.target.set(0,0,0);controls.enableDamping=true;controls.dampingFactor=.085;controls.panSpeed=.9;controls.screenSpacePanning=true;controls.enablePan=true;controls.mouseButtons={LEFT:THREE.MOUSE.PAN,MIDDLE:THREE.MOUSE.DOLLY,RIGHT:THREE.MOUSE.ROTATE};controls.minPolarAngle=.35;controls.maxPolarAngle=1.48;controls.minZoom=.0045;controls.maxZoom=2.4;controls.rotateSpeed=.8;controls.zoomSpeed=1;controls.enableRotate=true;camera.far=10000;camera.updateProjectionMatrix();controls.update();
-let cameraFollowEnabled=true,cameraFitOnResize=true;
+const CAMERA_STORAGE_KEY='terra-verde-camera-v1';
+let savedCamera=null;
+try{
+ const rawCamera=JSON.parse(localStorage.getItem(CAMERA_STORAGE_KEY)||'null');
+ if(rawCamera&&Array.isArray(rawCamera.position)&&rawCamera.position.length===3&&rawCamera.position.every(Number.isFinite)&&
+    Array.isArray(rawCamera.target)&&rawCamera.target.length===3&&rawCamera.target.every(Number.isFinite)&&
+    Number.isFinite(rawCamera.zoom)&&rawCamera.zoom>=.0045&&rawCamera.zoom<=2.4)savedCamera=rawCamera;
+}catch(error){console.warn('Could not restore farm camera:',error)}
+let cameraFollowEnabled=!savedCamera,cameraFitOnResize=!savedCamera;
+if(savedCamera){
+ controls.target.fromArray(savedCamera.target);
+ camera.position.fromArray(savedCamera.position);
+ camera.zoom=THREE.MathUtils.clamp(savedCamera.zoom,controls.minZoom,controls.maxZoom);
+ camera.lookAt(controls.target);camera.updateProjectionMatrix();controls.update();
+}
+let cameraSaveTimer=0;
+function persistFarmCamera(){
+ try{
+  localStorage.setItem(CAMERA_STORAGE_KEY,JSON.stringify({
+   position:camera.position.toArray(),target:controls.target.toArray(),zoom:camera.zoom
+  }));
+ }catch(error){console.warn('Farm camera save failed:',error)}
+}
+function queueFarmCameraSave(){
+ clearTimeout(cameraSaveTimer);
+ cameraSaveTimer=setTimeout(persistFarmCamera,180);
+}
+controls.addEventListener('change',queueFarmCameraSave);
+controls.addEventListener('start',()=>{cameraFollowEnabled=false;cameraFitOnResize=false});
 // Only disable automatic camera framing after a real pointer drag, not a simple field click.
 let farmPointerGesture=null;
 renderer.domElement.addEventListener('pointerdown',e=>{farmPointerGesture={id:e.pointerId,x:e.clientX,y:e.clientY,moved:false,button:e.button}});
@@ -65,8 +93,9 @@ renderer.domElement.addEventListener('pointermove',e=>{
  if(Math.hypot(e.clientX-farmPointerGesture.x,e.clientY-farmPointerGesture.y)>5){farmPointerGesture.moved=true;cameraFollowEnabled=false;cameraFitOnResize=false}
 });
 renderer.domElement.addEventListener('pointercancel',e=>{if(farmPointerGesture?.id===e.pointerId)farmPointerGesture=null});
-scene.add(new THREE.HemisphereLight(0xeaf4d9,0x65734e,1.85));
-const sun=new THREE.DirectionalLight(0xffe5bd,2.25);sun.position.set(-12,22,10);sun.castShadow=true;sun.shadow.mapSize.set(512,512);sun.shadow.camera.left=-150;sun.shadow.camera.right=150;sun.shadow.camera.top=132;sun.shadow.camera.bottom=-132;sun.shadow.bias=-.00025;scene.add(sun);
+scene.add(new THREE.HemisphereLight(0xf2f6df,0x596b45,1.55));
+scene.add(new THREE.AmbientLight(0xffffff,.22));
+const sun=new THREE.DirectionalLight(0xffe8c7,2.55);sun.position.set(-12,22,10);sun.castShadow=true;sun.shadow.mapSize.set(512,512);sun.shadow.camera.left=-150;sun.shadow.camera.right=150;sun.shadow.camera.top=132;sun.shadow.camera.bottom=-132;sun.shadow.bias=-.00025;scene.add(sun);
 function makeFarmTexture(base,tones,seed,style='speckle'){
  const canvas=document.createElement('canvas');canvas.width=256;canvas.height=256;
  const ctx=canvas.getContext('2d');ctx.fillStyle=base;ctx.fillRect(0,0,256,256);
@@ -83,13 +112,13 @@ function makeFarmTexture(base,tones,seed,style='speckle'){
  texture.anisotropy= Math.min(4,renderer.capabilities.getMaxAnisotropy());
  return texture;
 }
-const grassTexture=makeFarmTexture('#78985f',['#9bb777','#607f4d','#b0bd7c','#526f43'],17);
-const soilTexture=makeFarmTexture('#80583c',['#a47750','#5c3d2b','#bd9164','#6d4932'],31,'soil');
-const pathTexture=makeFarmTexture('#bca77e',['#d5c49b','#988667','#e1d1aa','#8d8064'],53);
+const grassTexture=makeFarmTexture('#719653',['#a3c779','#5b8248','#c0cc82','#456e3d','#86ad60'],17);
+const soilTexture=makeFarmTexture('#805237',['#b17c4e','#573a29','#d09a62','#70452d','#936344'],31,'soil');
+const pathTexture=makeFarmTexture('#c6ad7c',['#e1ce9e','#9b8862','#f0dcb0','#887553','#b9a178'],53);
 const grass=mat('#ffffff');grass.map=grassTexture;
 const grassLight=mat('#91aa69'),soil=mat('#ffffff');soil.map=soilTexture;
 soil.map.repeat.set(1.2,1.2);
-const soilDark=mat('#533a2d'),wood=mat('#93633e'),woodLight=mat('#bd8b54'),leaf=mat('#4f7e43'),leafLight=mat('#7fa85a'),stone=mat('#8b9180'),water=mat('#6da9b4',.28),weedMat=mat('#8d9e4d');
+const soilDark=mat('#4d3024'),wood=mat('#895633'),woodLight=mat('#c18b4e'),leaf=mat('#477a3d'),leafLight=mat('#8eb85b'),stone=mat('#969b88'),water=mat('#58b7cf',.22),weedMat=mat('#9caf4d');
 const pathMaterial=mat('#ffffff');pathMaterial.map=pathTexture;pathMaterial.map.repeat.set(3,1);
 grassTexture.repeat.set(10,10);
 const ground=new THREE.Mesh(new THREE.BoxGeometry(ISLAND_WIDTH*1.5,.65,ISLAND_DEPTH*1.5),grass);ground.position.y=-.36;ground.receiveShadow=true;scene.add(ground);
@@ -2169,7 +2198,7 @@ function fitWholeIsland(){
  camera.updateProjectionMatrix();
  cameraFollowEnabled=false;cameraFitOnResize=true;controls.update();
 }
-function rotateFarmView(direction){controls.rotateLeft(direction*Math.PI/10);controls.update();cameraFollowEnabled=false}
+function rotateFarmView(direction){controls.rotateLeft(direction*Math.PI/10);controls.update();cameraFollowEnabled=false;cameraFitOnResize=false}
 cameraTools.addEventListener('click',event=>{
  const action=event.target.closest('button')?.dataset.cam;
  if(action==='fit'){fitWholeIsland();say('تم إظهار الجزيرة كاملة.')}
@@ -2177,7 +2206,7 @@ cameraTools.addEventListener('click',event=>{
  else if(action==='right'){rotateFarmView(-1);say('تم تدوير المنظور لليمين.')}
 });
 const farmerKeyName=e=>({ArrowUp:'w',ArrowLeft:'a',ArrowDown:'s',ArrowRight:'d',' ':'space'}[e.key]||e.key.toLowerCase());
-function recenterFarmCamera(){const next=new THREE.Vector3(farmerActor.group.position.x,.45,farmerActor.group.position.z),shift=next.clone().sub(controls.target);camera.position.add(shift);controls.target.copy(next);cameraFollowEnabled=true;controls.update()}
+function recenterFarmCamera(){const next=new THREE.Vector3(farmerActor.group.position.x,.45,farmerActor.group.position.z),shift=next.clone().sub(controls.target);camera.position.add(shift);controls.target.copy(next);cameraFollowEnabled=true;cameraFitOnResize=false;controls.update()}
 window.addEventListener('keydown',e=>{
  const tag=e.target?.tagName?.toLowerCase();
  if(tag==='input'||tag==='textarea'||e.target?.isContentEditable)return;
@@ -2349,4 +2378,4 @@ function animate(now=0){requestAnimationFrame(animate);if(now-lastRenderTime<FRA
  controls.update();renderer.render(scene,camera)}
 animate();
 const resize=new ResizeObserver(()=>{const w=Math.max(1,host.clientWidth),h=Math.max(1,host.clientHeight),aspect=w/h,frustum=17;renderer.setSize(w,h);camera.left=-frustum*aspect/1.35;camera.right=frustum*aspect/1.35;camera.top=frustum/1.35;camera.bottom=-frustum/1.35;camera.updateProjectionMatrix();if(cameraFitOnResize)fitWholeIsland()});resize.observe(host);
-window.addEventListener('beforeunload',save);setInterval(save,15000);
+window.addEventListener('beforeunload',()=>{save();persistFarmCamera()});window.addEventListener('pagehide',persistFarmCamera);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')persistFarmCamera()});setInterval(save,15000);

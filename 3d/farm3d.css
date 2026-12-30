@@ -3,7 +3,7 @@
 /* Visual polish: soft cinematic framing without post-processing cost. */
 .viewport{isolation:isolate;box-shadow:0 24px 70px #0007,inset 0 0 0 1px #f5f0d0aa}
 .viewport:after{content:"";position:absolute;inset:0;pointer-events:none;z-index:1;background:linear-gradient(180deg,#f8edcf18 0%,transparent 27%,transparent 72%,#17271920 100%),radial-gradient(ellipse at center,transparent 58%,#15251b26 100%)}
-#stage canvas{filter:saturate(1.09) contrast(1.025)}
+#stage canvas{filter:saturate(1.15) contrast(1.045) brightness(1.015)}
 .scene-label{box-shadow:0 8px 24px #101b1260}
 .panel{background:linear-gradient(145deg,#2b402fef,#18271ff2);box-shadow:0 12px 30px #0003,inset 0 1px #ffffff0b}
 .tool,.crop,.animal-shop button,.action{transition:transform .16s ease,border-color .16s ease,background .16s ease,box-shadow .16s ease}
@@ -83,7 +83,7 @@ main{display:block;width:100%;height:100%;padding:0}
 .viewport{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;min-height:0;border:0;border-radius:0;box-shadow:none;overflow:hidden}
 .viewport:after{border-radius:0}
 #stage{position:absolute;inset:0;width:100%;height:100%}
-#stage canvas{width:100%;height:100%;filter:saturate(1.08) contrast(1.02)}
+#stage canvas{width:100%;height:100%;filter:saturate(1.15) contrast(1.045) brightness(1.015)}
 .scene-label{display:none}
 .camera-hint{right:50%;bottom:76px;transform:translateX(50%);font-size:10px;white-space:nowrap;background:#15251dd9}
 #toast{bottom:78px;left:16px;max-width:min(420px,calc(100vw - 32px));z-index:15}
