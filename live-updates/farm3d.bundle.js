@@ -30425,9 +30425,15 @@ void main() {
   tilledSoil.map = tilledTexture;
   var wetTilledSoil = mat("#ffffff");
   wetTilledSoil.map = wetTilledTexture;
-  var ridgeMat = mat("#906345");
-  var wetRidgeMat = mat("#654633");
-  var ridgeGeometry = new BoxGeometry(0.16, 0.035, 0.82);
+  var ridgeMat = new MeshStandardMaterial({ color: "#a27650", roughness: 1, metalness: 0 });
+  var ridgeShadeMat = new MeshStandardMaterial({ color: "#39271e", roughness: 1, metalness: 0 });
+  var ridgeHighlightMat = new MeshStandardMaterial({ color: "#c09264", roughness: 1, metalness: 0 });
+  var ridgeGeometry = new CylinderGeometry(0.092, 0.092, FIELD_HALF_SIZE * 2 - 0.12, 10, 1, false);
+  ridgeGeometry.rotateZ(Math.PI / 2);
+  var furrowGrooveGeometry = new CylinderGeometry(0.018, 0.018, FIELD_HALF_SIZE * 2 - 0.16, 6, 1, false);
+  furrowGrooveGeometry.rotateZ(Math.PI / 2);
+  var furrowHighlightGeometry = new CylinderGeometry(0.012, 0.012, FIELD_HALF_SIZE * 2 - 0.2, 6, 1, false);
+  furrowHighlightGeometry.rotateZ(Math.PI / 2);
   function box(parent, w, h, d, material, x, y, z) {
     const m = new Mesh(new BoxGeometry(w, h, d), material);
     m.position.set(x, y, z);
@@ -32399,22 +32405,51 @@ void main() {
     fieldBase.position.set(0, 5e-3, FIELD_CENTER_Z);
     fieldBase.receiveShadow = true;
     grid.add(fieldBase);
-    const cellWidth = FIELD_HALF_SIZE * 2 / 12, cellDepth = FIELD_HALF_SIZE * 2 / 10, ridgeGeometryFull = new BoxGeometry(FIELD_HALF_SIZE * 2 - 0.08, 0.035, 0.13);
+    const cellWidth = FIELD_HALF_SIZE * 2 / 12, cellDepth = FIELD_HALF_SIZE * 2 / 10;
     for (let row = 0; row < 10; row++) {
       const rowGroup = new Group();
       rowGroup.position.set(0, 0, FIELD_CENTER_Z + (row - 4.5) * cellDepth);
       grid.add(rowGroup);
-      const surface = new Mesh(new BoxGeometry(FIELD_HALF_SIZE * 2, 0.025, cellDepth + 0.012), soil);
+      const surface = new Mesh(new BoxGeometry(FIELD_HALF_SIZE * 2, 0.025, cellDepth + 6e-3), soil);
       surface.position.y = 0.065;
       surface.receiveShadow = true;
       rowGroup.add(surface);
       const furrows = new Group();
+      const ridgeBatch = new InstancedMesh(ridgeGeometry, ridgeMat, 6);
+      const grooveBatch = new InstancedMesh(furrowGrooveGeometry, ridgeShadeMat, 5);
+      const highlightBatch = new InstancedMesh(furrowHighlightGeometry, ridgeHighlightMat, 6);
+      const dummy = new Object3D();
+      let index = 0;
       for (let k = -2.5; k <= 2.5; k++) {
-        const ridge = new Mesh(ridgeGeometryFull, ridgeMat);
-        ridge.position.set(0, 0.105, k * 0.26);
-        ridge.receiveShadow = true;
-        furrows.add(ridge);
+        dummy.position.set(0, 0.112, k * 0.26);
+        dummy.rotation.set(0, 0, 0);
+        dummy.scale.set(1, 1, 1);
+        dummy.updateMatrix();
+        ridgeBatch.setMatrixAt(index, dummy.matrix);
+        dummy.position.set(0, 0.086, k * 0.26 - 0.105);
+        dummy.updateMatrix();
+        highlightBatch.setMatrixAt(index, dummy.matrix);
+        index++;
       }
+      index = 0;
+      for (let k = -2; k <= 2; k++) {
+        dummy.position.set(0, 0.082, k * 0.26 + 0.13);
+        dummy.rotation.set(0, 0, 0);
+        dummy.scale.set(1, 1, 1);
+        dummy.updateMatrix();
+        grooveBatch.setMatrixAt(index++, dummy.matrix);
+      }
+      ridgeBatch.instanceMatrix.needsUpdate = true;
+      grooveBatch.instanceMatrix.needsUpdate = true;
+      highlightBatch.instanceMatrix.needsUpdate = true;
+      for (const batch of [ridgeBatch, grooveBatch, highlightBatch]) {
+        batch.castShadow = true;
+        batch.receiveShadow = true;
+        batch.frustumCulled = true;
+      }
+      furrows.add(ridgeBatch);
+      furrows.add(grooveBatch);
+      furrows.add(highlightBatch);
       rowGroup.add(furrows);
       furrows.visible = false;
       fieldRows.push({ surface, furrows });
