@@ -1,5 +1,5 @@
 {
-  "version": "1.0.105",
+  "version": "1.0.106",
   "files": {
     "game.js": {
       "file": "game.js",
@@ -11,7 +11,7 @@
     },
     "farm3d.bundle.js": {
       "file": "farm3d.bundle.js",
-      "sha256": "eb7aa59fce3f5ef58463bc4190e5eab740dfadde936d34056f4f053fc94097cb"
+      "sha256": "0c9cdc568b347a86998cfe41c0b0352cfdd875b56ea14ec39bd1048ebfedf14d"
     },
     "farm3d.css": {
       "file": "farm3d.css",
