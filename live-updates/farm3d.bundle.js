@@ -31607,14 +31607,20 @@ void main() {
         parent.add(m);
         return m;
       };
-      const body = part(new SphereGeometry(0.78, 16, 12), coatMaterial, 0, 1.08, 0);
-      body.scale.set(1.28, 0.78, 0.82);
-      const shoulder = part(new SphereGeometry(0.48, 12, 10), coatMaterial, 0, 1.18, 0.48);
-      shoulder.scale.set(0.92, 0.88, 0.82);
-      const rump = part(new SphereGeometry(0.48, 12, 10), coatMaterial, 0, 1.18, -0.48);
-      rump.scale.set(0.95, 0.86, 0.9);
-      for (const [px2, pz2, sz] of [[-0.56, 0.35, [0.18, 0.72, 0.82]], [0.34, 0.34, [0.22, 0.62, 0.7]], [-0.28, -0.34, [0.2, 0.65, 0.78]], [0.56, -0.22, [0.16, 0.58, 0.7]]]) {
-        const patch = part(new SphereGeometry(0.3, 10, 8), spotMaterial, px2, 1.34, pz2);
+      const body = part(new SphereGeometry(0.78, 24, 18), coatMaterial, 0, 1.08, 0);
+      body.scale.set(1.32, 0.76, 0.84);
+      const shoulder = part(new SphereGeometry(0.48, 18, 14), coatMaterial, 0, 1.19, 0.49);
+      shoulder.scale.set(0.98, 0.9, 0.86);
+      const rump = part(new SphereGeometry(0.48, 18, 14), coatMaterial, 0, 1.17, -0.49);
+      rump.scale.set(1.02, 0.88, 0.92);
+      const coatPatterns = [
+        [[-0.56, 0.35, [0.18, 0.72, 0.82]], [0.34, 0.34, [0.22, 0.62, 0.7]], [-0.28, -0.34, [0.2, 0.65, 0.78]], [0.56, -0.22, [0.16, 0.58, 0.7]]],
+        [[-0.48, 0.38, [0.2, 0.66, 0.78]], [0.42, 0.28, [0.2, 0.72, 0.68]], [-0.18, -0.38, [0.17, 0.58, 0.8]], [0.62, -0.12, [0.18, 0.62, 0.72]]],
+        [[-0.62, 0.28, [0.17, 0.62, 0.8]], [0.2, 0.4, [0.24, 0.68, 0.72]], [-0.34, -0.3, [0.2, 0.72, 0.76]], [0.5, -0.3, [0.17, 0.56, 0.7]]],
+        [[-0.5, 0.3, [0.22, 0.7, 0.8]], [0.38, 0.4, [0.18, 0.6, 0.7]], [-0.22, -0.4, [0.18, 0.62, 0.78]], [0.6, -0.2, [0.2, 0.68, 0.72]]]
+      ][index % 4];
+      for (const [px2, pz2, sz] of coatPatterns) {
+        const patch = part(new SphereGeometry(0.3, 14, 10), spotMaterial, px2, 1.34, pz2);
         patch.scale.set(...sz);
       }
       const neck = part(new SphereGeometry(0.38, 12, 10), coatMaterial, 0, 1.35, 0.62);
@@ -31624,8 +31630,18 @@ void main() {
       cow.add(headPivot);
       const skull = part(new SphereGeometry(0.38, 14, 11), coatMaterial, 0, 0.02, 0.12, headPivot);
       skull.scale.set(0.78, 0.9, 0.92);
-      const muzzleMesh = part(new SphereGeometry(0.25, 12, 9), muzzleMaterial, 0, -0.17, 0.43, headPivot);
-      muzzleMesh.scale.set(1.08, 0.7, 0.72);
+      const muzzleMesh = part(new SphereGeometry(0.25, 18, 12), muzzleMaterial, 0, -0.17, 0.43, headPivot);
+      muzzleMesh.scale.set(1.1, 0.74, 0.78);
+      const noseBridge = part(new SphereGeometry(0.13, 12, 9), coatMaterial, 0, -0.035, 0.39, headPivot);
+      noseBridge.scale.set(0.72, 1.05, 0.78);
+      const nostrils = [];
+      for (const side of [-1, 1]) {
+        const nostril = part(new SphereGeometry(0.038, 9, 7), detailDark, side * 0.105, -0.16, 0.625, headPivot);
+        nostril.scale.set(1, 0.72, 0.48);
+        nostrils.push(nostril);
+      }
+      const mouthLine = part(new SphereGeometry(0.105, 10, 7), detailDark, 0, -0.285, 0.535, headPivot);
+      mouthLine.scale.set(0.72, 0.12, 0.28);
       const ears = [], eyes = [];
       const detailDark = mat("#40352e"), bellMetal = mat("#b99755");
       for (const side of [-1, 1]) {
@@ -31690,7 +31706,7 @@ void main() {
       const bell = part(new SphereGeometry(0.11, 10, 8), bellMetal, 0, -0.08, 0, bellPivot);
       bell.scale.set(0.8, 1.15, 0.65);
       part(new SphereGeometry(0.035, 8, 6), detailDark, 0, -0.17, 0, bellPivot);
-      return { group: cow, body, head: headPivot, jaw, ears, eyes, udder, teats, tail: tailPivot, tailTip: tailTipPivot, bell: bellPivot, legs, phase: index * 2.17, homeX: x, homeZ: z, targetX: x, targetZ: z, state: "travel", activity: index % 3 === 0 ? "graze" : index % 3 === 1 ? "drink" : "rest", stateTimer: 0, restBlend: 0, fedDay: 0, milkReady: false, roamX: 1.15 + index % 2 * 0.35, roamZ: 1.35, speed: 0.52 + index % 3 * 0.07, turn, blinkAt: 3 + index * 1.7, blink: 0 };
+      return { group: cow, body, head: headPivot, jaw, ears, eyes, nostrils, udder, teats, tail: tailPivot, tailTip: tailTipPivot, bell: bellPivot, legs, phase: index * 2.17, homeX: x, homeZ: z, targetX: x, targetZ: z, state: "travel", activity: index % 3 === 0 ? "graze" : index % 3 === 1 ? "drink" : "rest", stateTimer: 0, restBlend: 0, fedDay: 0, milkReady: false, roamX: 1.15 + index % 2 * 0.35, roamZ: 1.35, speed: 0.52 + index % 3 * 0.07, turn, blinkAt: 3 + index * 1.7, blink: 0 };
     };
     const cows = [makeCow(58.8, 5.5, 0.9, 0.3, 0), makeCow(64.2, 7.4, 1.02, -0.35, 1), makeCow(70.1, 5.6, 0.88, 0.65, 2), makeCow(60.5, 12.2, 0.92, -0.2, 3)];
     cattleActors = cows;
@@ -33943,7 +33959,8 @@ void main() {
       cow.tail.rotation.z = Math.sin(t * 1.55 + cow.phase) * 0.18;
       cow.tailTip.rotation.x = Math.sin(t * 2.1 + cow.phase - 0.65) * 0.22;
       cow.tailTip.rotation.z = Math.sin(t * 1.55 + cow.phase - 0.7) * 0.24;
-      cow.body.scale.y = 0.78 + Math.sin(t * 1.35 + cow.phase) * 0.012;
+      cow.body.scale.y = 0.76 + Math.sin(t * 1.35 + cow.phase) * 0.014;
+      cow.body.scale.x = 1.32 + Math.sin(t * 1.35 + cow.phase) * 6e-3;
       cow.bell.rotation.z = walking ? Math.sin(t * 6.2 + cow.phase) * 0.12 : Math.sin(t * 1.2 + cow.phase) * 0.035;
       cow.legs.forEach((leg, j) => {
         const oldHip = leg.hip.rotation.x, oldKnee = leg.knee.rotation.x;
