@@ -30479,6 +30479,33 @@ void main() {
   var pathMaterial = mat("#ffffff");
   pathMaterial.map = pathTexture;
   pathMaterial.map.repeat.set(3, 1);
+  var wheelRutMaterial = new MeshStandardMaterial({ color: "#665039", roughness: 1, transparent: true, opacity: 0.34, depthWrite: false });
+  var wheelTreadMaterial = new MeshStandardMaterial({ color: "#4f3d2b", roughness: 1, transparent: true, opacity: 0.27, depthWrite: false });
+  function addFarmWheelTracks(parent, x, z, length, spacing = 0.68) {
+    const rutGeometry = new BoxGeometry(0.23, 0.012, length);
+    for (const side of [-1, 1]) {
+      const rut = new Mesh(rutGeometry, wheelRutMaterial);
+      rut.position.set(x + side * spacing, 0.076, z);
+      rut.receiveShadow = false;
+      rut.castShadow = false;
+      parent.add(rut);
+    }
+    const treadGeometry = new BoxGeometry(0.19, 9e-3, 0.052);
+    const treads = new InstancedMesh(treadGeometry, wheelTreadMaterial, 34);
+    const dummy = new Object3D();
+    for (let side = 0; side < 2; side++) for (let i = 0; i < 17; i++) {
+      const direction = side === 0 ? -1 : 1;
+      dummy.position.set(x + direction * spacing, 0.084, z - length * 0.46 + i * (length * 0.92 / 16));
+      dummy.rotation.set(0, (i % 2 ? -0.035 : 0.035) * direction, 0);
+      dummy.scale.set(0.88 + i % 3 * 0.08, 1, 0.85 + i % 4 * 0.06);
+      dummy.updateMatrix();
+      treads.setMatrixAt(side * 17 + i, dummy.matrix);
+    }
+    treads.instanceMatrix.needsUpdate = true;
+    treads.castShadow = false;
+    treads.receiveShadow = false;
+    parent.add(treads);
+  }
   grassTexture.repeat.set(160, 140);
   var ground = new Mesh(new BoxGeometry(ISLAND_WIDTH * 1.5, 0.65, ISLAND_DEPTH * 1.5), grass);
   ground.position.y = -0.36;
@@ -31189,6 +31216,7 @@ void main() {
     path.position.set(28.8, 0.045, 2.25);
     path.receiveShadow = true;
     estate.add(path);
+    addFarmWheelTracks(estate, 28.8, 2.25, 24.5, 0.68);
     const pathStones = new InstancedMesh(new BoxGeometry(0.62, 0.06, 0.42), stone, 30);
     const d = new Object3D();
     for (let i = 0; i < 30; i++) {
@@ -31751,6 +31779,7 @@ void main() {
     lane.position.set(53.55, 0.045, 2.25);
     lane.receiveShadow = true;
     ranch.add(lane);
+    addFarmWheelTracks(ranch, 53.55, 2.25, 24.5, 0.68);
     const laneStones = new InstancedMesh(new BoxGeometry(0.66, 0.065, 0.44), stone, 30), dummy = new Object3D();
     for (let i = 0; i < 30; i++) {
       dummy.position.set(53.55, 0.085, -9.8 + i * 0.82);
