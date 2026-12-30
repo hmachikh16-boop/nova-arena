@@ -1735,26 +1735,29 @@ for(let i=0;i<moteCount;i++){
 const moteGeometry=new THREE.BufferGeometry();moteGeometry.setAttribute('position',new THREE.BufferAttribute(motePositions,3));
 const motes=new THREE.Points(moteGeometry,new THREE.PointsMaterial({color:'#fff0c4',size:.075,transparent:true,opacity:.48,depthWrite:false,sizeAttenuation:true}));scene.add(motes);
 
+const FIELD_SURFACE_Y=.138,FIELD_HALF_SIZE=7.81,FIELD_CENTER_Z=1.28;
 function buildBeds(){
- // One continuous square field; 120 logical work cells remain invisible to the player.
+ // A single square field tiled by 120 logical crop cells (12 columns x 10 rows).
  const fieldSoil=mat('#ffffff');fieldSoil.map=soilTexture;fieldSoil.map.repeat.set(4,4);
- const fieldBase=new THREE.Mesh(new THREE.BoxGeometry(15.62,.09,15.62),fieldSoil);
- fieldBase.position.set(0,.005,1.28);fieldBase.receiveShadow=true;grid.add(fieldBase);
+ const fieldBase=new THREE.Mesh(new THREE.BoxGeometry(FIELD_HALF_SIZE*2,.09,FIELD_HALF_SIZE*2),fieldSoil);
+ fieldBase.position.set(0,.005,FIELD_CENTER_Z);fieldBase.receiveShadow=true;grid.add(fieldBase);
+ const cellWidth=(FIELD_HALF_SIZE*2)/12,cellDepth=(FIELD_HALF_SIZE*2)/10;
  for(let i=0;i<120;i++){
-  const col=i%10,row=Math.floor(i/10),x=(col-4.5)*1.3,z=(row-5.5)*1.3+1.28;
+  const col=i%12,row=Math.floor(i/12);
+  const x=(col-5.5)*cellWidth,z=(row-4.5)*cellDepth+FIELD_CENTER_Z;
   const group=new THREE.Group();group.position.set(x,0,z);grid.add(group);
-  // Adjacent soil panels meet edge-to-edge, hiding the old separated wooden planter borders.
-  const border=box(group,1.3,.055,1.3,fieldSoil,0,.075,0);
-  const dirt=box(group,1.292,.035,1.292,soil,0,.12,0);
+  // Flush adjoining soil tiles form one uninterrupted square field with no raised planter edges.
+  const border=box(group,cellWidth,.055,cellDepth,fieldSoil,0,.075,0);
+  const dirt=box(group,cellWidth-.008,.035,cellDepth-.008,soil,0,.12,0);
   const lines=new THREE.Group();
   for(let k=-1;k<=1;k++){
-    box(lines,.035,.018,1.12,soilDark,k*.31,.148,0);
+    box(lines,.035,.018,cellDepth-.22,soilDark,k*.31,.148,0);
     const ridge=new THREE.Mesh(ridgeGeometry,ridgeMat);
-    ridge.scale.set(1,1,1.28);
+    ridge.scale.set(1,1,1.55);
     ridge.position.set(k*.31+.105,.15,0);ridge.receiveShadow=true;lines.add(ridge);
    }
   group.add(lines);
-  const hit=new THREE.Mesh(new THREE.BoxGeometry(1.3,.62,1.3),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));
+  const hit=new THREE.Mesh(new THREE.BoxGeometry(cellWidth,.62,cellDepth),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));
   hit.position.y=.25;hit.userData.plot=i;group.add(hit);
   plotViews.push({group,border,dirt,hit,lines});
  }
@@ -1791,9 +1794,9 @@ const exhaust= new THREE.Group();exhaust.position.set(.22,1.0,.55);tractorActor.
 box(exhaust,.045,.36,.045,tractorDark,0,.17,0);box(exhaust,.075,.035,.075,tractorMetal,0,.36,0);
 const exhaustCap=box(exhaust,.09,.025,.08,tractorDark,0,.39,0);
 const tractorWheels=[];
-for(const z of [-.43,.43]){
+for(const sideX of [-.43,.43]){
  for(const [front,radius] of [[-.39,.27],[.43,.19]]){
-  const wheelGroup=new THREE.Group();wheelGroup.position.set(0,radius,front);tractorActor.add(wheelGroup);
+  const wheelGroup=new THREE.Group();wheelGroup.position.set(sideX,radius,front);tractorActor.add(wheelGroup);
   const tire=new THREE.Mesh(new THREE.CylinderGeometry(radius,radius,.16,16,1),tractorRubber);tire.rotation.z=Math.PI/2;wheelGroup.add(tire);
   const rim=new THREE.Mesh(new THREE.CylinderGeometry(radius*.56,radius*.56,.174,12),tractorRim);rim.rotation.z=Math.PI/2;wheelGroup.add(rim);
   const hub=new THREE.Mesh(new THREE.CylinderGeometry(radius*.22,radius*.22,.185,10),tractorDark);hub.rotation.z=Math.PI/2;wheelGroup.add(hub);
@@ -1805,7 +1808,7 @@ for(const z of [-.43,.43]){
   tractorWheels.push(wheelGroup);
  }
 }
-const ploughHitch=new THREE.Group();ploughHitch.position.set(0,.36,-.55);tractorActor.add(ploughHitch);
+const ploughHitch=new THREE.Group();ploughHitch.position.set(0,.31,-.55);tractorActor.add(ploughHitch);
 box(ploughHitch,.08,.08,.52,tractorMetal,0,0,-.22);
 box(ploughHitch,.62,.07,.08,tractorDark,0,-.08,-.42);
 const ploughDiscs=[];
@@ -1814,6 +1817,18 @@ for(let i=0;i<4;i++){
  disc.rotation.x=Math.PI/2;disc.rotation.z=.28;disc.position.set(-.24+i*.16,-.16,-.48);ploughHitch.add(disc);ploughDiscs.push(disc);
  const blade= new THREE.Mesh(new THREE.ConeGeometry(.105,.2,8),tractorDark);blade.rotation.x=Math.PI;blade.position.set(-.24+i*.16,-.24,-.48);ploughHitch.add(blade);
 }
+// Practical finishing details: wheel arches, side steps, engine vents and rear safety lights.
+for(const sideX of [-1,1]){
+ box(tractorActor,.22,.065,.78,tractorPaint,sideX*.43,.535,-.39);
+ box(tractorActor,.25,.055,.38,tractorPaint,sideX*.43,.405,.43);
+ box(tractorActor,.28,.065,.36,tractorMetal,sideX*.47,.31,-.08);
+ box(tractorActor,.045,.2,.04,tractorDark,sideX*.36,1.32,.12);
+ box(tractorActor,.16,.12,.035,tractorGlass,sideX*.36,1.43,.12);
+ for(let vent=0;vent<4;vent++)box(tractorActor,.012,.018,.17,tractorMetal,sideX*.414,.68+vent*.045,.34);
+ box(tractorActor,.09,.075,.035,mat('#a83e32'),sideX*.27,.83,-.68);
+}
+box(tractorActor,.9,.12,.12,tractorDark,0,.39,.94);
+box(tractorActor,.78,.1,.12,tractorMetal,0,.35,-.68);
 const workerActors=[];
 function makeFieldWorker(index){
  const g=new THREE.Group(),shirt=mat(index?'#b86e45':'#527d9b'),pants=mat('#3c5261'),skin=mat('#d5a47c');
@@ -1828,15 +1843,19 @@ let farmJob=null;
 function startFarmJob(type){
  if(farmJob){say('العمال مشغولون حالياً. انتظر انتهاء المهمة.');return}
  const indices=[...selectedPlots].filter(i=>{const p=game.plots[i];return type==='plow'?!p.crop&&!p.tilled:type==='plant'?p.tilled&&!p.crop&&!p.weed&&game.seeds>0:isRipe(p)});
+ // Serpentine row order keeps the tractor moving naturally across the square field.
+ indices.sort((a,b)=>{const rowA=Math.floor(a/12),rowB=Math.floor(b/12);if(rowA!==rowB)return rowA-rowB;return rowA%2===0?a-b:b-a});
  if(!indices.length){say('لا توجد قطع مناسبة لهذه المهمة في التحديد.');return}
  if(type==='plant'&&game.seeds<indices.length){say('تحتاج إلى '+indices.length+' بذرة لإكمال زراعة كل القطع المحددة.');return}
- farmJob={type,plots:indices,index:0,progress:0,crop:selectedCrop,workerStarts:[],tractorStart:new THREE.Vector3(-9.2,.08,7.6)};
+ const first=plotViews[indices[0]].group.position;
+ const tractorStart=new THREE.Vector3(first.x,FIELD_SURFACE_Y,FIELD_CENTER_Z+FIELD_HALF_SIZE+.36);
+ farmJob={type,plots:indices,index:0,progress:0,crop:selectedCrop,workerStarts:[],tractorStart};
  // The tractor was built hidden and never made visible when a plough job began.
  // Explicitly reveal it at the field entrance before its first movement frame.
  tractorActor.visible=type==='plow';
  tractorActor.position.copy(farmJob.tractorStart);
- tractorActor.rotation.y=0;
- workerActors.forEach((w,i)=>{w.group.visible=type!=='plow';w.group.position.set(-9.2+i*.75,.02,7.6);});
+ tractorActor.rotation.set(0,Math.PI,0);
+ workerActors.forEach((w,i)=>{w.group.visible=type!=='plow';w.group.position.set(first.x+i*.75,.02,FIELD_CENTER_Z+FIELD_HALF_SIZE+.36);});
  farmJob.workerStarts=workerActors.map(w=>w.group.position.clone());
  farmJobStatus.classList.add('visible');farmJobStatus.querySelector('span').textContent=type==='plow'?'الجرار يستعد لحرث الأرض':type==='plant'?'العمال يستعدون لزراعة البذور':'العمال يستعدون للحصاد';
  farmJobStatus.querySelector('em').style.width='0%';
@@ -1845,12 +1864,16 @@ function startFarmJob(type){
 function updateFarmJob(delta,t){
  if(!farmJob)return;
  const job=farmJob,plot=plotViews[job.plots[job.index]],target=plot.group.position;
- const duration=job.type==='plow'?2.35:1.8;
+ const duration=job.type==='plow'?2.8:1.8;
  job.progress=Math.min(1,job.progress+delta/duration);
  const x=target.x,z=target.z,ease=job.progress*job.progress*(3-2*job.progress);
  if(job.type==='plow'){
-  tractorActor.position.set(THREE.MathUtils.lerp(job.tractorStart.x,x,ease),.02,THREE.MathUtils.lerp(job.tractorStart.z,z,ease));
-  tractorActor.rotation.y=Math.atan2(x-job.tractorStart.x,z-job.tractorStart.z);
+  const dx=x-job.tractorStart.x,dz=z-job.tractorStart.z,length=Math.hypot(dx,dz)||1;
+  const forwardX=dx/length,forwardZ=dz/length;
+  // The plough trails the tractor; its discs stay centered over the selected soil cell.
+  const tractorTargetX=x+forwardX*1.03,tractorTargetZ=z+forwardZ*1.03;
+  tractorActor.position.set(THREE.MathUtils.lerp(job.tractorStart.x,tractorTargetX,ease),FIELD_SURFACE_Y,THREE.MathUtils.lerp(job.tractorStart.z,tractorTargetZ,ease));
+  tractorActor.rotation.set(0,Math.atan2(forwardX,forwardZ),0);
   tractorWheels.forEach(w=>w.rotation.x+=delta*6.4);
   ploughDiscs.forEach((disc,i)=>{disc.rotation.z+=delta*1.7;disc.rotation.y=Math.sin(t*2.4+i*.7)*.08});
   ploughHitch.rotation.x=Math.sin(t*3.2)*.025;
@@ -1864,6 +1887,7 @@ function updateFarmJob(delta,t){
   if(job.type==='plow'){p.tilled=true;p.weed=false;p.water=0}
   else if(job.type==='plant'){p.crop=true;p.kind=job.crop;p.age=0;p.water=0;game.seeds--}
   else{const crop=crops[p.kind]||crops.wheat;p.crop=false;p.age=0;p.water=0;p.fertility=Math.max(0,p.fertility-15);game.stock++;game.stockValue+=crop.value}
+  if(job.type==='plow')refreshPlots(); // Show each newly ploughed cell immediately.
   job.index++;job.progress=0;job.tractorStart=tractorActor.position.clone();job.workerStarts=workerActors.map(w=>w.group.position.clone());
   if(job.index>=job.plots.length){
    const completed=job.plots.length;farmJob=null;tractorActor.visible=false;workerActors.forEach(w=>w.group.visible=false);
@@ -1964,7 +1988,7 @@ const selectionRaycaster=new THREE.Raycaster();
 function clearSelectionVisuals(){for(const mesh of selectionVisuals){scene.remove(mesh);mesh.geometry.dispose();mesh.material.dispose()}selectionVisuals.length=0}
 function showFarmSelection(){
  clearSelectionVisuals();
- selectedPlots.forEach(index=>{const p=plotViews[index];if(!p)return;const ring=new THREE.Mesh(new THREE.RingGeometry(.48,.59,28),new THREE.MeshBasicMaterial({color:'#ffe28a',side:THREE.DoubleSide,transparent:true,opacity:.98,depthWrite:false}));ring.rotation.x=-Math.PI/2;ring.position.set(p.group.position.x,.22,p.group.position.z);scene.add(ring);selectionVisuals.push(ring)});
+ selectedPlots.forEach(index=>{const p=plotViews[index];if(!p)return;const outline=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1.26,.012,1.52)),new THREE.LineBasicMaterial({color:'#ffe28a',transparent:true,opacity:.98}));outline.position.set(p.group.position.x,.148,p.group.position.z);scene.add(outline);selectionVisuals.push(outline)});
  const count=selectedPlots.size,indices=[...selectedPlots];
  farmActionPanel.classList.toggle('visible',count>0);
  farmActionPanel.querySelector('#farmSelectionCount').textContent=count+' قطعة محددة';
@@ -1983,17 +2007,21 @@ function selectPlotsInRect(rect,additive=false){
  const bounds=renderer.domElement.getBoundingClientRect();
  const clipped={left:Math.max(rect.left,bounds.left),right:Math.min(rect.right,bounds.right),top:Math.max(rect.top,bounds.top),bottom:Math.min(rect.bottom,bounds.bottom)};
  if(clipped.right<=clipped.left||clipped.bottom<=clipped.top){showFarmSelection();return}
- const corners=[[-.65,-.65],[.65,-.65],[.65,.65],[-.65,.65]];
+ const corners=[[-.65,-.78],[.65,-.78],[.65,.78],[-.65,.78]];
+ const rectCorners=[[clipped.left,clipped.top],[clipped.right,clipped.top],[clipped.right,clipped.bottom],[clipped.left,clipped.bottom]];
+ const pointInRect=p=>p[0]>=clipped.left&&p[0]<=clipped.right&&p[1]>=clipped.top&&p[1]<=clipped.bottom;
+ const pointInPolygon=(p,poly)=>{let inside=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const a=poly[i],b=poly[j];if(((a[1]>p[1])!==(b[1]>p[1]))&&(p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0]))inside=!inside}return inside};
+ const segmentsCross=(a,b,c,d)=>{const orient=(p,q,r)=>(q[0]-p[0])*(r[1]-p[1])-(q[1]-p[1])*(r[0]-p[0]);const o1=orient(a,b,c),o2=orient(a,b,d),o3=orient(c,d,a),o4=orient(c,d,b);return ((o1>0&&o2<0)||(o1<0&&o2>0))&&((o3>0&&o4<0)||(o3<0&&o4>0))};
+ const polygonTouchesRect=poly=>{
+  if(poly.some(pointInRect)||rectCorners.some(p=>pointInPolygon(p,poly)))return true;
+  for(let i=0;i<poly.length;i++)for(let j=0;j<4;j++)if(segmentsCross(poly[i],poly[(i+1)%poly.length],rectCorners[j],rectCorners[(j+1)%4]))return true;
+  return false;
+ };
  plotViews.forEach((plot,index)=>{
   const center=plot.group.position;
-  const projected=corners.map(([x,z])=>new THREE.Vector3(center.x+x,.32,center.z+z).project(camera));
-  const xs=projected.map(p=>bounds.left+(p.x+1)*.5*bounds.width),ys=projected.map(p=>bounds.top+(1-p.y)*.5*bounds.height);
-  const left=Math.min(...xs),right=Math.max(...xs),top=Math.min(...ys),bottom=Math.max(...ys);
-  const inside=projected.some((p,i)=>{const x=xs[i],y=ys[i];return x>=clipped.left&&x<=clipped.right&&y>=clipped.top&&y<=clipped.bottom});
-  const overlap=right>=clipped.left&&left<=clipped.right&&bottom>=clipped.top&&top<=clipped.bottom;
-  const centerX=(left+right)/2,centerY=(top+bottom)/2;
-  const centerInside=centerX>=clipped.left&&centerX<=clipped.right&&centerY>=clipped.top&&centerY<=clipped.bottom;
-  if(inside||overlap||centerInside)selectedPlots.add(index);
+  const poly=corners.map(([x,z])=>{const p=new THREE.Vector3(center.x+x,.145,center.z+z).project(camera);return [bounds.left+(p.x+1)*.5*bounds.width,bounds.top+(1-p.y)*.5*bounds.height]});
+  // Exact projected cell polygons prevent selection of empty ground outside the field.
+  if(polygonTouchesRect(poly))selectedPlots.add(index);
  });
  showFarmSelection();
 }
