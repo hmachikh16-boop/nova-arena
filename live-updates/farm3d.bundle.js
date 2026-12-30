@@ -30565,8 +30565,8 @@ void main() {
     treads.receiveShadow = false;
     parent.add(treads);
   }
-  grassTexture.repeat.set(240, 210);
-  var ground = new Mesh(new BoxGeometry(ISLAND_WIDTH * 1.01, 0.65, ISLAND_DEPTH * 1.01), grass);
+  grassTexture.repeat.set(160, 140);
+  var ground = new Mesh(new BoxGeometry(ISLAND_WIDTH * 1.5, 0.65, ISLAND_DEPTH * 1.5), grass);
   ground.position.y = -0.36;
   ground.receiveShadow = true;
   scene.add(ground);
@@ -33063,10 +33063,10 @@ void main() {
     outerSeed = outerSeed * 1664525 + 1013904223 >>> 0;
     return outerSeed / 4294967296;
   };
-  var outerGrass = new InstancedMesh(new ConeGeometry(0.055, 0.42, 5), grassLight, 8500);
+  var outerGrass = new InstancedMesh(new ConeGeometry(0.055, 0.42, 5), grassLight, 4800);
   var outerGrassDummy = new Object3D();
   var outerGrassCount = 0;
-  for (let i = 0; i < 8500; i++) {
+  for (let i = 0; i < 4800; i++) {
     const x = -1460 + outerRand() * 2920, z = -1250 + outerRand() * 2500;
     if (Math.abs(x) < 22 && Math.abs(z) < 18) continue;
     outerGrassDummy.position.set(x, 0.2, z);
@@ -33080,9 +33080,9 @@ void main() {
   outerGrass.instanceMatrix.needsUpdate = true;
   outerMeadow.add(outerGrass);
   var outerFlowerMaterials = [mat("#e8d6a0"), mat("#d99a91"), mat("#d7c5e8")];
-  var outerFlowers = new InstancedMesh(new SphereGeometry(0.085, 6, 5), outerFlowerMaterials[0], 760);
+  var outerFlowers = new InstancedMesh(new SphereGeometry(0.085, 6, 5), outerFlowerMaterials[0], 520);
   var outerFlowerCount = 0;
-  for (let i = 0; i < 760; i++) {
+  for (let i = 0; i < 520; i++) {
     const x = -1450 + outerRand() * 2900, z = -1240 + outerRand() * 2480;
     if (Math.abs(x) < 23 && Math.abs(z) < 19) continue;
     outerGrassDummy.position.set(x, 0.16, z);
