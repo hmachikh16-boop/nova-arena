@@ -31820,7 +31820,7 @@ void main() {
   function addCattleFarm() {
     const ranch = new Group();
     scene.add(ranch);
-    const ground2 = new Mesh(new BoxGeometry(24.5, 0.075, 30.5), makeFarmTexture("#8c9b6a", ["#a9b77e", "#738657", "#bdc08c"], 319));
+    const ground2 = new Mesh(new BoxGeometry(24.5, 0.075, 30.5), makeFarmTexture("#91b85d", ["#b2ce72", "#789b4b", "#d0d887"], 319));
     ground2.position.set(64.75, -5e-3, 2.25);
     ground2.receiveShadow = true;
     ranch.add(ground2);
@@ -31903,7 +31903,7 @@ void main() {
     barn.position.set(69.3, 0, -7.1);
     ranch.add(barn);
     box(barn, 9.2, 0.35, 6.5, stone, 0, 0.2, 0);
-    box(barn, 8.8, 3.55, 6.05, wood, 0, 2.05, 0);
+    box(barn, 8.8, 3.55, 6.05, mat("#bd8750"), 0, 2.05, 0);
     for (const z of [-3.08, 3.08]) {
       box(barn, 9.05, 0.22, 0.16, mat("#887967"), 0, 0.43, z);
       for (const x of [-4.35, 4.35]) box(barn, 0.42, 0.42, 0.22, mat("#9a8873"), x, 0.43, z);
@@ -31920,7 +31920,7 @@ void main() {
     box(barn, 1.28, 0.09, 0.12, woodLight, 0, 4.31, 3.18);
     for (let x = -4.1; x <= 4.11; x += 0.52) box(barn, 0.045, 3.25, 0.055, woodLight, x, 2.05, 3.06);
     for (const side of [-1, 1]) {
-      const roof = box(barn, 4.75, 0.2, 7.1, mat("#82483a"), side * 2.3, 4.55, 0);
+      const roof = box(barn, 4.75, 0.2, 7.1, mat("#bd5945"), side * 2.3, 4.55, 0);
       roof.rotation.z = -side * 0.32;
       box(barn, 0.14, 0.18, 7.2, woodLight, side * 4.62, 3.8, 0);
       box(barn, 0.16, 3.5, 0.18, woodLight, side * 4.32, 2.05, 3.08);
@@ -32503,7 +32503,7 @@ void main() {
     g.position.set(x, 0, z);
     scene.add(g);
     registerFarmBuilding(g, "\u0645\u0646\u0632\u0644 \u0627\u0644\u0645\u0632\u0627\u0631\u0639", "\u0627\u0644\u0628\u064A\u062A \u0627\u0644\u0631\u0626\u064A\u0633\u064A \u0644\u0644\u0645\u0632\u0631\u0639\u0629", "\u{1F3E1}");
-    const plaster = mat("#d4c39a"), trim = mat("#75523b"), roofMat = mat("#70443a"), roofTile = mat("#9b5944");
+    const plaster = mat("#f0d69b"), trim = mat("#80502f"), roofMat = mat("#a94c3d"), roofTile = mat("#d8794c");
     box(g, 4.15, 0.28, 3.55, stone, 0, 0.14, 0);
     box(g, 3.85, 2.45, 3.25, plaster, 0, 1.48, 0);
     for (const side of [-1, 1]) {
@@ -33947,7 +33947,7 @@ void main() {
   }
   var actors = [];
   function makeLivestock(type, index) {
-    const g = new Group(), white = mat("#f0eadb"), black = mat("#33383a"), cream = mat("#e9dfc7"), brown = mat("#95643d"), pink = mat("#d58d83"), orange = mat("#e8a23f");
+    const g = new Group(), white = mat("#fff7e8"), black = mat("#292522"), cream = mat("#f4dfb7"), brown = mat("#a66b3e"), pink = mat("#e58b83"), orange = mat("#f0a52e");
     const legs = [], wings = [];
     const addLeg = (x, z, color) => {
       const leg = box(g, 0.075, 0.34, 0.075, color, x, 0.17, z);
@@ -33961,14 +33961,18 @@ void main() {
       head.position.set(0.25, 0.57, 0);
       g.add(head);
       sphere(head, 0.17, white, 0, 0, 0);
-      sphere(head, 0.065, mat("#d84d3f"), 0.02, 0.19, 0, 1, 0.75, 0.7);
+      sphere(head, 0.065, mat("#e34b3e"), 0.02, 0.19, 0, 1, 0.75, 0.7);
+      sphere(head, 0.04, mat("#f47b62"), 0.025, 0.235, 0, 1, 0.55, 0.65);
       const beak = new Mesh(new ConeGeometry(0.065, 0.16, 5), orange);
       beak.rotation.z = -Math.PI / 2;
       beak.position.set(0.19, -0.015, 0);
       head.add(beak);
       sphere(head, 0.035, black, 0.09, 0.025, 0.12);
       sphere(head, 0.035, black, 0.09, 0.025, -0.12);
-      for (const z of [-0.14, 0.14]) addLeg(-0.04, z, orange);
+      for (const z of [-0.14, 0.14]) {
+        addLeg(-0.04, z, orange);
+        sphere(g, 0.055, mat("#d98222"), -0.04, 0.035, z, 1, 0.5, 1.25);
+      }
       for (const side of [-1, 1]) {
         const wing = new Group();
         wing.position.set(-0.02, 0.42, side * 0.2);
@@ -33986,12 +33990,15 @@ void main() {
         feather.rotation.z = -0.5;
       }
     } else {
-      const isCow = type === "cow", bodyMat = isCow ? white : cream;
+      const isCow = type === "cow", bodyMat = isCow ? mat("#fffaf0") : mat("#f7e8c8");
       sphere(g, isCow ? 0.42 : 0.34, bodyMat, 0, 0.42, 0, isCow ? 1.45 : 1.25, 0.9, 1);
       if (isCow) {
         for (const [x, z] of [[-0.2, 0.27], [0.22, -0.25], [-0.3, -0.23], [0.18, 0.2]]) sphere(g, 0.12, black, x, 0.55, z, 1.2, 0.8, 0.35);
       } else {
-        for (let n = 0; n < 7; n++) sphere(g, 0.12, white, -0.38 + n * 0.13, 0.68, Math.sin(n * 1.2) * 0.18, 1, 1, 1);
+        for (let n = 0; n < 9; n++) {
+          const fleece = mat(n % 3 === 0 ? "#fff8e8" : n % 3 === 1 ? "#f1dfbd" : "#e6d2ae");
+          sphere(g, 0.13, fleece, -0.4 + n * 0.1, 0.68, Math.sin(n * 1.2) * 0.19, 1.08, 1.04, 1.02);
+        }
       }
       head = new Group();
       head.position.set(0.4, 0.62, 0);
