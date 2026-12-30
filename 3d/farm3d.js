@@ -1581,28 +1581,63 @@ function addCattleFarm(){
  for(let y=.6;y<2;y+=.48)box(toolShed,1.75,.07,.48,woodLight,-.12,y,-.15);
  for(let i=0;i<3;i++){const shaft=box(toolShed,.06,1.18,.06,woodLight,-.75+i*.52,.82,.18);shaft.rotation.z=(i-1)*.1;box(toolShed,.34,.09,.08,stone,-.75+i*.52,1.42,.18)}
  /* Four detailed stylized cows in the fenced pasture. */
- const cowSpots=mat('#49382f'),cowWhite=mat('#f5f0e3'),cowCream=mat('#e7d8ba'),muzzle=mat('#d99587'),horn=mat('#e0cfaa'),hoof=mat('#493b32'),pink=mat('#c98278');
+ const muzzle=mat('#d99587'),horn=mat('#e0cfaa'),hoof=mat('#493b32'),pink=mat('#c98278');
+ // Each cow receives a small, deterministic coat texture so its markings follow the body surface.
+ const makeCowCoatTexture=(baseColor,spotColor,seed)=>{
+  const canvas=document.createElement('canvas');canvas.width=512;canvas.height=256;
+  const ctx=canvas.getContext('2d');ctx.fillStyle=baseColor;ctx.fillRect(0,0,512,256);
+  let state=seed>>>0;const rand=()=>{state=(state*1664525+1013904223)>>>0;return state/4294967296};
+  const drawOrganicPatch=(cx,cy,rx,ry,rotation)=>{
+   ctx.save();ctx.translate(cx,cy);ctx.rotate(rotation);
+   const points=[];
+   for(let k=0;k<10;k++){
+    const angle=k/10*Math.PI*2,rad=.72+rand()*.5;
+    points.push({x:Math.cos(angle)*rx*rad,y:Math.sin(angle)*ry*rad});
+   }
+   ctx.beginPath();
+   const first=points[0],last=points[points.length-1];
+   ctx.moveTo((first.x+last.x)/2,(first.y+last.y)/2);
+   for(let k=0;k<points.length;k++){
+    const p=points[k],next=points[(k+1)%points.length];
+    ctx.quadraticCurveTo(p.x,p.y,(p.x+next.x)/2,(p.y+next.y)/2);
+   }
+   ctx.closePath();ctx.fill();ctx.restore();
+  };
+  ctx.fillStyle=spotColor;
+  const patchCount=6+(seed%3);
+  for(let k=0;k<patchCount;k++){
+   const cx=48+rand()*416,cy=24+rand()*208;
+   const rx=18+rand()*43,ry=12+rand()*27;
+   drawOrganicPatch(cx,cy,rx,ry,(rand()-.5)*.85);
+  }
+  // A restrained coat grain adds softness without turning into visual noise.
+  for(let k=0;k<1050;k++){
+   const x=rand()*512,y=rand()*256,len=1.2+rand()*3.8;
+   ctx.globalAlpha=.035+rand()*.055;
+   ctx.strokeStyle=rand()>.5?'#ffffff':'#756451';
+   ctx.lineWidth=.45+rand()*.45;
+   ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+len*.55,y-len*.35);ctx.stroke();
+  }
+  ctx.globalAlpha=1;
+  const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;
+  texture.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
+  texture.wrapS=THREE.RepeatWrapping;texture.wrapT=THREE.ClampToEdgeWrapping;
+  return texture;
+ };
+ const cowBaseColors=['#f5f0e3','#e8dcc5','#efe9dc','#f7f2e8'];
+ const cowPatchColors=['#49382f','#8b5a38','#4c4037','#a58a70'];
  const makeCow=(x,z,scale,turn,index)=>{
   const cow=new THREE.Group();
-  const coatMaterial=[cowWhite,cowCream,mat('#eadcc5'),mat('#f2eee3')][index%4];
-  const spotMaterial=[cowSpots,mat('#8b5a38'),mat('#4c4037'),mat('#a58a70')][index%4];
+  const coatTexture=makeCowCoatTexture(cowBaseColors[index%4],cowPatchColors[index%4],202600+index*7919);
+  const coatMaterial=new THREE.MeshStandardMaterial({color:'#ffffff',map:coatTexture,roughness:.96});
   const muzzleMaterial=[muzzle,mat('#b97970'),mat('#c58d80'),mat('#d09a8d')][index%4];cow.position.set(x,0,z);cow.rotation.y=turn;cow.scale.setScalar(scale);ranch.add(cow);
   const part=(geo,material,px,py,pz,parent=cow)=>{const m=new THREE.Mesh(geo,material);m.position.set(px,py,pz);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m};
   const body=part(new THREE.SphereGeometry(.78,24,18),coatMaterial,0,1.08,0);body.scale.set(1.16,.66,.82);
   // Compact shoulder and rump blend into the torso without creating oversized bulges.
   const shoulder=part(new THREE.SphereGeometry(.43,18,14),coatMaterial,0,1.15,.43);shoulder.scale.set(.76,.7,.72);
   const rump=part(new THREE.SphereGeometry(.43,18,14),coatMaterial,0,1.14,-.43);rump.scale.set(.8,.7,.74);
-  // Flat, irregular markings sit on the coat surface on both flanks instead of floating as round blobs.
-  const coatPatterns=[
-   [[-.48,1.28,.58,.9,.72],[.22,1.31,.62,.82,.78],[.58,1.22,.48,.62,.68]],
-   [[-.42,1.29,.6,.82,.74],[.34,1.3,.57,.9,.66],[.66,1.2,.43,.62,.72]],
-   [[-.56,1.24,.54,.78,.76],[.12,1.32,.62,1.02,.7],[.54,1.25,.56,.72,.82]],
-   [[-.46,1.3,.6,.92,.68],[.28,1.25,.59,.78,.78],[.65,1.22,.45,.64,.7]]
-  ][index%4];
-  for(const side of [-1,1])for(const [px,py,pz,sx,sy] of coatPatterns){
-   const patch=part(new THREE.SphereGeometry(.3,14,10),spotMaterial,px,py,side*pz);
-   patch.scale.set(sx,sy,.12);
-  }
+  // Organic UV coat markings are painted into the material and wrap smoothly around the torso.
+  // This avoids raised round patches and keeps the silhouette clean.
   const neck=part(new THREE.SphereGeometry(.34,12,10),coatMaterial,0,1.34,.61);neck.scale.set(.72,.98,.72);
   const headPivot=new THREE.Group();headPivot.position.set(0,1.52,.82);cow.add(headPivot);
   const skull=part(new THREE.SphereGeometry(.35,16,12),coatMaterial,0,.02,.12,headPivot);skull.scale.set(.8,.88,.9);
