@@ -914,19 +914,70 @@ function addPomegranateOrchard(){
   ti++;
  }));
  [trunkMesh,canopy,fruit,rootRings].forEach(m=>{m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true;m.castShadow=true;estate.add(m)});
- /* Small professional packing and tool shed, with a detailed work area. */
+ /* Refined rural pomegranate packing shed: stone base, timber frame and tiled gable roof. */
  const shed=new THREE.Group();shed.position.set(39.6,0,-6.65);estate.add(shed);
- box(shed,4.15,.22,3.15,stone,0,.12,0);
- box(shed,3.85,2.35,2.85,wood,0,1.36,0);
- for(let y=.38;y<2.48;y+=.32)box(shed,3.78,.045,.055,y% .64<.32?woodLight:trunkLight,0,y,1.45);
- for(const side of [-1,1]){
-  const roof=box(shed,2.2,.16,3.35,mat('#8d4d38'),side*.98,2.72,0);roof.rotation.z=side*.58;
-  box(shed,.12,.18,3.45,woodLight,side*2.02,2.13,0);
+ const shedStone=mat('#a99b7e'),shedStoneLight=mat('#c4b394'),shedPlaster=mat('#d7c6a3'),roofTile=mat('#9e5039'),roofTileLight=mat('#bd6849'),iron=mat('#454b45');
+ box(shed,4.25,.24,3.22,shedStone,0,.12,0);
+ box(shed,3.88,2.28,2.86,shedPlaster,0,1.34,0);
+ /* Rough-cut stone courses wrap the lower walls and corners. */
+ for(let x=-1.82;x<=1.83;x+=.46){
+  const h=.34+(Math.abs(Math.round(x*10))%3)*.025;
+  box(shed,.43,h,.09,(Math.round(x*10)%2?shedStone:shedStoneLight),x,.29,1.47);
+  box(shed,.43,h,.09,shedStone,x,.29,-1.47);
  }
- box(shed,1.05,1.75,.09,soilDark,0,1.0,1.48);
- for(const side of [-1,1])box(shed,.09,1.72,.09,woodLight,side*.55,1.0,1.55);
- box(shed,.55,.72,.08,mat('#9fb8a0'),1.22,1.63,1.48);
- for(const y of [1.4,1.68,1.96])box(shed,.64,.045,.06,woodLight,1.22,y,1.55);
+ for(const side of [-1,1]){
+  for(let z=-1.15;z<=1.16;z+=.55)box(shed,.09,.42,.5,shedStoneLight,side*1.96,.29,z);
+  const post=box(shed,.13,2.28,.13,wood,side*1.83,1.38,1.49);
+  box(shed,.15,.13,.14,woodLight,side*1.83,2.53,1.49);
+ }
+ /* Exposed timber lintel and neat vertical boards give the facade a crafted finish. */
+ box(shed,3.92,.13,.14,wood,0,2.42,1.49);
+ for(let x=-1.55;x<=1.56;x+=.52)box(shed,.055,1.72,.055,woodLight,x,1.35,1.49);
+ /* Two pitched roof planes with individually laid terracotta tile courses. */
+ for(const side of [-1,1]){
+  const roof=box(shed,2.28,.17,3.38,roofTile,side*1.02,2.76,0);roof.rotation.z=side*.58;
+  box(shed,.13,.2,3.5,woodLight,side*2.08,2.12,0);
+ }
+ const roofTiles=new THREE.InstancedMesh(new THREE.BoxGeometry(.34,.055,.39),roofTileLight,84);
+ const tileDummy=new THREE.Object3D();let tileIndex=0;
+ for(const side of [-1,1])for(let col=0;col<6;col++)for(let row=0;row<7;row++){
+  const x=side*(.22+col*.34),z=-1.23+row*.4+(col%2)*.18;
+  tileDummy.position.set(x,3.31-col*.18,z);
+  tileDummy.rotation.set(0,0,side*.58);tileDummy.updateMatrix();
+  roofTiles.setMatrixAt(tileIndex++,tileDummy.matrix);
+ }
+ roofTiles.instanceMatrix.needsUpdate=true;roofTiles.castShadow=true;shed.add(roofTiles);
+ const ridgeCap=box(shed,.2,.16,3.55,roofTileLight,0,3.34,0);
+ /* Gable end, small chimney and rainwater gutter details. */
+ const gableShape=new THREE.Shape();gableShape.moveTo(-1.92,0);gableShape.lineTo(1.92,0);gableShape.lineTo(0,.98);gableShape.closePath();
+ const gable=new THREE.Mesh(new THREE.ShapeGeometry(gableShape),shedPlaster);gable.position.set(0,2.48,-1.445);gable.castShadow=true;shed.add(gable);
+ for(const side of [-1,1]){
+  const fascia=box(shed,2.35,.12,.12,wood,side*1.02,2.76,1.72);fascia.rotation.z=side*.58;
+  const gutter=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,3.42,8),iron);gutter.rotation.x=Math.PI/2;gutter.position.set(side*2.03,2.08,0);shed.add(gutter);
+  box(shed,.055,.72,.055,iron,side*2.03,1.72,1.65);
+ }
+ const chimney=new THREE.Group();chimney.position.set(-1.12,3.02,-.72);shed.add(chimney);
+ box(chimney,.42,.92,.48,shedStone,0,.28,0);box(chimney,.53,.12,.57,wood,0,.8,0);
+ for(const y of [.18,.43,.66])box(chimney,.46,.035,.5,shedStoneLight,0,y,0);
+ /* Door, framed window, lantern and a small sign make the entrance readable. */
+ box(shed,1.08,1.78,.1,wood,0,1.02,1.51);
+ box(shed,.86,1.56,.045,soilDark,0,1.0,1.57);
+ for(const side of [-1,1])box(shed,.09,1.72,.08,woodLight,side*.57,1.0,1.62);
+ box(shed,.12,.12,.06,iron,.36,1.0,1.65);
+ box(shed,.62,.72,.1,wood,1.22,1.63,1.5);
+ box(shed,.49,.56,.035,mat('#9fb8a0'),1.22,1.63,1.56);
+ for(const y of [1.38,1.62,1.86])box(shed,.58,.035,.045,woodLight,1.22,y,1.59);
+ box(shed,.78,.12,.12,woodLight,1.22,2.08,1.52);
+ const lantern=new THREE.Group();lantern.position.set(-1.42,1.9,1.62);shed.add(lantern);
+ box(lantern,.22,.3,.2,iron,0,0,0);sphere(lantern,.09,mat('#f5cf79'),0,-.01,.105,.85,1,.45);
+ const lanternRoof=box(lantern,.3,.07,.27,wood,0,.19,0);
+ box(shed,1.05,.28,.07,wood,0,2.18,1.54);
+ const shedLabel=document.createElement('canvas');shedLabel.width=384;shedLabel.height=96;
+ const shedLabelCtx=shedLabel.getContext('2d');shedLabelCtx.fillStyle='#70442f';shedLabelCtx.fillRect(0,0,384,96);
+ shedLabelCtx.strokeStyle='#e0c18b';shedLabelCtx.lineWidth=5;shedLabelCtx.strokeRect(4,4,376,88);
+ shedLabelCtx.fillStyle='#fff0cf';shedLabelCtx.font='bold 38px sans-serif';shedLabelCtx.textAlign='center';shedLabelCtx.textBaseline='middle';shedLabelCtx.fillText('مخزن الرمان',192,49);
+ const shedLabelTexture=new THREE.CanvasTexture(shedLabel);shedLabelTexture.colorSpace=THREE.SRGBColorSpace;
+ const shedLabelFace=new THREE.Mesh(new THREE.PlaneGeometry(.98,.24),new THREE.MeshBasicMaterial({map:shedLabelTexture}));shedLabelFace.position.set(0,2.18,1.585);shed.add(shedLabelFace);
  /* Interior-facing tool rack and visible orchard implements. */
  const rack=new THREE.Group();rack.position.set(-1.12,.1,-.75);shed.add(rack);
  box(rack,1.15,.09,.1,woodLight,0,1.55,0);
