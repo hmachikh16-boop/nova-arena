@@ -32148,42 +32148,58 @@ void main() {
       const headPivot = new Group();
       headPivot.position.set(0, 1.52, 0.82);
       cow.add(headPivot);
-      const skull = part(new SphereGeometry(0.35, 14, 11), coatMaterial, 0, 0.02, 0.12, headPivot);
-      skull.scale.set(0.76, 0.86, 0.88);
-      const muzzleMesh = part(new SphereGeometry(0.25, 18, 12), muzzleMaterial, 0, -0.17, 0.43, headPivot);
-      muzzleMesh.scale.set(1.1, 0.74, 0.78);
-      const noseBridge = part(new SphereGeometry(0.13, 12, 9), coatMaterial, 0, -0.035, 0.39, headPivot);
+      const skull = part(new SphereGeometry(0.35, 16, 12), coatMaterial, 0, 0.02, 0.12, headPivot);
+      skull.scale.set(0.8, 0.88, 0.9);
+      const muzzleMesh = part(new SphereGeometry(0.27, 20, 14), muzzleMaterial, 0, -0.17, 0.43, headPivot);
+      muzzleMesh.scale.set(1.12, 0.76, 0.8);
+      const noseBridge = part(new SphereGeometry(0.14, 14, 10), coatMaterial, 0, -0.035, 0.39, headPivot);
       noseBridge.scale.set(0.72, 1.05, 0.78);
-      const detailDark = mat("#40352e"), bellMetal = mat("#b99755");
+      const detailDark = mat("#40352e"), bellMetal = mat("#b99755"), eyeWhite = mat("#fff8e9"), eyeIris = mat("#704b36");
       const nostrils = [];
       for (const side of [-1, 1]) {
-        const nostril = part(new SphereGeometry(0.038, 9, 7), detailDark, side * 0.105, -0.16, 0.625, headPivot);
+        const nostril = part(new SphereGeometry(0.039, 10, 8), detailDark, side * 0.112, -0.16, 0.638, headPivot);
         nostril.scale.set(1, 0.72, 0.48);
         nostrils.push(nostril);
+        part(new SphereGeometry(0.012, 7, 6), mat("#f4c0ad"), side * 0.112, -0.135, 0.646, headPivot);
       }
-      const mouthLine = part(new SphereGeometry(0.105, 10, 7), detailDark, 0, -0.285, 0.535, headPivot);
-      mouthLine.scale.set(0.72, 0.12, 0.28);
+      const smileCurve = new CatmullRomCurve3([
+        new Vector3(-0.105, -0.265, 0.595),
+        new Vector3(-0.055, -0.292, 0.612),
+        new Vector3(0, -0.3, 0.616),
+        new Vector3(0.055, -0.292, 0.612),
+        new Vector3(0.105, -0.265, 0.595)
+      ]);
+      const mouthLine = new Mesh(new TubeGeometry(smileCurve, 12, 9e-3, 5, false), detailDark);
+      mouthLine.castShadow = true;
+      headPivot.add(mouthLine);
       const ears = [], eyes = [];
       for (const side of [-1, 1]) {
         const earPivot = new Group();
         earPivot.position.set(side * 0.3, 0.12, 0.02);
         headPivot.add(earPivot);
-        const ear = part(new SphereGeometry(0.19, 10, 8), coatMaterial, side * 0.06, 0, 0, earPivot);
-        ear.scale.set(1.5, 0.42, 0.7);
-        ear.rotation.z = side * 0.22;
-        const innerEar = part(new SphereGeometry(0.115, 8, 6), muzzleMaterial, side * 0.065, -0.012, 0.035, earPivot);
-        innerEar.scale.set(1.25, 0.35, 0.65);
+        const ear = part(new SphereGeometry(0.19, 12, 9), coatMaterial, side * 0.06, 0, 0, earPivot);
+        ear.scale.set(1.55, 0.48, 0.72);
+        ear.rotation.z = side * 0.2;
+        const innerEar = part(new SphereGeometry(0.115, 10, 8), muzzleMaterial, side * 0.065, -0.012, 0.045, earPivot);
+        innerEar.scale.set(1.28, 0.4, 0.68);
         ears.push({ pivot: earPivot, side });
-        const hornMesh = part(new ConeGeometry(0.075, 0.28, 7), horn, side * 0.22, 0.43, 0.05, headPivot);
+        const hornMesh = part(new ConeGeometry(0.078, 0.3, 8), horn, side * 0.22, 0.43, 0.05, headPivot);
         hornMesh.rotation.z = side * -0.24;
-        const eye = part(new SphereGeometry(0.052, 8, 7), mat("#211f1c"), side * 0.19, 0.13, 0.36, headPivot);
-        part(new SphereGeometry(0.025, 7, 6), mat("#f5e7d0"), side * 0.205, 0.15, 0.385, headPivot);
-        eyes.push(eye);
-        const brow = part(new SphereGeometry(0.085, 8, 6), spotMaterial, side * 0.19, 0.19, 0.34, headPivot);
-        brow.scale.set(1, 0.22, 0.55);
-        part(new SphereGeometry(0.035, 7, 6), mat("#754c46"), side * 0.105, -0.17, 0.62, headPivot);
+        const eyeGroup = new Group();
+        eyeGroup.position.set(side * 0.19, 0.13, 0.36);
+        headPivot.add(eyeGroup);
+        const sclera = part(new SphereGeometry(0.075, 12, 10), eyeWhite, 0, 0, 0, eyeGroup);
+        sclera.scale.set(1, 0.9, 0.58);
+        const iris = part(new SphereGeometry(0.048, 10, 8), eyeIris, 0, -3e-3, 0.038, eyeGroup);
+        iris.scale.set(1, 0.98, 0.55);
+        const pupil = part(new SphereGeometry(0.027, 9, 7), detailDark, 0, -3e-3, 0.061, eyeGroup);
+        pupil.scale.set(1, 1, 0.55);
+        part(new SphereGeometry(0.014, 8, 6), mat("#ffffff"), -0.012, 0.021, 0.076, eyeGroup);
+        eyes.push(eyeGroup);
+        const brow = part(new SphereGeometry(0.088, 10, 7), coatMaterial, side * 0.19, 0.205, 0.345, headPivot);
+        brow.scale.set(1, 0.2, 0.52);
       }
-      const jaw = part(new SphereGeometry(0.19, 10, 7), muzzleMaterial, 0, -0.29, 0.35, headPivot);
+      const jaw = part(new SphereGeometry(0.19, 12, 8), muzzleMaterial, 0, -0.29, 0.35, headPivot);
       jaw.scale.set(1, 0.36, 0.8);
       const legs = [];
       for (const [lx, lz] of [[-0.48, 0.42], [0.48, 0.42], [-0.48, -0.42], [0.48, -0.42]]) {
