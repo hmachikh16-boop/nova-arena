@@ -169,6 +169,26 @@ const grassLight=mat('#91aa69'),soil=mat('#ffffff');soil.map=soilTexture;
 soil.map.repeat.set(1.2,1.2);
 const soilDark=mat('#4d3024'),wood=mat('#895633'),woodLight=mat('#c18b4e'),leaf=mat('#477a3d'),leafLight=mat('#8eb85b'),stone=mat('#969b88'),water=mat('#58b7cf',.22),weedMat=mat('#9caf4d');
 const pathMaterial=mat('#ffffff');pathMaterial.map=pathTexture;pathMaterial.map.repeat.set(3,1);
+const wheelRutMaterial=new THREE.MeshStandardMaterial({color:'#665039',roughness:1,transparent:true,opacity:.34,depthWrite:false});
+const wheelTreadMaterial=new THREE.MeshStandardMaterial({color:'#4f3d2b',roughness:1,transparent:true,opacity:.27,depthWrite:false});
+function addFarmWheelTracks(parent,x,z,length,spacing=.68){
+ const rutGeometry=new THREE.BoxGeometry(.23,.012,length);
+ for(const side of [-1,1]){
+  const rut=new THREE.Mesh(rutGeometry,wheelRutMaterial);
+  rut.position.set(x+side*spacing,.076,z);rut.receiveShadow=false;rut.castShadow=false;parent.add(rut);
+ }
+ const treadGeometry=new THREE.BoxGeometry(.19,.009,.052);
+ const treads=new THREE.InstancedMesh(treadGeometry,wheelTreadMaterial,34);
+ const dummy=new THREE.Object3D();
+ for(let side=0;side<2;side++)for(let i=0;i<17;i++){
+  const direction=side===0?-1:1;
+  dummy.position.set(x+direction*spacing,.084,z-length*.46+i*(length*.92/16));
+  dummy.rotation.set(0,(i%2?-.035:.035)*direction,0);
+  dummy.scale.set(.88+(i%3)*.08,1,.85+(i%4)*.06);
+  dummy.updateMatrix();treads.setMatrixAt(side*17+i,dummy.matrix);
+ }
+ treads.instanceMatrix.needsUpdate=true;treads.castShadow=false;treads.receiveShadow=false;parent.add(treads);
+}
 grassTexture.repeat.set(160,140);
 const ground=new THREE.Mesh(new THREE.BoxGeometry(ISLAND_WIDTH*1.5,.65,ISLAND_DEPTH*1.5),grass);ground.position.y=-.36;ground.receiveShadow=true;scene.add(ground);
 
@@ -941,6 +961,7 @@ function addPomegranateOrchard(){
  land.position.set(38,-.005,2.25);land.receiveShadow=true;estate.add(land);
  const path=new THREE.Mesh(new THREE.BoxGeometry(2.1,.045,25.2),pathMaterial);
  path.position.set(28.8,.045,2.25);path.receiveShadow=true;estate.add(path);
+ addFarmWheelTracks(estate,28.8,2.25,24.5,.68);
  const pathStones=new THREE.InstancedMesh(new THREE.BoxGeometry(.62,.06,.42),stone,30);
  const d=new THREE.Object3D();
  for(let i=0;i<30;i++){d.position.set(28.8,.085,-9.8+i*.82);d.rotation.set(0,(i%3-1)*.08,0);d.scale.set(.9+(i%4)*.07,1,.85+(i%3)*.08);d.updateMatrix();pathStones.setMatrixAt(i,d.matrix)}
@@ -1307,6 +1328,7 @@ function addCattleFarm(){
  /* Broad central lane from the entrance to the cattle barn. */
  const lane=new THREE.Mesh(new THREE.BoxGeometry(2.2,.05,25.2),pathMaterial);
  lane.position.set(53.55,.045,2.25);lane.receiveShadow=true;ranch.add(lane);
+ addFarmWheelTracks(ranch,53.55,2.25,24.5,.68);
  const laneStones=new THREE.InstancedMesh(new THREE.BoxGeometry(.66,.065,.44),stone,30),dummy=new THREE.Object3D();
  for(let i=0;i<30;i++){dummy.position.set(53.55,.085,-9.8+i*.82);dummy.rotation.y=(i%3-1)*.07;dummy.scale.set(.92,1,.9);dummy.updateMatrix();laneStones.setMatrixAt(i,dummy.matrix)}
  laneStones.instanceMatrix.needsUpdate=true;ranch.add(laneStones);
