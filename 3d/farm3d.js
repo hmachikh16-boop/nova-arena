@@ -1754,7 +1754,7 @@ function buildBeds(){
  for(let i=0;i<120;i++){const col=i%12,row=Math.floor(i/12),x=(col-5.5)*cellWidth,z=(row-4.5)*cellDepth+FIELD_CENTER_Z;const group=new THREE.Group();group.position.set(x,0,z);grid.add(group);plotViews.push({group,row})}
  fieldHit=new THREE.Mesh(new THREE.BoxGeometry(FIELD_HALF_SIZE*2,.62,FIELD_HALF_SIZE*2),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));fieldHit.position.set(0,.25,FIELD_CENTER_Z);grid.add(fieldHit);
 }
-buildBeds();buildBeds();
+buildBeds();
 /* Detailed agricultural tractor: sculpted hood, enclosed glass cab, working lights and rear disc harrow. */
 const tractorActor=new THREE.Group();scene.add(tractorActor);tractorActor.visible=false;
 const tractorPaint=new THREE.MeshStandardMaterial({color:'#2f7138',roughness:.52,metalness:.16});
@@ -1866,7 +1866,7 @@ let farmJob=null;
 function startFarmJob(type){
  if(farmJob){say('الجرار أو العمال مشغولون حالياً. انتظر انتهاء المهمة.');return}
  const rowPath=Array.from({length:120},(_,i)=>i).sort((a,b)=>{const ra=Math.floor(a/12),rb=Math.floor(b/12);if(ra!==rb)return ra-rb;return ra%2===0?a-b:b-a});
- const hasCrop=game.plots.some(p=>p.crop),allTilled=game.plots.every(p=>p.tilled&&!p.weed),allRipe=game.plots.every(isRipe);
+ const hasCrop=game.plots.some(p=>p.crop),allTilled=game.plots.every(p=>p.tilled),allRipe=game.plots.every(isRipe);
  if(type==='plow'&&(hasCrop||game.plots.every(p=>p.tilled))){say(hasCrop?'احصد المحصول قبل بدء دورة جديدة.':'الحقل محروث بالكامل بالفعل.');return}
  if(type==='plant'&&(!allTilled||hasCrop)){say('احرث الحقل كله وأزل الأعشاب قبل الزراعة.');return}
  if(type==='plant'&&game.seeds<10){say('تحتاج إلى 10 أكياس بذور لزراعة الحقل كاملاً.');return}
@@ -1988,7 +1988,7 @@ controls.mouseButtons.LEFT=null;
 const selectionRaycaster=new THREE.Raycaster();
 function clearSelectionVisuals(){selectionVisuals.length=0}
 function showFarmSelection(){
- farmActionPanel.classList.toggle('visible',selectedPlots.size>0);const hasCrop=game.plots.some(p=>p.crop),allTilled=game.plots.every(p=>p.tilled&&!p.weed),allRipe=game.plots.every(isRipe);
+ farmActionPanel.classList.toggle('visible',selectedPlots.size>0);const hasCrop=game.plots.some(p=>p.crop),allTilled=game.plots.every(p=>p.tilled),allRipe=game.plots.every(isRipe);
  farmActionPanel.querySelector('#farmSelectionCount').textContent='قطعة واحدة متصلة · محصول واحد';
  farmActionPanel.querySelector('[data-job="plow"]').hidden=hasCrop||game.plots.every(p=>p.tilled);
  farmActionPanel.querySelector('[data-job="plant"]').hidden=!allTilled||hasCrop;farmActionPanel.querySelector('[data-job="harvest"]').hidden=!allRipe;
