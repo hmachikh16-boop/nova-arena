@@ -32109,11 +32109,70 @@ void main() {
       shaft.rotation.z = (i - 1) * 0.1;
       box(toolShed, 0.34, 0.09, 0.08, stone, -0.75 + i * 0.52, 1.42, 0.18);
     }
-    const cowSpots = mat("#49382f"), cowWhite = mat("#f5f0e3"), cowCream = mat("#e7d8ba"), muzzle = mat("#d99587"), horn = mat("#e0cfaa"), hoof = mat("#493b32"), pink = mat("#c98278");
+    const muzzle = mat("#d99587"), horn = mat("#e0cfaa"), hoof = mat("#493b32"), pink = mat("#c98278");
+    const makeCowCoatTexture = (baseColor, spotColor, seed) => {
+      const canvas = document.createElement("canvas");
+      canvas.width = 512;
+      canvas.height = 256;
+      const ctx2 = canvas.getContext("2d");
+      ctx2.fillStyle = baseColor;
+      ctx2.fillRect(0, 0, 512, 256);
+      let state = seed >>> 0;
+      const rand = () => {
+        state = state * 1664525 + 1013904223 >>> 0;
+        return state / 4294967296;
+      };
+      const drawOrganicPatch = (cx, cy, rx, ry, rotation) => {
+        ctx2.save();
+        ctx2.translate(cx, cy);
+        ctx2.rotate(rotation);
+        const points = [];
+        for (let k = 0; k < 10; k++) {
+          const angle = k / 10 * Math.PI * 2, rad = 0.72 + rand() * 0.5;
+          points.push({ x: Math.cos(angle) * rx * rad, y: Math.sin(angle) * ry * rad });
+        }
+        ctx2.beginPath();
+        const first = points[0], last = points[points.length - 1];
+        ctx2.moveTo((first.x + last.x) / 2, (first.y + last.y) / 2);
+        for (let k = 0; k < points.length; k++) {
+          const p = points[k], next = points[(k + 1) % points.length];
+          ctx2.quadraticCurveTo(p.x, p.y, (p.x + next.x) / 2, (p.y + next.y) / 2);
+        }
+        ctx2.closePath();
+        ctx2.fill();
+        ctx2.restore();
+      };
+      ctx2.fillStyle = spotColor;
+      const patchCount = 6 + seed % 3;
+      for (let k = 0; k < patchCount; k++) {
+        const cx = 48 + rand() * 416, cy = 24 + rand() * 208;
+        const rx = 18 + rand() * 43, ry = 12 + rand() * 27;
+        drawOrganicPatch(cx, cy, rx, ry, (rand() - 0.5) * 0.85);
+      }
+      for (let k = 0; k < 1050; k++) {
+        const x = rand() * 512, y = rand() * 256, len = 1.2 + rand() * 3.8;
+        ctx2.globalAlpha = 0.035 + rand() * 0.055;
+        ctx2.strokeStyle = rand() > 0.5 ? "#ffffff" : "#756451";
+        ctx2.lineWidth = 0.45 + rand() * 0.45;
+        ctx2.beginPath();
+        ctx2.moveTo(x, y);
+        ctx2.lineTo(x + len * 0.55, y - len * 0.35);
+        ctx2.stroke();
+      }
+      ctx2.globalAlpha = 1;
+      const texture = new CanvasTexture(canvas);
+      texture.colorSpace = SRGBColorSpace;
+      texture.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+      texture.wrapS = RepeatWrapping;
+      texture.wrapT = ClampToEdgeWrapping;
+      return texture;
+    };
+    const cowBaseColors = ["#f5f0e3", "#e8dcc5", "#efe9dc", "#f7f2e8"];
+    const cowPatchColors = ["#49382f", "#8b5a38", "#4c4037", "#a58a70"];
     const makeCow = (x, z, scale, turn, index) => {
       const cow = new Group();
-      const coatMaterial = [cowWhite, cowCream, mat("#eadcc5"), mat("#f2eee3")][index % 4];
-      const spotMaterial = [cowSpots, mat("#8b5a38"), mat("#4c4037"), mat("#a58a70")][index % 4];
+      const coatTexture = makeCowCoatTexture(cowBaseColors[index % 4], cowPatchColors[index % 4], 202600 + index * 7919);
+      const coatMaterial = new MeshStandardMaterial({ color: "#ffffff", map: coatTexture, roughness: 0.96 });
       const muzzleMaterial = [muzzle, mat("#b97970"), mat("#c58d80"), mat("#d09a8d")][index % 4];
       cow.position.set(x, 0, z);
       cow.rotation.y = turn;
@@ -32133,16 +32192,6 @@ void main() {
       shoulder.scale.set(0.76, 0.7, 0.72);
       const rump = part(new SphereGeometry(0.43, 18, 14), coatMaterial, 0, 1.14, -0.43);
       rump.scale.set(0.8, 0.7, 0.74);
-      const coatPatterns = [
-        [[-0.48, 1.28, 0.58, 0.9, 0.72], [0.22, 1.31, 0.62, 0.82, 0.78], [0.58, 1.22, 0.48, 0.62, 0.68]],
-        [[-0.42, 1.29, 0.6, 0.82, 0.74], [0.34, 1.3, 0.57, 0.9, 0.66], [0.66, 1.2, 0.43, 0.62, 0.72]],
-        [[-0.56, 1.24, 0.54, 0.78, 0.76], [0.12, 1.32, 0.62, 1.02, 0.7], [0.54, 1.25, 0.56, 0.72, 0.82]],
-        [[-0.46, 1.3, 0.6, 0.92, 0.68], [0.28, 1.25, 0.59, 0.78, 0.78], [0.65, 1.22, 0.45, 0.64, 0.7]]
-      ][index % 4];
-      for (const side of [-1, 1]) for (const [px2, py2, pz2, sx, sy] of coatPatterns) {
-        const patch = part(new SphereGeometry(0.3, 14, 10), spotMaterial, px2, py2, side * pz2);
-        patch.scale.set(sx, sy, 0.12);
-      }
       const neck = part(new SphereGeometry(0.34, 12, 10), coatMaterial, 0, 1.34, 0.61);
       neck.scale.set(0.72, 0.98, 0.72);
       const headPivot = new Group();
