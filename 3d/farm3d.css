@@ -172,3 +172,10 @@ body.management-open aside{border:3px solid #d9b66b;border-radius:23px;backgroun
 .update-toast button{background:linear-gradient(#a9d86f,#6ca84b);color:#fffced;border:1px solid #638f43;box-shadow:0 2px 0 #477638}
 .camera-hint{border:1px solid #e4c77d;background:#fff0cde8;color:#624b2d;box-shadow:0 3px 0 #805c3288}
 @media(max-width:600px){.topbar{border-radius:14px;border-width:1.5px}.fullscreen-quickbar{border-width:1.5px}body.management-open aside{border-width:2px}.panel{padding:12px}}
+/* Keep the story journal clear of the fixed desktop header. */
+#stage .terra-mission-button { top: 88px !important; }
+#stage .terra-mission-panel { top: 134px !important; }
+@media (max-width: 600px) {
+  #stage .terra-mission-button { top: 112px !important; }
+  #stage .terra-mission-panel { top: 158px !important; }
+}
