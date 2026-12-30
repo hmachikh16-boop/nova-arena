@@ -60,3 +60,60 @@
 .farm-job-status{border-color:#e7d39a66;box-shadow:0 8px 24px #0007}
 #stage canvas{user-select:none;-webkit-user-select:none}
 @media(max-width:520px){.farm-selection-actions{width:min(350px,calc(100% - 16px));top:54px}.farm-selection-buttons button{min-height:38px}}
+
+
+/* Full-screen island presentation: the world is the entire desktop view. */
+html,body{width:100%;height:100%;min-height:0;margin:0;overflow:hidden}
+body{background:#18251b}
+.shell{width:100%;max-width:none;height:100%;margin:0;padding:0}
+.topbar{position:fixed;z-index:20;top:12px;left:16px;right:16px;min-height:54px;padding:8px 12px;border:1px solid #ffffff30;border-radius:16px;background:linear-gradient(110deg,rgba(20,36,25,.88),rgba(26,43,29,.72));box-shadow:0 8px 28px #0004;backdrop-filter:blur(12px);gap:10px}
+.brand{flex:0 1 auto;min-width:0;gap:8px}
+.brand>span{font-size:25px}
+.brand small{font-size:8px}
+.brand h1{font-size:15px;white-space:nowrap}
+.brand h1 b{font-size:8px}
+.header-meta{display:none}
+.resources{margin-inline-start:auto;gap:6px}
+.resources span{padding:7px 9px;border-radius:9px;background:#ffffff12;font-size:10px}
+.update-button{padding:8px 10px;font-size:10px}
+#toggleManagement{border:1px solid #e7d5a05c;border-radius:10px;background:#d2bd7c;color:#25311f;padding:9px 12px;font:800 10px Tahoma,sans-serif;cursor:pointer;white-space:nowrap}
+main{display:block;width:100%;height:100%;padding:0}
+.world-column{width:100%;height:100%;min-width:0}
+.world-top,.world-footer,footer{display:none!important}
+.viewport{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;min-height:0;border:0;border-radius:0;box-shadow:none;overflow:hidden}
+.viewport:after{border-radius:0}
+#stage{position:absolute;inset:0;width:100%;height:100%}
+#stage canvas{width:100%;height:100%;filter:saturate(1.08) contrast(1.02)}
+.scene-label{display:none}
+.camera-hint{right:50%;bottom:76px;transform:translateX(50%);font-size:10px;white-space:nowrap;background:#15251dd9}
+#toast{bottom:78px;left:16px;max-width:min(420px,calc(100vw - 32px));z-index:15}
+aside{display:none}
+.fullscreen-quickbar{position:fixed;z-index:18;bottom:14px;left:50%;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;gap:7px;max-width:calc(100vw - 20px);padding:8px;border:1px solid #ffffff35;border-radius:16px;background:linear-gradient(135deg,rgba(24,42,28,.94),rgba(16,29,21,.92));box-shadow:0 10px 34px #0006;backdrop-filter:blur(12px);direction:rtl}
+.fullscreen-quickbar button{min-width:42px;min-height:39px;padding:6px 9px;border:1px solid #ffffff22;border-radius:10px;background:#ffffff0c;color:#f2ead5;font:700 10px Tahoma,sans-serif;cursor:pointer;white-space:nowrap}
+.fullscreen-quickbar button[data-crop]{min-width:43px;font-size:18px}
+.fullscreen-quickbar button[data-crop] span{display:block;font-size:8px;margin-top:2px}
+.fullscreen-quickbar button:hover,.fullscreen-quickbar button.active{border-color:#e8d49a;background:#71864c66}
+.fullscreen-quickbar .quick-primary{background:#d2bd7c;color:#25311f;border-color:#e8d49a}
+body.management-open{overflow:hidden}
+body.management-open:before{content:"";position:fixed;inset:0;z-index:28;background:#07110bcc;backdrop-filter:blur(5px)}
+body.management-open aside{display:flex;position:fixed;z-index:30;top:50%;left:50%;transform:translate(-50%,-50%);width:min(470px,calc(100vw - 24px));max-height:min(78vh,760px);overflow:auto;padding:14px;border:1px solid #e3d19a77;border-radius:18px;background:linear-gradient(145deg,#263c2b,#14231a);box-shadow:0 24px 80px #000a;overscroll-behavior:contain}
+.management-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;position:sticky;top:-14px;z-index:2;margin:-14px -14px 4px;padding:13px 14px;background:#203427;border-bottom:1px solid #ffffff1c;border-radius:18px 18px 0 0}
+.management-heading strong{color:#f1dfb2;font-size:14px}
+.management-heading button{width:30px;height:30px;border:1px solid #ffffff25;border-radius:9px;background:#ffffff12;color:#fff;font-size:20px;cursor:pointer}
+body.management-open .panel{flex:0 0 auto}
+body.management-open .next-day,body.management-open .save-button{flex:0 0 auto}
+body.management-open .offline-note{flex:0 0 auto}
+@media(max-width:600px){
+ .topbar{top:7px;left:7px;right:7px;min-height:48px;padding:6px 8px;gap:6px}
+ .brand>span{font-size:20px}.brand small{display:none}.brand h1{font-size:12px}.brand h1 b{display:none}
+ .resources{gap:4px}.resources span{padding:6px 6px;font-size:9px}
+ .update-button{font-size:0;padding:8px}.update-button:after{content:"↻";font-size:15px}
+ #toggleManagement{font-size:9px;padding:8px}
+ .fullscreen-quickbar{bottom:7px;gap:4px;padding:6px;max-width:calc(100vw - 12px)}
+ .fullscreen-quickbar button{min-width:35px;min-height:36px;padding:5px 6px;font-size:9px}
+ .fullscreen-quickbar button[data-crop]{min-width:36px;font-size:16px}
+ .camera-hint{bottom:62px;font-size:9px}
+ #toast{bottom:62px;left:8px;font-size:10px}
+ body.management-open aside{max-height:82vh;padding:10px}
+ .management-heading{top:-10px;margin:-10px -10px 4px;padding:10px}
+}
