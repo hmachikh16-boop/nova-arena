@@ -1195,11 +1195,11 @@ function addCattleFarm(){
   const muzzleMesh=part(new THREE.SphereGeometry(.25,18,12),muzzleMaterial,0,-.17,.43,headPivot);muzzleMesh.scale.set(1.1,.74,.78);
   // Soft nose bridge, paired nostrils and a visible lower lip add readable facial anatomy.
   const noseBridge=part(new THREE.SphereGeometry(.13,12,9),coatMaterial,0,-.035,.39,headPivot);noseBridge.scale.set(.72,1.05,.78);
+  const detailDark=mat('#40352e'),bellMetal=mat('#b99755');
   const nostrils=[];
   for(const side of [-1,1]){const nostril=part(new THREE.SphereGeometry(.038,9,7),detailDark,side*.105,-.16,.625,headPivot);nostril.scale.set(1,.72,.48);nostrils.push(nostril)}
   const mouthLine=part(new THREE.SphereGeometry(.105,10,7),detailDark,0,-.285,.535,headPivot);mouthLine.scale.set(.72,.12,.28);
   const ears=[],eyes=[];
-  const detailDark=mat('#40352e'),bellMetal=mat('#b99755');
   for(const side of [-1,1]){
    const earPivot=new THREE.Group();earPivot.position.set(side*.3,.12,.02);headPivot.add(earPivot);
    const ear=part(new THREE.SphereGeometry(.19,10,8),coatMaterial,side*.06,0,0,earPivot);ear.scale.set(1.5,.42,.7);ear.rotation.z=side*.22;
