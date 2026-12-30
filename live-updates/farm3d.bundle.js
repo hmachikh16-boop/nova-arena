@@ -31446,6 +31446,41 @@ void main() {
     }
     box(barn, 0.3, 0.2, 7.28, woodLight, 0, 5.3, 0);
     box(barn, 0.4, 0.08, 7.34, mat("#a86a4a"), 0, 5.41, 0);
+    for (const side of [-1, 1]) {
+      const tileDetail = new Group();
+      tileDetail.position.set(side * 2.3, 4.55, 0);
+      tileDetail.rotation.z = -side * 0.32;
+      barn.add(tileDetail);
+      const tileEdgeMat = mat("#a96a54"), tileRibMat = mat("#713d34");
+      for (let z = -3.18; z <= 3.19; z += 0.7) {
+        const row = new Mesh(new BoxGeometry(4.62, 0.035, 0.045), tileEdgeMat);
+        row.position.set(0, 0.125, z);
+        row.castShadow = true;
+        tileDetail.add(row);
+      }
+      for (let x = -1.82; x <= 1.83; x += 0.91) {
+        const seam = new Mesh(new BoxGeometry(0.035, 0.04, 6.92), tileRibMat);
+        seam.position.set(x, 0.13, 0);
+        seam.castShadow = true;
+        tileDetail.add(seam);
+      }
+    }
+    const gutterMat = mat("#55534b"), pipeMat = mat("#484943");
+    for (const side of [-1, 1]) {
+      const gutter = box(barn, 0.16, 0.13, 7.34, gutterMat, side * 4.61, 3.72, 0);
+      gutter.castShadow = true;
+      for (const z of [-3.48, 3.48]) {
+        const pipe = new Mesh(new CylinderGeometry(0.055, 0.055, 3.22, 8), pipeMat);
+        pipe.position.set(side * 4.66, 2.08, z);
+        pipe.castShadow = true;
+        pipe.receiveShadow = true;
+        barn.add(pipe);
+        const elbow = new Mesh(new TorusGeometry(0.105, 0.045, 6, 10, Math.PI / 2), pipeMat);
+        elbow.rotation.x = Math.PI / 2;
+        elbow.position.set(side * 4.66, 0.48, z);
+        barn.add(elbow);
+      }
+    }
     const gableShape = new Shape();
     gableShape.moveTo(-4.42, 0);
     gableShape.lineTo(4.42, 0);
