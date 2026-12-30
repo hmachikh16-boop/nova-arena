@@ -17718,6 +17718,63 @@
     }
   };
   VectorKeyframeTrack.prototype.ValueTypeName = "vector";
+  var Cache = {
+    /**
+     * Whether caching is enabled or not.
+     *
+     * @static
+     * @type {boolean}
+     * @default false
+     */
+    enabled: false,
+    /**
+     * A dictionary that holds cached files.
+     *
+     * @static
+     * @type {Object<string,Object>}
+     */
+    files: {},
+    /**
+     * Adds a cache entry with a key to reference the file. If this key already
+     * holds a file, it is overwritten.
+     *
+     * @static
+     * @param {string} key - The key to reference the cached file.
+     * @param {Object} file -  The file to be cached.
+     */
+    add: function(key, file) {
+      if (this.enabled === false) return;
+      this.files[key] = file;
+    },
+    /**
+     * Gets the cached value for the given key.
+     *
+     * @static
+     * @param {string} key - The key to reference the cached file.
+     * @return {Object|undefined} The cached file. If the key does not exist `undefined` is returned.
+     */
+    get: function(key) {
+      if (this.enabled === false) return;
+      return this.files[key];
+    },
+    /**
+     * Removes the cached file associated with the given key.
+     *
+     * @static
+     * @param {string} key - The key to reference the cached file.
+     */
+    remove: function(key) {
+      delete this.files[key];
+    },
+    /**
+     * Remove all values from the cache.
+     *
+     * @static
+     */
+    clear: function() {
+      this.files = {};
+    }
+  };
   var LoadingManager = class {
     /**
      * Constructs a new loading manager.
@@ -17918,6 +17975,126 @@
     }
   };
   Loader.DEFAULT_MATERIAL_NAME = "__DEFAULT";
+  var _loading = /* @__PURE__ */ new WeakMap();
+  var ImageLoader = class extends Loader {
+    /**
+     * Constructs a new image loader.
+     *
+     * @param {LoadingManager} [manager] - The loading manager.
+     */
+    constructor(manager) {
+      super(manager);
+    }
+    /**
+     * Starts loading from the given URL and passes the loaded image
+     * to the `onLoad()` callback. The method also returns a new `Image` object which can
+     * directly be used for texture creation. If you do it this way, the texture
+     * may pop up in your scene once the respective loading process is finished.
+     *
+     * @param {string} url - The path/URL of the file to be loaded. This can also be a data URI.
+     * @param {function(Image)} onLoad - Executed when the loading process has been finished.
+     * @param {onProgressCallback} onProgress - Unsupported in this loader.
+     * @param {onErrorCallback} onError - Executed when errors occur.
+     * @return {Image} The image.
+     */
+    load(url, onLoad, onProgress, onError) {
+      if (this.path !== void 0) url = this.path + url;
+      url = this.manager.resolveURL(url);
+      const scope = this;
+      const cached = Cache.get(`image:${url}`);
+      if (cached !== void 0) {
+        if (cached.complete === true) {
+          scope.manager.itemStart(url);
+          setTimeout(function() {
+            if (onLoad) onLoad(cached);
+            scope.manager.itemEnd(url);
+          }, 0);
+        } else {
+          let arr = _loading.get(cached);
+          if (arr === void 0) {
+            arr = [];
+            _loading.set(cached, arr);
+          }
+          arr.push({ onLoad, onError });
+        }
+        return cached;
+      }
+      const image = createElementNS("img");
+      function onImageLoad() {
+        removeEventListeners();
+        if (onLoad) onLoad(this);
+        const callbacks = _loading.get(this) || [];
+        for (let i = 0; i < callbacks.length; i++) {
+          const callback = callbacks[i];
+          if (callback.onLoad) callback.onLoad(this);
+        }
+        _loading.delete(this);
+        scope.manager.itemEnd(url);
+      }
+      function onImageError(event) {
+        removeEventListeners();
+        if (onError) onError(event);
+        Cache.remove(`image:${url}`);
+        const callbacks = _loading.get(this) || [];
+        for (let i = 0; i < callbacks.length; i++) {
+          const callback = callbacks[i];
+          if (callback.onError) callback.onError(event);
+        }
+        _loading.delete(this);
+        scope.manager.itemError(url);
+        scope.manager.itemEnd(url);
+      }
+      function removeEventListeners() {
+        image.removeEventListener("load", onImageLoad, false);
+        image.removeEventListener("error", onImageError, false);
+      }
+      image.addEventListener("load", onImageLoad, false);
+      image.addEventListener("error", onImageError, false);
+      if (url.slice(0, 5) !== "data:") {
+        if (this.crossOrigin !== void 0) image.crossOrigin = this.crossOrigin;
+      }
+      Cache.add(`image:${url}`, image);
+      scope.manager.itemStart(url);
+      image.src = url;
+      return image;
+    }
+  };
+  var TextureLoader = class extends Loader {
+    /**
+     * Constructs a new texture loader.
+     *
+     * @param {LoadingManager} [manager] - The loading manager.
+     */
+    constructor(manager) {
+      super(manager);
+    }
+    /**
+     * Starts loading from the given URL and pass the fully loaded texture
+     * to the `onLoad()` callback. The method also returns a new texture object which can
+     * directly be used for material creation. If you do it this way, the texture
+     * may pop up in your scene once the respective loading process is finished.
+     *
+     * @param {string} url - The path/URL of the file to be loaded. This can also be a data URI.
+     * @param {function(Texture)} onLoad - Executed when the loading process has been finished.
+     * @param {onProgressCallback} onProgress - Unsupported in this loader.
+     * @param {onErrorCallback} onError - Executed when errors occur.
+     * @return {Texture} The texture.
+     */
+    load(url, onLoad, onProgress, onError) {
+      const texture = new Texture();
+      const loader = new ImageLoader(this.manager);
+      loader.setCrossOrigin(this.crossOrigin);
+      loader.setPath(this.path);
+      loader.load(url, function(image) {
+        texture.image = image;
+        texture.needsUpdate = true;
+        if (onLoad !== void 0) {
+          onLoad(texture);
+        }
+      }, onProgress, onError);
+      return texture;
+    }
+  };
   var Light = class extends Object3D {
     /**
      * Constructs a new light.
@@ -30412,6 +30589,45 @@ void main() {
   ground.position.y = -0.36;
   ground.receiveShadow = true;
   scene.add(ground);
+  var pbrLoader = new TextureLoader();
+  pbrLoader.setCrossOrigin("anonymous");
+  var pbrTextureCache = /* @__PURE__ */ new Map();
+  function loadFarmPbr(asset, material, repeatX, repeatY, normalStrength = 0.32) {
+    const root = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/" + asset + "/" + asset + "_";
+    const configure = (texture, kind) => {
+      texture.wrapS = RepeatWrapping;
+      texture.wrapT = RepeatWrapping;
+      texture.repeat.set(repeatX, repeatY);
+      texture.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+      if (kind === "diff") texture.colorSpace = SRGBColorSpace;
+      return texture;
+    };
+    const load = (kind, property) => {
+      const url = root + kind + "_1k.jpg";
+      let pending = pbrTextureCache.get(url);
+      if (!pending) {
+        pending = new Promise((resolve) => {
+          pbrLoader.load(url, resolve, void 0, (error) => {
+            console.warn("Optional PBR texture unavailable:", asset, kind, error);
+            resolve(null);
+          });
+        });
+        pbrTextureCache.set(url, pending);
+      }
+      pending.then((texture) => {
+        if (!texture) return;
+        material[property] = configure(texture.clone(), kind);
+        material.needsUpdate = true;
+      });
+    };
+    load("diff", "map");
+    load("nor_gl", "normalMap");
+    load("rough", "roughnessMap");
+    if (material.normalScale) material.normalScale.set(normalStrength, normalStrength);
+    material.roughness = 0.96;
+    material.needsUpdate = true;
+  }
+  loadFarmPbr("grass_ground", grass, Math.round(ISLAND_WIDTH * 1.5 / 2.5), Math.round(ISLAND_DEPTH * 1.5 / 2.5), 0.24);
   var grid = new Group();
   scene.add(grid);
   var plotViews = [];
@@ -30423,8 +30639,11 @@ void main() {
   var wetTilledTexture = makeFarmTexture("#4b3428", ["#674832", "#39271e", "#78543b", "#54382a"], 83, "soil");
   var tilledSoil = mat("#ffffff");
   tilledSoil.map = tilledTexture;
-  var wetTilledSoil = mat("#ffffff");
+  var wetTilledSoil = mat("#b8a99a");
   wetTilledSoil.map = wetTilledTexture;
+  var fieldTextureRepeatX = Math.max(1, Math.round(FIELD_HALF_SIZE * 2 / 2));
+  loadFarmPbr("farm_furrows", tilledSoil, fieldTextureRepeatX, 0.8, 0.22);
+  loadFarmPbr("farm_furrows", wetTilledSoil, fieldTextureRepeatX, 0.8, 0.16);
   var ridgeMat = new MeshStandardMaterial({ color: "#a27650", roughness: 1, metalness: 0 });
   var ridgeShadeMat = new MeshStandardMaterial({ color: "#39271e", roughness: 1, metalness: 0 });
   var ridgeHighlightMat = new MeshStandardMaterial({ color: "#c09264", roughness: 1, metalness: 0 });
