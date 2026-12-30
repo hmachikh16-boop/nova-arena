@@ -1112,13 +1112,19 @@ function addCattleFarm(){
   const headPivot=new THREE.Group();headPivot.position.set(0,1.52,.82);cow.add(headPivot);
   const skull=part(new THREE.SphereGeometry(.38,14,11),coatMaterial,0,.02,.12,headPivot);skull.scale.set(.78,.9,.92);
   const muzzleMesh=part(new THREE.SphereGeometry(.25,12,9),muzzleMaterial,0,-.17,.43,headPivot);muzzleMesh.scale.set(1.08,.7,.72);
+  const ears=[],eyes=[];
   for(const side of [-1,1]){
-   const ear=part(new THREE.SphereGeometry(.19,9,7),coatMaterial,side*.32,.12,.02,headPivot);ear.scale.set(1.5,.42,.7);ear.rotation.z=side*.22;
+   const earPivot=new THREE.Group();earPivot.position.set(side*.3,.12,.02);headPivot.add(earPivot);
+   const ear=part(new THREE.SphereGeometry(.19,10,8),coatMaterial,side*.06,0,0,earPivot);ear.scale.set(1.5,.42,.7);ear.rotation.z=side*.22;
+   const innerEar=part(new THREE.SphereGeometry(.115,8,6),muzzleMaterial,side*.065,-.012,.035,earPivot);innerEar.scale.set(1.25,.35,.65);
+   ears.push({pivot:earPivot,side});
    const hornMesh=part(new THREE.ConeGeometry(.075,.28,7),horn,side*.22,.43,.05,headPivot);hornMesh.rotation.z=side*-.24;
-   part(new THREE.SphereGeometry(.052,8,7),mat('#211f1c'),side*.19,.13,.36,headPivot);
+   const eye=part(new THREE.SphereGeometry(.052,8,7),mat('#211f1c'),side*.19,.13,.36,headPivot);
    part(new THREE.SphereGeometry(.025,7,6),mat('#f5e7d0'),side*.205,.15,.385,headPivot);
+   eyes.push(eye);
    part(new THREE.SphereGeometry(.035,7,6),mat('#754c46'),side*.105,-.17,.62,headPivot);
   }
+  const jaw=part(new THREE.SphereGeometry(.19,10,7),muzzleMaterial,0,-.29,.35,headPivot);jaw.scale.set(1,.36,.8);
   // Four articulated legs with separate lower joints and hooves.
   const legs=[];
   for(const [lx,lz] of [[-.48,.42],[.48,.42],[-.48,-.42],[.48,-.42]]){
@@ -1131,11 +1137,12 @@ function addCattleFarm(){
   }
   // Udder, teats, and a flexible tail make the silhouette read as a dairy cow.
   const udder=part(new THREE.SphereGeometry(.2,10,8),muzzleMaterial,0,.77,.02);udder.scale.set(1,.7,1.2);
-  for(const [ux,uz] of [[-.1,.1],[.1,.1],[-.1,-.1],[.1,-.1]])part(new THREE.CylinderGeometry(.025,.022,.12,6),pink,ux,.63,uz);
+  const teats=[];
+  for(const [ux,uz] of [[-.1,.1],[.1,.1],[-.1,-.1],[.1,-.1]])teats.push(part(new THREE.CylinderGeometry(.025,.022,.12,6),pink,ux,.63,uz));
   const tailPivot=new THREE.Group();tailPivot.position.set(0,1.28,-.92);cow.add(tailPivot);
   const tailStem=part(new THREE.CylinderGeometry(.035,.05,.62,7),spotMaterial,0,-.3,-.06,tailPivot);tailStem.rotation.x=-.24;
   const tailTuft=part(new THREE.SphereGeometry(.105,8,7),spotMaterial,0,-.62,-.11,tailPivot);tailTuft.scale.set(.72,1.45,.72);
-  return {group:cow,head:headPivot,tail:tailPivot,legs,phase:index*2.17,homeX:x,homeZ:z,targetX:x,targetZ:z,state:index%3===0?'graze':'walk',stateTimer:2.5+index*.8,roamX:1.15+(index%2)*.35,roamZ:1.35,speed:.52+(index%3)*.07,turn};
+  return {group:cow,head:headPivot,jaw,ears,eyes,udder,teats,tail:tailPivot,legs,phase:index*2.17,homeX:x,homeZ:z,targetX:x,targetZ:z,state:index%3===0?'graze':'walk',stateTimer:2.5+index*.8,roamX:1.15+(index%2)*.35,roamZ:1.35,speed:.52+(index%3)*.07,turn,blinkAt:3+index*1.7,blink:0};
  };
  const cows=[makeCow(58.8,5.5,.9,.3,0),makeCow(64.2,7.4,1.02,-.35,1),makeCow(70.1,5.6,.88,.65,2),makeCow(60.5,12.2,.92,-.2,3)];
  cattleActors=cows;
@@ -2380,8 +2387,8 @@ function animate(now=0){requestAnimationFrame(animate);if(now-lastRenderTime<FRA
    const distance=Math.hypot(dx,dz);
    if(distance>.16){
     const step=Math.min(distance,cow.speed*delta);
-    cow.group.position.x+=dx/distance*step;
-    cow.group.position.z+=dz/distance*step;
+    cow.group.position.x=THREE.MathUtils.clamp(cow.group.position.x+dx/distance*step,56.1,74.8);
+    cow.group.position.z=THREE.MathUtils.clamp(cow.group.position.z+dz/distance*step,-10.8,15.2);
     cow.group.rotation.y=Math.atan2(dx,dz);
     stride=Math.sin(t*cow.speed*5+cow.phase);
    }else if(cow.state==='walk'){
@@ -2391,11 +2398,24 @@ function animate(now=0){requestAnimationFrame(animate);if(now-lastRenderTime<FRA
   const grazing=cow.state==='graze';
   const drinking=cow.state==='drink';
   const resting=cow.state==='rest';
+  // Lightweight herd spacing prevents cows from clipping through one another.
+  for(const other of cattleActors){
+   if(other===cow)continue;
+   const sx=cow.group.position.x-other.group.position.x,sz=cow.group.position.z-other.group.position.z,dist=Math.hypot(sx,sz);
+   if(dist>0&&dist<1.18){const push=(1.18-dist)*delta*1.15;cow.group.position.x=THREE.MathUtils.clamp(cow.group.position.x+sx/dist*push,56.1,74.8);cow.group.position.z=THREE.MathUtils.clamp(cow.group.position.z+sz/dist*push,-10.8,15.2)}
+  }
   cow.group.position.y=resting?-.045:.012+Math.abs(stride)*.018;
-  cow.group.rotation.z=walking?Math.sin(t*3+cow.phase)*.012:0;
+  cow.group.rotation.z=walking?Math.sin(t*3+cow.phase)*.012:Math.sin(t*.55+cow.phase)*.004;
   const headTarget=grazing?.48:drinking?.72:resting?.2:Math.sin(t*.8+cow.phase)*.035;
   cow.head.rotation.x=headTarget+Math.sin(t*1.65+cow.phase)*.025;
   cow.head.rotation.z=Math.sin(t*.72+cow.phase)*.04;
+  cow.jaw.rotation.x=grazing?Math.max(0,Math.sin(t*4.2+cow.phase))*.16:drinking?Math.sin(t*2.8+cow.phase)*.035:Math.sin(t*.8+cow.phase)*.012;
+  cow.ears.forEach(ear=>{ear.pivot.rotation.z=ear.side*(.05+Math.sin(t*1.7+cow.phase+ear.side)*.08+(Math.sin(t*5.3+cow.phase*2)>.94?.12:0))});
+  cow.blink-=delta;
+  if(cow.blink<=0){cow.blinkAt-=delta;if(cow.blinkAt<=0){cow.blink=.16;cow.blinkAt=3.4+(i%3)*1.35}}
+  const eyeScale=cow.blink>0?.12:1;
+  cow.eyes.forEach(eye=>{eye.scale.y=eyeScale});
+  cow.udder.rotation.z=walking?Math.sin(t*cow.speed*5+cow.phase)*.055:Math.sin(t*.9+cow.phase)*.018;
   cow.tail.rotation.x=-.12+Math.sin(t*2.1+cow.phase)*.38;
   cow.tail.rotation.z=Math.sin(t*1.55+cow.phase)*.18;
   cow.legs.forEach((leg,j)=>{
