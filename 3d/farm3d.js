@@ -118,7 +118,42 @@ function makeFarmTexture(base,tones,seed,style='speckle'){
  texture.anisotropy= Math.min(4,renderer.capabilities.getMaxAnisotropy());
  return texture;
 }
-const grassTexture=makeFarmTexture('#719653',['#a3c779','#5b8248','#c0cc82','#456e3d','#86ad60'],17);
+function makeIslandMeadowTexture(){
+ const size=512,canvas=document.createElement('canvas');canvas.width=size;canvas.height=size;
+ const ctx=canvas.getContext('2d');ctx.fillStyle='#718e50';ctx.fillRect(0,0,size,size);
+ let state=20261230;const rand=()=>{state=(state*1664525+1013904223)>>>0;return state/4294967296};
+ /* Soft, irregular color fields add natural variation without changing the island geometry. */
+ const patchColors=['#a1b96c','#587b43','#879f59','#b0b978','#496d3c','#8da565'];
+ for(let i=0;i<34;i++){
+  const x=48+rand()*(size-96),y=48+rand()*(size-96),rx=22+rand()*68,ry=16+rand()*54;
+  ctx.save();ctx.translate(x,y);ctx.rotate(rand()*Math.PI);ctx.scale(1,ry/rx);
+  const gradient=ctx.createRadialGradient(0,0,rx*.08,0,0,rx);
+  gradient.addColorStop(0,patchColors[i%patchColors.length]);
+  gradient.addColorStop(.68,patchColors[i%patchColors.length]);
+  gradient.addColorStop(1,'#718e50');
+  ctx.globalAlpha=.13+rand()*.12;ctx.fillStyle=gradient;
+  ctx.beginPath();ctx.ellipse(0,0,rx,rx,0,0,Math.PI*2);ctx.fill();ctx.restore();
+ }
+ /* Fine soil/grass flecks keep the surface detailed when viewed close up. */
+ for(let i=0;i<10500;i++){
+  const tone=['#c1ca83','#d0d29a','#45683a','#527542','#9db36b'][Math.floor(rand()*5)];
+  ctx.globalAlpha=.09+rand()*.2;ctx.fillStyle=tone;
+  const x=rand()*size,y=rand()*size,s=.45+rand()*1.7;
+  ctx.fillRect(x,y,s,s*.7);
+ }
+ for(let i=0;i<2300;i++){
+  ctx.globalAlpha=.12+rand()*.2;ctx.strokeStyle=rand()>.5?'#d0d79a':'#3f6738';
+  ctx.lineWidth=.45+rand()*.55;
+  const x=rand()*size,y=rand()*size,len=2+rand()*5;
+  ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+(rand()-.5)*len,y-len);ctx.stroke();
+ }
+ ctx.globalAlpha=1;
+ const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;
+ texture.wrapS=THREE.RepeatWrapping;texture.wrapT=THREE.RepeatWrapping;
+ texture.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
+ return texture;
+}
+const grassTexture=makeIslandMeadowTexture();
 const soilTexture=makeFarmTexture('#805237',['#b17c4e','#573a29','#d09a62','#70452d','#936344'],31,'soil');
 const pathTexture=makeFarmTexture('#c6ad7c',['#e1ce9e','#9b8862','#f0dcb0','#887553','#b9a178'],53);
 const grass=mat('#ffffff');grass.map=grassTexture;
@@ -126,7 +161,7 @@ const grassLight=mat('#91aa69'),soil=mat('#ffffff');soil.map=soilTexture;
 soil.map.repeat.set(1.2,1.2);
 const soilDark=mat('#4d3024'),wood=mat('#895633'),woodLight=mat('#c18b4e'),leaf=mat('#477a3d'),leafLight=mat('#8eb85b'),stone=mat('#969b88'),water=mat('#58b7cf',.22),weedMat=mat('#9caf4d');
 const pathMaterial=mat('#ffffff');pathMaterial.map=pathTexture;pathMaterial.map.repeat.set(3,1);
-grassTexture.repeat.set(10,10);
+grassTexture.repeat.set(160,140);
 const ground=new THREE.Mesh(new THREE.BoxGeometry(ISLAND_WIDTH*1.5,.65,ISLAND_DEPTH*1.5),grass);ground.position.y=-.36;ground.receiveShadow=true;scene.add(ground);
 
 
