@@ -1782,9 +1782,10 @@ function startFarmJob(type){
  const indices=[...selectedPlots].filter(i=>{const p=game.plots[i];return type==='plow'?!p.crop&&!p.tilled:type==='plant'?p.tilled&&!p.crop&&!p.weed&&game.seeds>0:isRipe(p)});
  if(!indices.length){say('لا توجد قطع مناسبة لهذه المهمة في التحديد.');return}
  if(type==='plant'&&game.seeds<indices.length){say('تحتاج إلى '+indices.length+' بذرة لإكمال زراعة كل القطع المحددة.');return}
- farmJob={type,plots:indices,index:0,progress:0,elapsed:0,from:null};
- tractorActor.visible=type==='plow';
- workerActors.forEach(w=>w.group.visible=type!=='plow');
+ farmJob={type,plots:indices,index:0,progress:0,workerStarts:[],tractorStart:new THREE.Vector3(-12.75,.02,6.25)};
+ tractorActor.position.copy(farmJob.tractorStart);
+ workerActors.forEach((w,i)=>{w.group.visible=type!=='plow';w.group.position.set(-12.75+i*.75,.02,6.25);});
+ farmJob.workerStarts=workerActors.map(w=>w.group.position.clone());
  farmJobStatus.classList.add('visible');farmJobStatus.querySelector('span').textContent=type==='plow'?'الجرار يستعد لحرث الأرض':type==='plant'?'العمال يستعدون لزراعة البذور':'العمال يستعدون للحصاد';
  farmJobStatus.querySelector('em').style.width='0%';
  say(type==='plow'?'بدأ الجرار بالتوجه إلى الأرض المحددة.':type==='plant'?'وصل العمال لبدء الزراعة.':'وصل العمال لبدء الحصاد.');
@@ -1792,15 +1793,15 @@ function startFarmJob(type){
 function updateFarmJob(delta,t){
  if(!farmJob)return;
  const job=farmJob,plot=plotViews[job.plots[job.index]],target=plot.group.position;
- const duration=job.type==='plow'?2.15:1.45;
+ const duration=job.type==='plow'?2.35:1.8;
  job.progress=Math.min(1,job.progress+delta/duration);
- const x=target.x,z=target.z;
+ const x=target.x,z=target.z,ease=job.progress*job.progress*(3-2*job.progress);
  if(job.type==='plow'){
-  tractorActor.position.set(x+Math.sin(job.progress*Math.PI*2)*.22,.02,z+Math.cos(job.progress*Math.PI*2)*.28);
-  tractorActor.rotation.y=Math.PI/2+Math.sin(job.progress*Math.PI*2)*.08;
-  tractorWheels.forEach(w=>w.rotation.z+=delta*5.2);
+  tractorActor.position.set(THREE.MathUtils.lerp(job.tractorStart.x,x,ease),.02,THREE.MathUtils.lerp(job.tractorStart.z,z,ease));
+  tractorActor.rotation.y=Math.atan2(x-job.tractorStart.x,z-job.tractorStart.z);
+  tractorWheels.forEach(w=>w.rotation.y+=delta*5.2);
  }else{
-  workerActors.forEach((w,i)=>{const offset=i===0?-.28:.28;w.group.position.set(x+offset,.02,z+(i===0?-.2:.2));w.group.rotation.y=Math.sin(t*1.5+w.phase)*.12;w.arms.forEach((a,j)=>{a.rotation.x=Math.sin(t*5+w.phase+j)*.5;a.rotation.z=(j===0?-.3:.3)+Math.sin(t*4+w.phase)*.12});w.legs.forEach((l,j)=>{l.rotation.x=Math.sin(t*5+w.phase+j*Math.PI)*.16})});
+  workerActors.forEach((w,i)=>{const offset=i===0?-.28:.28,from=job.workerStarts[i]||w.group.position;w.group.position.set(THREE.MathUtils.lerp(from.x,x+offset,ease),.02,THREE.MathUtils.lerp(from.z,z+(i===0?-.2:.2),ease));w.group.rotation.y=Math.atan2(x-from.x,z-from.z)+Math.sin(t*1.5+w.phase)*.12;w.arms.forEach((a,j)=>{a.rotation.x=Math.sin(t*5+w.phase+j)*.5;a.rotation.z=(j===0?-.3:.3)+Math.sin(t*4+w.phase)*.12});w.legs.forEach((l,j)=>{l.rotation.x=Math.sin(t*5+w.phase+j*Math.PI)*.16})});
  }
  farmJobStatus.querySelector('span').textContent=(job.type==='plow'?'الجرار يحرث':job.type==='plant'?'العمال يزرعون':'العمال يحصدون')+' · '+(job.index+1)+' / '+job.plots.length;
  farmJobStatus.querySelector('em').style.width=((job.index+job.progress)/job.plots.length*100)+'%';
@@ -1809,7 +1810,7 @@ function updateFarmJob(delta,t){
   if(job.type==='plow'){p.tilled=true;p.water=0}
   else if(job.type==='plant'){p.crop=true;p.kind=selectedCrop;p.age=0;p.water=0;game.seeds--}
   else{const crop=crops[p.kind]||crops.wheat;p.crop=false;p.age=0;p.water=0;p.fertility=Math.max(0,p.fertility-15);game.stock++;game.stockValue+=crop.value}
-  job.index++;job.progress=0;
+  job.index++;job.progress=0;job.tractorStart=tractorActor.position.clone();job.workerStarts=workerActors.map(w=>w.group.position.clone());
   if(job.index>=job.plots.length){
    const completed=job.plots.length;farmJob=null;tractorActor.visible=false;workerActors.forEach(w=>w.group.visible=false);
    farmJobStatus.classList.remove('visible');refreshPlots();selectedPlots.clear();showFarmSelection();
@@ -1912,8 +1913,8 @@ function showFarmSelection(){
  const count=selectedPlots.size;
  farmActionPanel.classList.toggle('visible',count>0);
  farmActionPanel.querySelector('#farmSelectionCount').textContent=count+' قطع';
- const indices=[...selectedPlots],hasEmpty=indices.some(i=>!game.plots[i].crop),hasTilled=indices.some(i=>game.plots[i].tilled&&!game.plots[i].crop),hasRipe=indices.some(i=>isRipe(game.plots[i]));
- farmActionPanel.querySelector('[data-job="plow"]').hidden=!hasEmpty;
+ const indices=[...selectedPlots],hasUntilled=indices.some(i=>!game.plots[i].crop&&!game.plots[i].tilled),hasTilled=indices.some(i=>game.plots[i].tilled&&!game.plots[i].crop&&!game.plots[i].weed),hasRipe=indices.some(i=>isRipe(game.plots[i]));
+ farmActionPanel.querySelector('[data-job="plow"]').hidden=!hasUntilled;
  farmActionPanel.querySelector('[data-job="plant"]').hidden=!hasTilled;
  farmActionPanel.querySelector('[data-job="harvest"]').hidden=!hasRipe;
  farmActionPanel.querySelector('#farmSelectionHint').textContent='المحصول المختار: '+crops[selectedCrop].name+' · اختر المهمة المطلوبة';
