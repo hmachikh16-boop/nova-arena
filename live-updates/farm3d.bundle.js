@@ -31435,22 +31435,34 @@ void main() {
     box(barn, 1.28, 0.09, 0.12, woodLight, 0, 4.31, 3.18);
     for (let x = -4.1; x <= 4.11; x += 0.52) box(barn, 0.045, 3.25, 0.055, woodLight, x, 2.05, 3.06);
     for (const side of [-1, 1]) {
-      const roof = box(barn, 5, 0.2, 7.1, mat("#82483a"), side * 2.2, 4.12, 0);
-      roof.rotation.z = -side * 0.48;
-      box(barn, 0.14, 0.2, 7.2, woodLight, side * 4.48, 3.3, 0);
+      const roof = box(barn, 4.75, 0.2, 7.1, mat("#82483a"), side * 2.3, 4.55, 0);
+      roof.rotation.z = -side * 0.32;
+      box(barn, 0.14, 0.18, 7.2, woodLight, side * 4.62, 3.8, 0);
       box(barn, 0.16, 3.5, 0.18, woodLight, side * 4.32, 2.05, 3.08);
       for (const z of [-3.35, 3.35]) {
-        const rafter = box(barn, 2.62, 0.13, 0.14, woodLight, side * 2.25, 4.13, z);
-        rafter.rotation.z = -side * 0.48;
+        const rafter = box(barn, 4.75, 0.13, 0.14, woodLight, side * 2.3, 4.55, z);
+        rafter.rotation.z = -side * 0.32;
       }
     }
-    box(barn, 0.28, 0.22, 7.28, woodLight, 0, 5.28, 0);
-    box(barn, 0.38, 0.09, 7.34, mat("#a86a4a"), 0, 5.39, 0);
-    const gable = new Mesh(new ConeGeometry(4.55, 2.25, 4), wood);
-    gable.rotation.y = Math.PI / 4;
-    gable.position.set(0, 4.85, 2.98);
-    gable.scale.set(1, 0.55, 0.12);
-    barn.add(gable);
+    box(barn, 0.3, 0.2, 7.28, woodLight, 0, 5.3, 0);
+    box(barn, 0.4, 0.08, 7.34, mat("#a86a4a"), 0, 5.41, 0);
+    const gableShape = new Shape();
+    gableShape.moveTo(-4.42, 0);
+    gableShape.lineTo(4.42, 0);
+    gableShape.lineTo(0, 1.52);
+    gableShape.closePath();
+    const gableGeo = new ShapeGeometry(gableShape);
+    const frontGable = new Mesh(gableGeo, wood);
+    frontGable.position.set(0, 3.78, 3.075);
+    frontGable.castShadow = true;
+    frontGable.receiveShadow = true;
+    barn.add(frontGable);
+    const rearGable = new Mesh(gableGeo, wood);
+    rearGable.position.set(0, 3.78, -3.075);
+    rearGable.rotation.y = Math.PI;
+    rearGable.castShadow = true;
+    rearGable.receiveShadow = true;
+    barn.add(rearGable);
     box(barn, 3.15, 2.55, 0.12, soilDark, 0, 1.62, 3.13);
     for (const side of [-1, 1]) {
       box(barn, 1.48, 2.45, 0.14, woodLight, side * 0.78, 1.62, 3.22);
