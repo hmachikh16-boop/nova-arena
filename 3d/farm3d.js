@@ -1790,14 +1790,14 @@ const exhaustCap=box(exhaust,.09,.025,.08,tractorDark,0,.39,0);
 const tractorWheels=[];
 for(const z of [-.43,.43]){
  for(const [front,radius] of [[-.39,.27],[.43,.19]]){
-  const wheelGroup=new THREE.Group();wheelGroup.position.set(0,radius,z);tractorActor.add(wheelGroup);
+  const wheelGroup=new THREE.Group();wheelGroup.position.set(0,radius,front);tractorActor.add(wheelGroup);
   const tire=new THREE.Mesh(new THREE.CylinderGeometry(radius,radius,.16,16,1),tractorRubber);tire.rotation.z=Math.PI/2;wheelGroup.add(tire);
   const rim=new THREE.Mesh(new THREE.CylinderGeometry(radius*.56,radius*.56,.174,12),tractorRim);rim.rotation.z=Math.PI/2;wheelGroup.add(rim);
   const hub=new THREE.Mesh(new THREE.CylinderGeometry(radius*.22,radius*.22,.185,10),tractorDark);hub.rotation.z=Math.PI/2;wheelGroup.add(hub);
   for(let tread=0;tread<12;tread++){
    const angle=tread*Math.PI/6;
-   const lug=box(wheelGroup,.075,.055,.19,tractorDark,Math.cos(angle)*radius,Math.sin(angle)*radius,0);
-   lug.rotation.z=angle;
+   const lug=box(wheelGroup,.19,.075,.055,tractorDark,0,Math.cos(angle)*radius,Math.sin(angle)*radius);
+   lug.rotation.x=angle;
   }
   tractorWheels.push(wheelGroup);
  }
