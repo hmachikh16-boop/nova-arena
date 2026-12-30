@@ -1581,7 +1581,7 @@ function addCattleFarm(){
  for(let y=.6;y<2;y+=.48)box(toolShed,1.75,.07,.48,woodLight,-.12,y,-.15);
  for(let i=0;i<3;i++){const shaft=box(toolShed,.06,1.18,.06,woodLight,-.75+i*.52,.82,.18);shaft.rotation.z=(i-1)*.1;box(toolShed,.34,.09,.08,stone,-.75+i*.52,1.42,.18)}
  /* Four detailed stylized cows in the fenced pasture. */
- const cowSpots=mat('#51463c'),cowWhite=mat('#eee8d8'),cowCream=mat('#d7c7a5'),muzzle=mat('#c98979'),horn=mat('#d8c59c'),hoof=mat('#51443a'),pink=mat('#b97870');
+ const cowSpots=mat('#49382f'),cowWhite=mat('#f5f0e3'),cowCream=mat('#e7d8ba'),muzzle=mat('#d99587'),horn=mat('#e0cfaa'),hoof=mat('#493b32'),pink=mat('#c98278');
  const makeCow=(x,z,scale,turn,index)=>{
   const cow=new THREE.Group();
   const coatMaterial=[cowWhite,cowCream,mat('#eadcc5'),mat('#f2eee3')][index%4];
@@ -1589,17 +1589,20 @@ function addCattleFarm(){
   const muzzleMaterial=[muzzle,mat('#b97970'),mat('#c58d80'),mat('#d09a8d')][index%4];cow.position.set(x,0,z);cow.rotation.y=turn;cow.scale.setScalar(scale);ranch.add(cow);
   const part=(geo,material,px,py,pz,parent=cow)=>{const m=new THREE.Mesh(geo,material);m.position.set(px,py,pz);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m};
   const body=part(new THREE.SphereGeometry(.78,24,18),coatMaterial,0,1.08,0);body.scale.set(1.16,.66,.82);
-  // A smoother shoulder-to-rump silhouette gives the cow a fuller, less toy-like torso.
-  const shoulder=part(new THREE.SphereGeometry(.43,18,14),coatMaterial,0,1.16,.47);shoulder.scale.set(.82,.78,.78);
-  const rump=part(new THREE.SphereGeometry(.43,18,14),coatMaterial,0,1.15,-.47);rump.scale.set(.86,.78,.82);
-  // Large irregular coat patches on both visible flanks.
+  // Compact shoulder and rump blend into the torso without creating oversized bulges.
+  const shoulder=part(new THREE.SphereGeometry(.43,18,14),coatMaterial,0,1.15,.43);shoulder.scale.set(.76,.7,.72);
+  const rump=part(new THREE.SphereGeometry(.43,18,14),coatMaterial,0,1.14,-.43);rump.scale.set(.8,.7,.74);
+  // Flat, irregular markings sit on the coat surface on both flanks instead of floating as round blobs.
   const coatPatterns=[
-   [[-.56,.35,[.18,.72,.82]],[.34,.34,[.22,.62,.7]],[-.28,-.34,[.2,.65,.78]],[.56,-.22,[.16,.58,.7]]],
-   [[-.48,.38,[.2,.66,.78]],[.42,.28,[.2,.72,.68]],[-.18,-.38,[.17,.58,.8]],[.62,-.12,[.18,.62,.72]]],
-   [[-.62,.28,[.17,.62,.8]],[.2,.4,[.24,.68,.72]],[-.34,-.3,[.2,.72,.76]],[.5,-.3,[.17,.56,.7]]],
-   [[-.5,.3,[.22,.7,.8]],[.38,.4,[.18,.6,.7]],[-.22,-.4,[.18,.62,.78]],[.6,-.2,[.2,.68,.72]]]
+   [[-.48,1.28,.58,.9,.72],[.22,1.31,.62,.82,.78],[.58,1.22,.48,.62,.68]],
+   [[-.42,1.29,.6,.82,.74],[.34,1.3,.57,.9,.66],[.66,1.2,.43,.62,.72]],
+   [[-.56,1.24,.54,.78,.76],[.12,1.32,.62,1.02,.7],[.54,1.25,.56,.72,.82]],
+   [[-.46,1.3,.6,.92,.68],[.28,1.25,.59,.78,.78],[.65,1.22,.45,.64,.7]]
   ][index%4];
-  for(const [px,pz,sz] of coatPatterns){const patch=part(new THREE.SphereGeometry(.3,14,10),spotMaterial,px,1.34,pz);patch.scale.set(...sz);}
+  for(const side of [-1,1])for(const [px,py,pz,sx,sy] of coatPatterns){
+   const patch=part(new THREE.SphereGeometry(.3,14,10),spotMaterial,px,py,side*pz);
+   patch.scale.set(sx,sy,.12);
+  }
   const neck=part(new THREE.SphereGeometry(.34,12,10),coatMaterial,0,1.34,.61);neck.scale.set(.72,.98,.72);
   const headPivot=new THREE.Group();headPivot.position.set(0,1.52,.82);cow.add(headPivot);
   const skull=part(new THREE.SphereGeometry(.35,14,11),coatMaterial,0,.02,.12,headPivot);skull.scale.set(.76,.86,.88);
@@ -3245,10 +3248,10 @@ function animate(now=0){requestAnimationFrame(animate);if(now-lastRenderTime<FRA
   cow.tailTip.rotation.x=Math.sin(t*2.1+cow.phase-.65)*.22;
   cow.tailTip.rotation.z=Math.sin(t*1.55+cow.phase-.7)*.24;
   const breath=Math.sin(t*1.25+cow.phase);
-  cow.body.scale.y=.76+breath*.018;
-  cow.body.scale.x=1.32+breath*.008;
-  cow.shoulder.scale.y=.9+breath*.012;
-  cow.rump.scale.y=.88+breath*.01;
+  cow.body.scale.y=.66+breath*.012;
+  cow.body.scale.x=1.16+breath*.006;
+  cow.shoulder.scale.y=.7+breath*.008;
+  cow.rump.scale.y=.7+breath*.007;
   cow.bell.rotation.z=walking?Math.sin(t*4.6+cow.phase)*.075:Math.sin(t*1.2+cow.phase)*.025;
   cow.legs.forEach((leg,j)=>{
    const oldHip=leg.hip.rotation.x,oldKnee=leg.knee.rotation.x,oldHoof=leg.hoof.rotation.x;
