@@ -32205,7 +32205,7 @@ void main() {
         const sole = part(new CylinderGeometry(0.092, 0.098, 0.025, 10), mat("#302a25"), 0, -0.462, 0.018, knee);
         sole.rotation.x = 0.06;
         part(new SphereGeometry(0.07, 8, 6), hoof, 0, -0.39, -0.07, knee).scale.set(1, 0.55, 1);
-        legs.push({ hip, knee, front: lz > 0, side: lx });
+        legs.push({ hip, knee, hoof: hoofMesh, front: lz > 0, side: lx, phase: (lx > 0 ? Math.PI : 0) + (lz > 0 ? 0 : Math.PI) });
       }
       const udder = part(new SphereGeometry(0.2, 14, 10), muzzleMaterial, 0, 0.77, 0.02);
       udder.scale.set(1.04, 0.74, 1.22);
@@ -32240,7 +32240,7 @@ void main() {
       const bell = part(new SphereGeometry(0.11, 10, 8), bellMetal, 0, -0.08, 0, bellPivot);
       bell.scale.set(0.8, 1.15, 0.65);
       part(new SphereGeometry(0.035, 8, 6), detailDark, 0, -0.17, 0, bellPivot);
-      return { group: cow, body, head: headPivot, jaw, ears, eyes, nostrils, udder, teats, tail: tailPivot, tailTip: tailTipPivot, bell: bellPivot, legs, phase: index * 2.17, homeX: x, homeZ: z, targetX: x, targetZ: z, state: "travel", activity: index % 3 === 0 ? "graze" : index % 3 === 1 ? "drink" : "rest", stateTimer: 0, restBlend: 0, fedDay: 0, milkReady: false, roamX: 1.15 + index % 2 * 0.35, roamZ: 1.35, speed: 0.52 + index % 3 * 0.07, turn, blinkAt: 3 + index * 1.7, blink: 0 };
+      return { group: cow, body, shoulder, rump, neck, head: headPivot, jaw, ears, eyes, nostrils, udder, teats, tail: tailPivot, tailTip: tailTipPivot, bell: bellPivot, legs, phase: index * 2.17, homeX: x, homeZ: z, targetX: x, targetZ: z, state: "travel", activity: index % 3 === 0 ? "graze" : index % 3 === 1 ? "drink" : "rest", stateTimer: 0, restBlend: 0, fedDay: 0, milkReady: false, roamX: 1.15 + index % 2 * 0.35, roamZ: 1.35, speed: 0.52 + index % 3 * 0.07, turn, blinkAt: 3 + index * 1.7, blink: 0, weightShift: 0 };
     };
     const cows = [makeCow(58.8, 5.5, 0.9, 0.3, 0), makeCow(64.2, 7.4, 1.02, -0.35, 1), makeCow(70.1, 5.6, 0.88, 0.65, 2), makeCow(60.5, 12.2, 0.92, -0.2, 3)];
     cattleActors = cows;
@@ -34758,15 +34758,21 @@ void main() {
         }
       }
       cow.restBlend += ((resting ? 1 : 0) - cow.restBlend) * Math.min(1, delta * 2.2);
-      p.y = 0.012 + Math.abs(stride) * 0.035 - cow.restBlend * 0.28;
-      cow.group.rotation.z = walking ? Math.sin(t * 3.2 + cow.phase) * 0.022 : Math.sin(t * 0.85 + cow.phase) * 9e-3;
+      const gait = Math.sin(t * 6.2 + cow.phase), idleShift = Math.sin(t * 0.72 + cow.phase) * 0.018;
+      cow.weightShift += ((walking ? 0 : Math.sin(t * 0.58 + cow.phase) * 0.035) - cow.weightShift) * Math.min(1, delta * 1.8);
+      p.y = 0.012 + (walking ? Math.abs(gait) * 0.042 : Math.abs(idleShift) * 0.3) - cow.restBlend * 0.28;
+      cow.group.rotation.z = walking ? Math.sin(t * 3.1 + cow.phase) * 0.032 : idleShift * 0.55;
+      cow.group.rotation.x = walking ? Math.sin(t * 6.2 + cow.phase + Math.PI / 2) * 0.018 : Math.sin(t * 0.66 + cow.phase) * 8e-3;
+      cow.group.rotation.y += Math.sin(t * 0.45 + cow.phase) * 7e-4;
       const look = farmerDistance < 3.5 && !walking && !drinking && !grazing;
-      const headTarget = grazing ? 0.48 : drinking ? 0.48 : resting ? 0.15 : 0;
-      cow.head.rotation.x += (headTarget + Math.sin(t * 1.65 + cow.phase) * 0.025 - cow.head.rotation.x) * Math.min(1, delta * 4);
+      const headTarget = grazing ? 0.62 : drinking ? 0.72 : resting ? 0.2 : 0;
+      const grazingNod = grazing ? Math.sin(t * 2.8 + cow.phase) * 0.055 : 0;
+      cow.head.rotation.x += (headTarget + grazingNod + Math.sin(t * 1.35 + cow.phase) * 0.018 - cow.head.rotation.x) * Math.min(1, delta * (walking ? 5 : 3.2));
       const lookYaw = look ? Math.atan2(farmer.x - p.x, farmer.z - p.z) - cow.group.rotation.y : 0;
       cow.head.rotation.y = Math.atan2(Math.sin(lookYaw), Math.cos(lookYaw)) * 0.35;
       cow.head.rotation.z = Math.sin(t * 0.72 + cow.phase) * 0.04;
-      cow.jaw.rotation.x = grazing ? Math.max(0, Math.sin(t * 4.2 + cow.phase)) * 0.16 : drinking ? Math.sin(t * 2.8 + cow.phase) * 0.035 : Math.sin(t * 0.8 + cow.phase) * 0.012;
+      cow.jaw.rotation.x = grazing ? 0.035 + Math.max(0, Math.sin(t * 5.1 + cow.phase)) * 0.19 : drinking ? Math.sin(t * 2.8 + cow.phase) * 0.045 : Math.sin(t * 0.85 + cow.phase) * 0.014;
+      cow.neck.rotation.x = grazing ? Math.sin(t * 2.8 + cow.phase) * 0.025 : drinking ? 0.035 : Math.sin(t * 0.8 + cow.phase) * 8e-3;
       cow.ears.forEach((ear) => {
         ear.pivot.rotation.z = ear.side * (0.05 + Math.sin(t * 1.7 + cow.phase + ear.side) * 0.08 + (Math.sin(t * 5.3 + cow.phase * 2) > 0.94 ? 0.12 : 0));
       });
@@ -34787,32 +34793,39 @@ void main() {
         teat.rotation.z = Math.sin(t * 1.25 + cow.phase + j) * 0.025;
       });
       cow.nostrils.forEach((nostril, j) => {
-        const breath = 1 + Math.sin(t * 1.8 + cow.phase + j * 0.45) * 0.045;
-        nostril.scale.x = breath;
-        nostril.scale.y = 0.72 * breath;
+        const breath2 = 1 + Math.sin(t * 1.8 + cow.phase + j * 0.45) * 0.045;
+        nostril.scale.x = breath2;
+        nostril.scale.y = 0.72 * breath2;
       });
       cow.tail.rotation.x = -0.12 + Math.sin(t * 2.1 + cow.phase) * 0.38;
       cow.tail.rotation.z = Math.sin(t * 1.55 + cow.phase) * 0.18;
       cow.tailTip.rotation.x = Math.sin(t * 2.1 + cow.phase - 0.65) * 0.22;
       cow.tailTip.rotation.z = Math.sin(t * 1.55 + cow.phase - 0.7) * 0.24;
-      cow.body.scale.y = 0.76 + Math.sin(t * 1.35 + cow.phase) * 0.014;
-      cow.body.scale.x = 1.32 + Math.sin(t * 1.35 + cow.phase) * 6e-3;
+      const breath = Math.sin(t * 1.25 + cow.phase);
+      cow.body.scale.y = 0.76 + breath * 0.018;
+      cow.body.scale.x = 1.32 + breath * 8e-3;
+      cow.shoulder.scale.y = 0.9 + breath * 0.012;
+      cow.rump.scale.y = 0.88 + breath * 0.01;
       cow.bell.rotation.z = walking ? Math.sin(t * 6.2 + cow.phase) * 0.12 : Math.sin(t * 1.2 + cow.phase) * 0.035;
       cow.legs.forEach((leg, j) => {
-        const oldHip = leg.hip.rotation.x, oldKnee = leg.knee.rotation.x;
-        const offset = j === 0 || j === 3 ? 0 : Math.PI;
+        const oldHip = leg.hip.rotation.x, oldKnee = leg.knee.rotation.x, oldHoof = leg.hoof.rotation.x;
+        const offset = leg.phase;
         if (resting) {
           leg.hip.rotation.x = leg.front ? -0.75 : 0.85;
           leg.knee.rotation.x = leg.front ? 1.35 : -1.3;
         } else if (walking) {
-          leg.hip.rotation.x = Math.sin(t * 6.2 + cow.phase + offset) * 0.34;
-          leg.knee.rotation.x = Math.max(0, -Math.sin(t * 6.2 + cow.phase + offset)) * 0.3;
+          const legSwing = Math.sin(t * 6.2 + cow.phase + offset);
+          leg.hip.rotation.x = legSwing * 0.38;
+          leg.knee.rotation.x = Math.max(0, -legSwing) * 0.42;
+          leg.hoof.rotation.x = Math.max(0, -legSwing) * -0.16;
         } else {
           leg.hip.rotation.x = Math.sin(t * 0.8 + cow.phase + j) * 0.025;
-          leg.knee.rotation.x = 0.015;
+          leg.knee.rotation.x = 0.015 + Math.max(0, Math.sin(t * 0.9 + cow.phase + j * 1.7)) * 0.035;
+          leg.hoof.rotation.x = 0;
         }
-        leg.hip.rotation.x = oldHip + (leg.hip.rotation.x - oldHip) * Math.min(1, delta * 4);
-        leg.knee.rotation.x = oldKnee + (leg.knee.rotation.x - oldKnee) * Math.min(1, delta * 4);
+        leg.hip.rotation.x = oldHip + (leg.hip.rotation.x - oldHip) * Math.min(1, delta * 5);
+        leg.knee.rotation.x = oldKnee + (leg.knee.rotation.x - oldKnee) * Math.min(1, delta * 5);
+        leg.hoof.rotation.x = oldHoof + (leg.hoof.rotation.x - oldHoof) * Math.min(1, delta * 6);
       });
     });
     actors.forEach((a, i) => {
