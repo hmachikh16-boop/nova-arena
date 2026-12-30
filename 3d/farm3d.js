@@ -64,16 +64,15 @@ try{
  host.appendChild(renderer.domElement);
 }catch(error){host.innerHTML='<div class="webgl-error"><b>تعذر تشغيل الرسوم ثلاثية الأبعاد</b><p>تأكد من تفعيل تسريع الرسوميات في Windows وتحديث تعريف بطاقة العرض.</p><small>'+String(error.message||error)+'</small></div>';throw error}
 const controls=new OrbitControls(camera,renderer.domElement);controls.target.set(0,0,0);controls.enableDamping=true;controls.dampingFactor=.085;controls.panSpeed=.9;controls.screenSpacePanning=true;controls.enablePan=true;controls.mouseButtons={LEFT:THREE.MOUSE.PAN,MIDDLE:THREE.MOUSE.DOLLY,RIGHT:THREE.MOUSE.ROTATE};controls.minPolarAngle=.35;controls.maxPolarAngle=1.48;controls.minZoom=.0001;controls.maxZoom=2.4;controls.rotateSpeed=.8;controls.zoomSpeed=1;controls.enableRotate=true;camera.far=10000;camera.updateProjectionMatrix();controls.update();
-const CAMERA_STORAGE_KEY='terra-verde-camera-v1';
+const CAMERA_STORAGE_KEY='terra-verde-camera-v3';
 let savedCamera=null;
 try{
  const rawCamera=JSON.parse(localStorage.getItem(CAMERA_STORAGE_KEY)||'null');
  if(rawCamera&&Array.isArray(rawCamera.position)&&rawCamera.position.length===3&&rawCamera.position.every(Number.isFinite)&&
     Array.isArray(rawCamera.target)&&rawCamera.target.length===3&&rawCamera.target.every(Number.isFinite)&&
-    Number.isFinite(rawCamera.zoom)&&rawCamera.zoom>=.02&&rawCamera.zoom<=2.4&&
+    Number.isFinite(rawCamera.zoom)&&rawCamera.zoom>=.0001&&rawCamera.zoom<=2.4&&
     Math.hypot(...rawCamera.position)<500&&Math.hypot(...rawCamera.target)<180)savedCamera=rawCamera;
- // Reject the old full-island framing camera: its 3600-unit distance and tiny zoom
- // make the playable farm appear missing when the game is reopened.
+ // Versioned storage prevents legacy farm-only framing from hiding the expanded island.
  if(!savedCamera&&rawCamera){
   try{localStorage.removeItem(CAMERA_STORAGE_KEY)}catch(error){console.warn('Could not clear stale farm camera:',error)}
  }
@@ -3103,7 +3102,7 @@ function fitWholeIsland(){
  const safeZoom=Math.min(availableWidth/projectedWidth,availableHeight/projectedHeight)*.88;
  camera.zoom=THREE.MathUtils.clamp(safeZoom,.0001,2.4);
  camera.updateProjectionMatrix();
- cameraFollowEnabled=false;cameraFitOnResize=false;controls.update();
+ cameraFollowEnabled=false;cameraFitOnResize=false;controls.update();persistFarmCamera();
 }
 function rotateFarmView(direction){controls.rotateLeft(direction*Math.PI/10);controls.update();cameraFollowEnabled=false;cameraFitOnResize=false}
 cameraTools.addEventListener('click',event=>{
@@ -3112,7 +3111,8 @@ cameraTools.addEventListener('click',event=>{
  else if(action==='left'){rotateFarmView(1);say('تم تدوير المنظور لليسار.')}
  else if(action==='right'){rotateFarmView(-1);say('تم تدوير المنظور لليمين.')}
 });
-// Keep normal farm-scale framing on startup; full-island framing stays available manually.
+// First launch uses a full-island fit; later launches restore the player's saved view.
+if(!savedCamera)fitWholeIsland();
 const farmerKeyName=e=>({ArrowUp:'w',ArrowLeft:'a',ArrowDown:'s',ArrowRight:'d',' ':'space'}[e.key]||e.key.toLowerCase());
 function recenterFarmCamera(){const next=new THREE.Vector3(farmerActor.group.position.x,.45,farmerActor.group.position.z),shift=next.clone().sub(controls.target);camera.position.add(shift);controls.target.copy(next);cameraFollowEnabled=false;cameraFitOnResize=false;controls.update()}
 window.addEventListener('keydown',e=>{
