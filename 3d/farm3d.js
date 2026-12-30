@@ -15,7 +15,7 @@ const animalTypes={
 };
 const seasons=[{name:'الربيع',icon:'🌷'},{name:'الصيف',icon:'☀️'},{name:'الخريف',icon:'🍂'},{name:'الشتاء',icon:'❄️'}];
 const weatherTypes=[{key:'sunny',name:'مشمس',icon:'☀️',temp:24},{key:'cloudy',name:'غائم',icon:'⛅',temp:19},{key:'rainy',name:'ممطر',icon:'🌧️',temp:16},{key:'windy',name:'عاصف',icon:'🌬️',temp:21}];
-const fresh=()=>({money:100,seeds:10,stock:0,stockValue:0,activeCrop:'wheat',day:1,seasonIndex:0,weather:'sunny',animals:[],feed:0,compost:2,animalGoods:{eggs:0,milk:0,wool:0},pomegranateOrchardOwned:false,cattleFarmOwned:false,plots:Array.from({length:120},()=>({tilled:false,crop:false,water:0,age:0,kind:'wheat',fertility:100,weed:false}))});
+const fresh=()=>({money:100,seeds:10,stock:0,stockValue:0,activeCrop:'wheat',fieldCrop:null,day:1,seasonIndex:0,weather:'sunny',animals:[],feed:0,compost:2,animalGoods:{eggs:0,milk:0,wool:0},pomegranateOrchardOwned:false,cattleFarmOwned:false,plots:Array.from({length:120},()=>({tilled:false,crop:false,water:0,age:0,kind:'wheat',fertility:100,weed:false}))});
 let game=fresh();
 try{
  const saved=JSON.parse(localStorage.getItem('terra-verde-save')||'null');
@@ -27,6 +27,7 @@ try{
  }
 }catch(error){console.warn('Could not migrate farm save:',error)}
 while(game.plots.length<120)game.plots.push({tilled:false,crop:false,water:0,age:0,kind:'wheat',fertility:100,weed:false});
+const cropCounts=game.plots.filter(p=>p.crop).reduce((a,p)=>(a[p.kind]=(a[p.kind]||0)+1,a),{});const dominantCrop=Object.keys(cropCounts).sort((a,b)=>cropCounts[b]-cropCounts[a])[0]||null;game.fieldCrop=crops[game.fieldCrop]?game.fieldCrop:dominantCrop;if(game.fieldCrop)game.plots.forEach(p=>{if(p.crop)p.kind=game.fieldCrop});
 game.animals=Array.isArray(game.animals)?game.animals.filter(a=>animalTypes[a.type]).map(a=>({...a,fedToday:!!a.fedToday})):[];
 game.pomegranateOrchardOwned=!!game.pomegranateOrchardOwned;
 game.cattleFarmOwned=!!game.cattleFarmOwned;
@@ -34,7 +35,7 @@ game.day=Number.isInteger(game.day)&&game.day>0?game.day:1;
 game.seasonIndex=Number.isInteger(game.seasonIndex)?((game.seasonIndex%4)+4)%4:0;
 game.compost=Number.isFinite(game.compost)?Math.max(0,game.compost):2;
 game.feed=Number.isFinite(game.feed)?Math.max(0,game.feed):0;
-let mode='hoe',toastTimer=0,selectedCrop=crops[game.activeCrop]?game.activeCrop:'wheat';
+let mode='hoe',toastTimer=0,selectedCrop=crops[game.fieldCrop||game.activeCrop]?game.fieldCrop||game.activeCrop:'wheat';
 const farmBuildings=[];
 function registerFarmBuilding(group,name,subtitle,icon){group.userData.farmBuilding={name,subtitle,icon};farmBuildings.push(group)}
 const save=()=>{try{localStorage.setItem('terra-verde-save',JSON.stringify(game))}catch(e){console.warn('Save failed',e)}};
@@ -85,7 +86,8 @@ const pathMaterial=mat('#ffffff');pathMaterial.map=pathTexture;pathMaterial.map.
 grassTexture.repeat.set(10,10);
 const ground=new THREE.Mesh(new THREE.BoxGeometry(ISLAND_WIDTH*1.5,.65,ISLAND_DEPTH*1.5),grass);ground.position.y=-.36;ground.receiveShadow=true;scene.add(ground);
 const grid=new THREE.Group();scene.add(grid);
-const plotViews=[],cropViews=[],waterViews=[];
+const plotViews=[],cropViews=[],waterViews=[],fieldRows=[];
+let fieldHit=null;
 // Separate shared textures preserve the field's existing ground texture.
 const tilledTexture=makeFarmTexture('#68452f',['#875c3d','#4d3326','#a27550','#5b3928'],83,'soil');
 const wetTilledTexture=makeFarmTexture('#4b3428',['#674832','#39271e','#78543b','#54382a'],83,'soil');
@@ -1740,33 +1742,19 @@ const motes=new THREE.Points(moteGeometry,new THREE.PointsMaterial({color:'#fff0
 
 const FIELD_SURFACE_Y=.138,FIELD_HALF_SIZE=7.81,FIELD_CENTER_Z=1.28;
 function buildBeds(){
- // A single square field tiled by 120 logical crop cells (12 columns x 10 rows).
  const fieldSoil=mat('#ffffff');fieldSoil.map=soilTexture;fieldSoil.map.repeat.set(4,4);
- const fieldBase=new THREE.Mesh(new THREE.BoxGeometry(FIELD_HALF_SIZE*2,.09,FIELD_HALF_SIZE*2),fieldSoil);
- fieldBase.position.set(0,.005,FIELD_CENTER_Z);fieldBase.receiveShadow=true;grid.add(fieldBase);
- const cellWidth=(FIELD_HALF_SIZE*2)/12,cellDepth=(FIELD_HALF_SIZE*2)/10;
- const alignedRidgeGeometry=new THREE.BoxGeometry(cellWidth-.08,.035,.13);
- for(let i=0;i<120;i++){
-  const col=i%12,row=Math.floor(i/12);
-  const x=(col-5.5)*cellWidth,z=(row-4.5)*cellDepth+FIELD_CENTER_Z;
-  const group=new THREE.Group();group.position.set(x,0,z);grid.add(group);
-  // Flush adjoining soil tiles form one uninterrupted square field with no raised planter edges.
-  const border=box(group,cellWidth,.055,cellDepth,fieldSoil,0,.075,0);
-  const dirt=box(group,cellWidth-.008,.035,cellDepth-.008,soil,0,.12,0);
-  const lines=new THREE.Group();
-  // Six evenly spaced furrows run across each cell on the same X axis.
-  for(let k=-2.5;k<=2.5;k++){
-   const zOffset=k*.26;
-   const ridge=new THREE.Mesh(alignedRidgeGeometry,ridgeMat);
-   ridge.position.set(0,.15,zOffset+.075);ridge.receiveShadow=true;lines.add(ridge);
-  }
-  group.add(lines);
-  const hit=new THREE.Mesh(new THREE.BoxGeometry(cellWidth,.62,cellDepth),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));
-  hit.position.y=.25;hit.userData.plot=i;group.add(hit);
-  plotViews.push({group,border,dirt,hit,lines});
+ const fieldBase=new THREE.Mesh(new THREE.BoxGeometry(FIELD_HALF_SIZE*2,.09,FIELD_HALF_SIZE*2),fieldSoil);fieldBase.position.set(0,.005,FIELD_CENTER_Z);fieldBase.receiveShadow=true;grid.add(fieldBase);
+ const cellWidth=(FIELD_HALF_SIZE*2)/12,cellDepth=(FIELD_HALF_SIZE*2)/10,ridgeGeometryFull=new THREE.BoxGeometry(FIELD_HALF_SIZE*2-.08,.035,.13);
+ for(let row=0;row<10;row++){
+  const rowGroup=new THREE.Group();rowGroup.position.set(0,0,FIELD_CENTER_Z+(row-4.5)*cellDepth);grid.add(rowGroup);
+  const surface=new THREE.Mesh(new THREE.BoxGeometry(FIELD_HALF_SIZE*2,.025,cellDepth+.012),soil);surface.position.y=.065;surface.receiveShadow=true;rowGroup.add(surface);
+  const furrows=new THREE.Group();for(let k=-2.5;k<=2.5;k++){const ridge=new THREE.Mesh(ridgeGeometryFull,ridgeMat);ridge.position.set(0,.105,k*.26);ridge.receiveShadow=true;furrows.add(ridge)}
+  rowGroup.add(furrows);furrows.visible=false;fieldRows.push({surface,furrows});
  }
+ for(let i=0;i<120;i++){const col=i%12,row=Math.floor(i/12),x=(col-5.5)*cellWidth,z=(row-4.5)*cellDepth+FIELD_CENTER_Z;const group=new THREE.Group();group.position.set(x,0,z);grid.add(group);plotViews.push({group,row})}
+ fieldHit=new THREE.Mesh(new THREE.BoxGeometry(FIELD_HALF_SIZE*2,.62,FIELD_HALF_SIZE*2),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));fieldHit.position.set(0,.25,FIELD_CENTER_Z);grid.add(fieldHit);
 }
-buildBeds();
+buildBeds();buildBeds();
 /* Detailed agricultural tractor: sculpted hood, enclosed glass cab, working lights and rear disc harrow. */
 const tractorActor=new THREE.Group();scene.add(tractorActor);tractorActor.visible=false;
 const tractorPaint=new THREE.MeshStandardMaterial({color:'#2f7138',roughness:.52,metalness:.16});
@@ -1877,81 +1865,40 @@ makeFieldWorker(0);makeFieldWorker(1);
 let farmJob=null;
 function startFarmJob(type){
  if(farmJob){say('الجرار أو العمال مشغولون حالياً. انتظر انتهاء المهمة.');return}
- const all=[...selectedPlots].sort((a,b)=>a-b);
- const indices=all.filter(i=>{const p=game.plots[i];return type==='plow'?!p.crop&&!p.tilled:type==='plant'?p.tilled&&!p.crop&&!p.weed:isRipe(p)});
- if(!indices.length){say(type==='plow'?'الأرض محروثة بالكامل بالفعل.':'لا توجد أحواض مناسبة لهذه المهمة.');return}
- if(type==='plant'&&game.seeds<indices.length){say('تحتاج إلى '+indices.length+' بذرة لإكمال زراعة الأرض المحددة.');return}
- const rowPath=Array.from({length:120},(_,i)=>i).sort((a,b)=>{
-  const ra=Math.floor(a/12),rb=Math.floor(b/12);
-  if(ra!==rb)return ra-rb;
-  return ra%2===0?a-b:b-a;
- });
- const route=rowPath.map(i=>plotViews[i].group.position.clone());
- const first=route[0];
- const tractorStart=new THREE.Vector3(first.x,FIELD_SURFACE_Y,first.z);
- farmJob={type,plots:type==='plow'?rowPath:indices,index:0,progress:0,elapsed:0,crop:selectedCrop,workerStarts:[],tractorStart,route,completedCells:0};
- tractorActor.visible=type==='plow';
- tractorActor.position.copy(tractorStart);
- tractorActor.rotation.set(0,Math.PI/2,0);
- workerActors.forEach((w,i)=>{w.group.visible=type!=='plow';w.group.position.set(first.x+i*.75,.02,first.z);});
- farmJob.workerStarts=workerActors.map(w=>w.group.position.clone());
- farmJobStatus.classList.add('visible');
- farmJobStatus.querySelector('span').textContent=type==='plow'?'الجرار يستعد لحرث المربع كاملاً · 90 ثانية':type==='plant'?'العمال يستعدون لزراعة الأرض':'العمال يستعدون للحصاد';
- farmJobStatus.querySelector('em').style.width='0%';
- say(type==='plow'?'بدأ الجرار حرث الأرض كاملة. سيعمل في خطوط مستقيمة ذهاباً وإياباً لمدة دقيقة ونصف.':type==='plant'?'وصل العمال لبدء زراعة الأرض.':'وصل العمال لبدء حصاد الأرض.');
+ const rowPath=Array.from({length:120},(_,i)=>i).sort((a,b)=>{const ra=Math.floor(a/12),rb=Math.floor(b/12);if(ra!==rb)return ra-rb;return ra%2===0?a-b:b-a});
+ const hasCrop=game.plots.some(p=>p.crop),allTilled=game.plots.every(p=>p.tilled&&!p.weed),allRipe=game.plots.every(isRipe);
+ if(type==='plow'&&(hasCrop||game.plots.every(p=>p.tilled))){say(hasCrop?'احصد المحصول قبل بدء دورة جديدة.':'الحقل محروث بالكامل بالفعل.');return}
+ if(type==='plant'&&(!allTilled||hasCrop)){say('احرث الحقل كله وأزل الأعشاب قبل الزراعة.');return}
+ if(type==='plant'&&game.seeds<10){say('تحتاج إلى 10 أكياس بذور لزراعة الحقل كاملاً.');return}
+ if(type==='harvest'&&!allRipe){say('انتظر حتى ينضج المحصول في كامل الحقل قبل الحصاد.');return}
+ if(type==='plant'){game.fieldCrop=selectedCrop;game.activeCrop=selectedCrop}
+ const route=rowPath.map(i=>plotViews[i].group.position.clone()),first=route[0],tractorStart=new THREE.Vector3(first.x,FIELD_SURFACE_Y,first.z);
+ farmJob={type,plots:rowPath,index:0,progress:0,elapsed:0,crop:game.fieldCrop||selectedCrop,workerStarts:[],tractorStart,route,completedCells:0};
+ tractorActor.visible=type==='plow';tractorActor.position.copy(tractorStart);tractorActor.rotation.set(0,Math.PI/2,0);
+ workerActors.forEach((w,i)=>{w.group.visible=type!=='plow';w.group.position.set(first.x+i*.75,.02,first.z)});
+ farmJob.workerStarts=workerActors.map(w=>w.group.position.clone());farmJobStatus.classList.add('visible');
+ farmJobStatus.querySelector('span').textContent=type==='plow'?'الجرار يستعد لحرث الحقل · 90 ثانية':type==='plant'?'العمال يستعدون لزراعة الحقل · دقيقتان':'العمال يستعدون لحصاد الحقل · دقيقتان';farmJobStatus.querySelector('em').style.width='0%';
+ say(type==='plow'?'بدأ الجرار حرث الحقل المتصل بخطوط مستقيمة لمدة دقيقة ونصف.':type==='plant'?'بدأ العاملان زراعة '+crops[farmJob.crop].name+' في كامل الحقل لمدة دقيقتين.':'بدأ العاملان حصاد كامل الحقل لمدة دقيقتين.');
 }
 function finishFarmJob(job){
- const completed=job.type==='plow'?job.completedCells:job.plots.length;
- farmJob=null;tractorActor.visible=false;workerActors.forEach(w=>w.group.visible=false);
- farmJobStatus.classList.remove('visible');refreshPlots();
- selectedPlots.clear();for(let i=0;i<120;i++)selectedPlots.add(i);
- showFarmSelection();
- say(job.type==='plow'?'أكمل الجرار حرث المربع كاملاً خلال 90 ثانية.':job.type==='plant'?'أنهى العمال زراعة '+completed+' حوض بمحصول '+crops[job.crop].name+'.':'أنهى العمال حصاد '+completed+' حوض وأضيف المحصول إلى المخزن.');
+ const completed=job.completedCells||job.plots.length;farmJob=null;tractorActor.visible=false;workerActors.forEach(w=>w.group.visible=false);farmJobStatus.classList.remove('visible');
+ if(job.type==='harvest')game.fieldCrop=null;refreshPlots();selectedPlots.clear();for(let i=0;i<120;i++)selectedPlots.add(i);showFarmSelection();
+ say(job.type==='plow'?'أكمل الجرار حرث الحقل كاملاً خلال 90 ثانية.':job.type==='plant'?'أنهى العاملان زراعة الحقل كله بمحصول '+crops[job.crop].name+' خلال دقيقتين.':'أنهى العاملان حصاد الحقل كله خلال دقيقتين وأضيف المحصول إلى المخزن.');
 }
 function updateFarmJob(delta,t){
- if(!farmJob)return;
- const job=farmJob;
+ if(!farmJob)return;const job=farmJob;
  if(job.type==='plow'){
-  const duration=90;
-  job.elapsed=Math.min(duration,job.elapsed+delta);
-  const travel=(job.elapsed/duration)*(job.route.length-1);
-  const segment=Math.min(job.route.length-1,Math.floor(travel));
-  const blend=segment>=job.route.length-1?0:travel-segment;
-  const from=job.route[segment],to=job.route[Math.min(segment+1,job.route.length-1)];
-  const dx=to.x-from.x,dz=to.z-from.z,length=Math.hypot(dx,dz)||1;
-  const forwardX=dx/length,forwardZ=dz/length;
-  tractorActor.position.set(THREE.MathUtils.lerp(from.x,to.x,blend),FIELD_SURFACE_Y,THREE.MathUtils.lerp(from.z,to.z,blend));
-  tractorActor.rotation.set(0,Math.atan2(forwardX,forwardZ),0);
-  tractorWheels.forEach(w=>w.rotation.x+=delta*6.4);
-  ploughDiscs.forEach((disc,i)=>{disc.rotation.z+=delta*1.7;disc.rotation.y=Math.sin(t*2.4+i*.7)*.08});
-  ploughHitch.rotation.x=Math.sin(t*3.2)*.025;
-  let changed=false;
-  while(job.completedCells<=segment&&job.completedCells<job.route.length){
-   const plotIndex=job.plots[job.completedCells],p=game.plots[plotIndex];
-   if(!p.crop&&!p.tilled){p.tilled=true;p.weed=false;p.water=0;changed=true}
-   job.completedCells++;
-  }
-  if(changed)refreshPlots();
-  const percent=job.elapsed/duration*100;
-  farmJobStatus.querySelector('span').textContent='الجرار يحرث بخطوط مستقيمة ذهاباً وإياباً · '+Math.floor(percent)+'%';
-  farmJobStatus.querySelector('em').style.width=percent+'%';
-  if(job.elapsed>=duration)finishFarmJob(job);
-  return;
+  const duration=90;job.elapsed=Math.min(duration,job.elapsed+delta);const travel=job.elapsed/duration*(job.route.length-1),segment=Math.min(job.route.length-1,Math.floor(travel)),blend=segment>=job.route.length-1?0:travel-segment,from=job.route[segment],to=job.route[Math.min(segment+1,job.route.length-1)],dx=to.x-from.x,dz=to.z-from.z,length=Math.hypot(dx,dz)||1;
+  tractorActor.position.set(THREE.MathUtils.lerp(from.x,to.x,blend),FIELD_SURFACE_Y,THREE.MathUtils.lerp(from.z,to.z,blend));tractorActor.rotation.set(0,Math.atan2(dx/length,dz/length),0);tractorWheels.forEach(w=>w.rotation.x+=delta*6.4);ploughDiscs.forEach((disc,i)=>{disc.rotation.z+=delta*1.7;disc.rotation.y=Math.sin(t*2.4+i*.7)*.08});ploughHitch.rotation.x=Math.sin(t*3.2)*.025;
+  let changed=false;while(job.completedCells<=segment&&job.completedCells<job.route.length){const plotIndex=job.plots[job.completedCells],p=game.plots[plotIndex];if(!p.crop&&!p.tilled){p.tilled=true;p.weed=false;p.water=0;changed=true}job.completedCells++}
+  if(changed){const row=Math.floor(job.plots[Math.max(0,job.completedCells-1)]/12);if(game.plots.slice(row*12,row*12+12).every(p=>p.tilled)){fieldRows[row].surface.material=tilledSoil;fieldRows[row].furrows.visible=true}}
+  const percent=job.elapsed/duration*100;farmJobStatus.querySelector('span').textContent='الجرار يحرث بخطوط مستقيمة متوازية · '+Math.floor(percent)+'%';farmJobStatus.querySelector('em').style.width=percent+'%';if(job.elapsed>=duration)finishFarmJob(job);return;
  }
- const plot=plotViews[job.plots[job.index]],target=plot.group.position;
- const duration=1.8;
- job.progress=Math.min(1,job.progress+delta/duration);
- const x=target.x,z=target.z,ease=job.progress*job.progress*(3-2*job.progress);
- workerActors.forEach((w,i)=>{const offset=i===0?-.28:.28,from=job.workerStarts[i]||w.group.position;w.group.position.set(THREE.MathUtils.lerp(from.x,x+offset,ease),.02,THREE.MathUtils.lerp(from.z,z+(i===0?-.2:.2),ease));w.group.rotation.y=Math.atan2(x-from.x,z-from.z)+Math.sin(t*1.5+w.phase)*.12;w.arms.forEach((a,j)=>{a.rotation.x=Math.sin(t*5+w.phase+j)*.5;a.rotation.z=(j===0?-.3:.3)+Math.sin(t*4+w.phase)*.12});w.legs.forEach((l,j)=>{l.rotation.x=Math.sin(t*5+w.phase+j*Math.PI)*.16})});
- farmJobStatus.querySelector('span').textContent=(job.type==='plant'?'العمال يزرعون':'العمال يحصدون')+' · '+(job.index+1)+' / '+job.plots.length;
- farmJobStatus.querySelector('em').style.width=((job.index+job.progress)/job.plots.length*100)+'%';
- if(job.progress>=1){
-  const p=game.plots[job.plots[job.index]];
-  if(job.type==='plant'){p.crop=true;p.kind=job.crop;p.age=0;p.water=0;game.seeds--}
-  else{const crop=crops[p.kind]||crops.wheat;p.crop=false;p.age=0;p.water=0;p.fertility=Math.max(0,p.fertility-15);game.stock++;game.stockValue+=crop.value}
-  job.index++;job.progress=0;job.workerStarts=workerActors.map(w=>w.group.position.clone());
-  if(job.index>=job.plots.length)finishFarmJob(job);
- }
+ const duration=120;job.elapsed=Math.min(duration,job.elapsed+delta);const travel=job.elapsed/duration*job.plots.length,completed=Math.min(job.plots.length,Math.floor(travel));
+ while(job.index<completed){const plotIndex=job.plots[job.index],p=game.plots[plotIndex];if(job.type==='plant'){p.crop=true;p.kind=job.crop;p.age=0;p.water=0;if(job.index%12===0)game.seeds--}else{const crop=crops[p.kind]||crops.wheat;p.crop=false;p.age=0;p.water=0;p.fertility=Math.max(0,p.fertility-15);game.stock++;game.stockValue+=crop.value}job.index++;job.completedCells++}
+ const nextIndex=Math.min(job.plots.length-1,job.index),target=plotViews[job.plots[nextIndex]].group.position,from=plotViews[job.plots[Math.max(0,job.index-1)]].group.position,blend=travel-Math.floor(travel),ease=blend*blend*(3-2*blend);
+ workerActors.forEach((w,i)=>{const offset=i===0?-.28:.28;w.group.position.set(THREE.MathUtils.lerp(from.x,target.x+offset,ease),.02,THREE.MathUtils.lerp(from.z,target.z+(i===0?-.2:.2),ease));w.group.rotation.y=Math.atan2(target.x-from.x,target.z-from.z)+Math.sin(t*1.5+w.phase)*.12;w.arms.forEach((a,j)=>{a.rotation.x=Math.sin(t*5+w.phase+j)*.5;a.rotation.z=(j===0?-.3:.3)+Math.sin(t*4+w.phase)*.12});w.legs.forEach((l,j)=>{l.rotation.x=Math.sin(t*5+w.phase+j*Math.PI)*.16})});
+ const percent=job.elapsed/duration*100;farmJobStatus.querySelector('span').textContent=(job.type==='plant'?'العاملان يزرعان '+crops[job.crop].name:'العاملان يحصدان المحصول')+' · '+Math.floor(percent)+'%';farmJobStatus.querySelector('em').style.width=percent+'%';if(job.index>=job.plots.length)finishFarmJob(job);
 }
 function makeCrop(kind,age){
  const g=new THREE.Group(),def=crops[kind]||crops.wheat;
@@ -1978,7 +1925,7 @@ function makeCrop(kind,age){
  return g;
 }
 function clearGroup(group){group.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material&&!Array.isArray(o.material))o.material.dispose()})}
-function refreshPlots(){game.plots.forEach((p,i)=>{const v=plotViews[i];v.dirt.material=p.tilled?(p.water?wetTilledSoil:tilledSoil):soil;v.lines.children.forEach(o=>{if(o.geometry===ridgeGeometry)o.material=p.water?wetRidgeMat:ridgeMat});v.border.material=p.weed?weedMat:wood;v.lines.visible=p.tilled;if(cropViews[i]){v.group.remove(cropViews[i]);clearGroup(cropViews[i]);cropViews[i]=null}if(waterViews[i]){v.group.remove(waterViews[i]);clearGroup(waterViews[i]);waterViews[i]=null}if(p.crop){const cg=makeCrop(p.kind,p.age);v.group.add(cg);cropViews[i]=cg}if(p.water){const wet=new THREE.Mesh(new THREE.CircleGeometry(.24,16),new THREE.MeshBasicMaterial({color:'#72bac6',transparent:true,opacity:.48,depthWrite:false}));wet.rotation.x=-Math.PI/2;wet.position.set(.35,.27,.3);v.group.add(wet);waterViews[i]=wet}});updateHud()}
+function refreshPlots(){for(let row=0;row<10;row++){const rowPlots=game.plots.slice(row*12,row*12+12),tilled=rowPlots.every(p=>p.tilled);fieldRows[row].surface.material=tilled?(rowPlots.some(p=>p.water)?wetTilledSoil:tilledSoil):soil;fieldRows[row].furrows.visible=tilled}game.plots.forEach((p,i)=>{const v=plotViews[i];if(cropViews[i]){v.group.remove(cropViews[i]);clearGroup(cropViews[i]);cropViews[i]=null}if(waterViews[i]){v.group.remove(waterViews[i]);clearGroup(waterViews[i]);waterViews[i]=null}if(p.crop){const cg=makeCrop(p.kind,p.age);v.group.add(cg);cropViews[i]=cg}if(p.water){const wet=new THREE.Mesh(new THREE.CircleGeometry(.24,16),new THREE.MeshBasicMaterial({color:'#72bac6',transparent:true,opacity:.48,depthWrite:false}));wet.rotation.x=-Math.PI/2;wet.position.set(.35,.27,.3);v.group.add(wet);waterViews[i]=wet}});updateHud()}
 function averageFertility(){const beds=game.plots.filter(p=>p.tilled);return beds.length?Math.round(beds.reduce((a,p)=>a+p.fertility,0)/beds.length):100}
 function updateHud(){const weather=currentWeather(),season=seasons[game.seasonIndex];const dayElement=$('#day');if(dayElement)dayElement.textContent=game.day;$('#gold').textContent=game.money;$('#seeds').textContent=game.seeds;$('#stock').textContent=game.stock;$('#planted').textContent=game.plots.filter(p=>p.crop).length;$('#ready').textContent=game.plots.filter(isRipe).length;$('#fertility').textContent=averageFertility()+'%';$('#fertilityBar').style.width=averageFertility()+'%';$('#compost').textContent=game.compost;$('#weeds').textContent=game.plots.filter(p=>p.weed).length;$('#season').textContent=season.icon+' '+season.name;$('#weather').textContent=weather.icon+' '+weather.name+' '+weather.temp+'°';$('#animalCount').textContent=game.animals.length;$('#feedCount').textContent=game.feed;$('#eggs').textContent=game.animalGoods.eggs;$('#milk').textContent=game.animalGoods.milk;$('#wool').textContent=game.animalGoods.wool;$('#dayLabel').textContent='اليوم '+game.day+' · '+season.name;$('#sellCrops').disabled=!game.stock;$('#sellGoods').disabled=!(game.animalGoods.eggs+game.animalGoods.milk+game.animalGoods.wool);$('#saveStatus').textContent='حفظ تلقائي';renderAnimalList();save()}
 function renderAnimalList(){const root=$('#animalList');root.replaceChildren();if(!game.animals.length){const p=document.createElement('p');p.className='empty';p.textContent='لا توجد حيوانات بعد. ابدأ بشراء دجاجة.';root.append(p);return}game.animals.forEach((a,i)=>{const row=document.createElement('div');row.className='animal-row';const icon=document.createElement('span');icon.textContent=animalTypes[a.type].icon;const info=document.createElement('div');const name=document.createElement('b');name.textContent=animalTypes[a.type].name+' #'+(i+1);const status=document.createElement('small');status.textContent=a.fedToday?'تم إطعامها اليوم ✓':'تحتاج إلى الطعام';info.append(name,status);row.append(icon,info);root.append(row)})}
@@ -2034,23 +1981,19 @@ function showBuilding(building){const data=building.userData.farmBuilding;if(!da
 const selectedPlots=new Set(),selectionVisuals=[];
 const farmActionPanel=document.createElement('div');
 farmActionPanel.className='farm-selection-actions';
-farmActionPanel.innerHTML='<div class="farm-selection-heading"><b>المزرعة كاملة</b><span id="farmSelectionCount">120 حوض</span><button type="button" data-job="cancel" aria-label="إغلاق">×</button></div><div class="farm-selection-buttons"><button type="button" data-job="plow">🚜 حرث المربع كاملاً</button><button type="button" data-job="plant">🌱 زراعة</button><button type="button" data-job="harvest">🌾 حصاد</button></div><small id="farmSelectionHint">اضغط على الأرض لاختيار المربع كاملاً · المحصول: '+crops[selectedCrop].name+'</small>';
+farmActionPanel.innerHTML='<div class="farm-selection-heading"><b>الحقل الزراعي الكامل</b><span id="farmSelectionCount">مساحة واحدة</span><button type="button" data-job="cancel" aria-label="إغلاق">×</button></div><div class="farm-selection-crops"><button type="button" data-field-crop="wheat">🌾 قمح</button><button type="button" data-field-crop="carrot">🥕 جزر</button><button type="button" data-field-crop="pumpkin">🎃 قرع</button></div><div class="farm-selection-buttons"><button type="button" data-job="plow">🚜 حرث الحقل</button><button type="button" data-job="plant">🌱 زراعة المحصول</button><button type="button" data-job="harvest">🌾 حصاد الحقل</button></div><small id="farmSelectionHint">اختر محصولاً واحداً للحقل كله.</small>';
 host.appendChild(farmActionPanel);
 const farmJobStatus=document.createElement('div');farmJobStatus.className='farm-job-status';farmJobStatus.innerHTML='<b>عمل المزرعة</b><span></span><i><em></em></i>';host.appendChild(farmJobStatus);
 controls.mouseButtons.LEFT=null;
 const selectionRaycaster=new THREE.Raycaster();
 function clearSelectionVisuals(){selectionVisuals.length=0}
 function showFarmSelection(){
- const indices=[...selectedPlots];
- farmActionPanel.classList.toggle('visible',indices.length>0);
- farmActionPanel.querySelector('#farmSelectionCount').textContent=indices.length===120?'المساحة كاملة · 120 حوض':indices.length+' حوض';
- const hasUntilled=indices.some(i=>!game.plots[i].crop&&!game.plots[i].tilled);
- const hasTilled=indices.some(i=>game.plots[i].tilled&&!game.plots[i].crop&&!game.plots[i].weed);
- const hasRipe=indices.some(i=>isRipe(game.plots[i]));
- farmActionPanel.querySelector('[data-job="plow"]').hidden=!hasUntilled;
- farmActionPanel.querySelector('[data-job="plant"]').hidden=!hasTilled;
- farmActionPanel.querySelector('[data-job="harvest"]').hidden=!hasRipe;
- farmActionPanel.querySelector('#farmSelectionHint').textContent='المزرعة كلها محددة · المحصول المختار: '+crops[selectedCrop].name;
+ farmActionPanel.classList.toggle('visible',selectedPlots.size>0);const hasCrop=game.plots.some(p=>p.crop),allTilled=game.plots.every(p=>p.tilled&&!p.weed),allRipe=game.plots.every(isRipe);
+ farmActionPanel.querySelector('#farmSelectionCount').textContent='قطعة واحدة متصلة · محصول واحد';
+ farmActionPanel.querySelector('[data-job="plow"]').hidden=hasCrop||game.plots.every(p=>p.tilled);
+ farmActionPanel.querySelector('[data-job="plant"]').hidden=!allTilled||hasCrop;farmActionPanel.querySelector('[data-job="harvest"]').hidden=!allRipe;
+ farmActionPanel.querySelectorAll('[data-field-crop]').forEach(b=>{b.classList.toggle('active',b.dataset.fieldCrop===selectedCrop);b.disabled=hasCrop});
+ farmActionPanel.querySelector('#farmSelectionHint').textContent=hasCrop?'المحصول الحالي: '+crops[game.fieldCrop||selectedCrop].name+' · لا يمكن تغييره قبل الحصاد.':'اختر محصولاً واحداً للحقل كله · الزراعة والحصاد دقيقتان لكل مهمة.';
 }
 renderer.domElement.addEventListener('pointerup',e=>{
  if(e.button!==0)return;
@@ -2064,7 +2007,7 @@ renderer.domElement.addEventListener('pointerup',e=>{
   while(root.parent&&!root.userData.farmBuilding)root=root.parent;
   if(root.userData.farmBuilding){showBuilding(root);return}
  }
- const hits=selectionRaycaster.intersectObjects(plotViews.map(p=>p.hit),false);
+ const hits=selectionRaycaster.intersectObject(fieldHit,false);
  if(hits.length){
   selectedPlots.clear();
   for(let i=0;i<120;i++)selectedPlots.add(i);
@@ -2075,14 +2018,14 @@ renderer.domElement.addEventListener('pointerup',e=>{
  }
 });
 farmActionPanel.addEventListener('click',e=>{
- const type=e.target.closest('[data-job]')?.dataset.job;
- if(type==='cancel'){selectedPlots.clear();showFarmSelection()}
- else if(type)startFarmJob(type);
+ const cropButton=e.target.closest('[data-field-crop]');
+ if(cropButton){if(game.plots.some(p=>p.crop)){say('لا يمكن تغيير المحصول قبل حصاد المحصول الحالي.');return}selectedCrop=cropButton.dataset.fieldCrop;game.activeCrop=selectedCrop;showFarmSelection();save();say('تم اختيار '+crops[selectedCrop].name+' للحقل كله.');return}
+ const type=e.target.closest('[data-job]')?.dataset.job;if(type==='cancel'){selectedPlots.clear();showFarmSelection()}else if(type)startFarmJob(type);
 });
 
 function setMode(next){mode=next;document.querySelectorAll('[data-mode]').forEach(b=>b.classList.toggle('active',b.dataset.mode===mode));const labels={hoe:'الحرث: انقر على حوض فارغ أو أزل الأعشاب.',plant:'الزراعة: اختر نوع البذور ثم انقر على حوض محروث.',water:'السقي: اسقِ المحاصيل مرة كل يوم.',harvest:'الحصاد: اجمع المحاصيل الناضجة.',compost:'السماد: حسّن خصوبة التربة.',weed:'الأعشاب: انقر على الحوض لإزالة الأعشاب.'};say(labels[mode]||'اختر حوضاً زراعياً.')}
 document.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.mode)));
-document.querySelectorAll('[data-crop]').forEach(b=>b.addEventListener('click',()=>{selectedCrop=b.dataset.crop;game.activeCrop=selectedCrop;document.querySelectorAll('[data-crop]').forEach(x=>x.classList.toggle('active',x===b));say('المحصول المختار: '+crops[selectedCrop].name);save()}));
+document.querySelectorAll('[data-crop]').forEach(b=>b.addEventListener('click',()=>{if(game.plots.some(p=>p.crop)){say('لا يمكن تغيير المحصول قبل حصاد المحصول الحالي.');return}selectedCrop=b.dataset.crop;game.activeCrop=selectedCrop;document.querySelectorAll('[data-crop]').forEach(x=>x.classList.toggle('active',x===b));say('المحصول المختار: '+crops[selectedCrop].name);save()}));
 $('#buySeeds').addEventListener('click',()=>{if(game.money<15){say('تحتاج إلى 15 ذهباً لشراء البذور.');return}game.money-=15;game.seeds+=5;updateHud();say('اشتريت 5 بذور جديدة.')});
 $('#sellCrops').addEventListener('click',()=>{if(!game.stock){say('المخزن فارغ.');return}const value=game.stockValue||game.stock*8;game.money+=value;game.stock=0;game.stockValue=0;updateHud();say('بعت المحصول مقابل '+value+' قطعة ذهبية.')});
 document.querySelectorAll('[data-buy-animal]').forEach(b=>b.addEventListener('click',()=>{const type=b.dataset.buyAnimal,def=animalTypes[type];if(game.money<def.cost){say('تحتاج إلى '+def.cost+' قطعة ذهبية لشراء '+def.name+'.');return}game.money-=def.cost;game.animals.push({type,fedToday:false});syncAnimals();updateHud();say('أصبحت '+def.name+' جزءاً من مزرعتك.')}));
@@ -2134,7 +2077,7 @@ const farmerCanStand=(x,z)=>{
 };
 const farmerHint=document.createElement('div');
 farmerHint.style.cssText='position:absolute;left:14px;bottom:14px;z-index:8;padding:9px 12px;border:1px solid rgba(255,255,255,.22);border-radius:12px;background:rgba(24,34,25,.78);color:#fff;font:12px/1.7 system-ui,sans-serif;direction:rtl;pointer-events:none;backdrop-filter:blur(6px);box-shadow:0 4px 18px #0003';
-farmerHint.innerHTML='<b style="color:#f2d99b">التحكم بالمزارع والكاميرا</b><br>W A S D · حركة &nbsp; | &nbsp; Shift · جري<br>Space · قفز &nbsp; | &nbsp; E · تفاعل<br>اسحب بالزر الأيسر لتحديد قطع الأرض · C لإعادة التمركز';
+farmerHint.innerHTML='<b style="color:#f2d99b">التحكم بالمزارع والكاميرا</b><br>W A S D · حركة &nbsp; | &nbsp; Shift · جري<br>Space · قفز &nbsp; | &nbsp; E · تفاعل<br>اضغط على الحقل لاختياره كاملاً · C لإعادة التمركز';
 if(getComputedStyle(host).position==='static')host.style.position='relative';
 host.appendChild(farmerHint);
 /* Camera tools: fit the complete enlarged island and orbit around its center. */
