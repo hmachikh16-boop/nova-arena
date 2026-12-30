@@ -31618,7 +31618,7 @@ void main() {
       const bell = part(new SphereGeometry(0.11, 10, 8), bellMetal, 0, -0.08, 0, bellPivot);
       bell.scale.set(0.8, 1.15, 0.65);
       part(new SphereGeometry(0.035, 8, 6), detailDark, 0, -0.17, 0, bellPivot);
-      return { group: cow, body, head: headPivot, jaw, ears, eyes, udder, teats, tail: tailPivot, tailTip: tailTipPivot, bell: bellPivot, legs, phase: index * 2.17, homeX: x, homeZ: z, targetX: x, targetZ: z, state: index % 3 === 0 ? "graze" : "walk", stateTimer: 2.5 + index * 0.8, roamX: 1.15 + index % 2 * 0.35, roamZ: 1.35, speed: 0.52 + index % 3 * 0.07, turn, blinkAt: 3 + index * 1.7, blink: 0 };
+      return { group: cow, body, head: headPivot, jaw, ears, eyes, udder, teats, tail: tailPivot, tailTip: tailTipPivot, bell: bellPivot, legs, phase: index * 2.17, homeX: x, homeZ: z, targetX: x, targetZ: z, state: "travel", activity: index % 3 === 0 ? "graze" : index % 3 === 1 ? "drink" : "rest", stateTimer: 0, restBlend: 0, roamX: 1.15 + index % 2 * 0.35, roamZ: 1.35, speed: 0.52 + index % 3 * 0.07, turn, blinkAt: 3 + index * 1.7, blink: 0 };
     };
     const cows = [makeCow(58.8, 5.5, 0.9, 0.3, 0), makeCow(64.2, 7.4, 1.02, -0.35, 1), makeCow(70.1, 5.6, 0.88, 0.65, 2), makeCow(60.5, 12.2, 0.92, -0.2, 3)];
     cattleActors = cows;
@@ -33729,35 +33729,70 @@ void main() {
     scene.background.set(isRain ? "#9eafb0" : seasonalSky[game.seasonIndex]);
     scene.fog.color.copy(scene.background);
     cattleActors.forEach((cow, i) => {
-      const phase = t * 0.31 + cow.phase;
-      const grazing = Math.sin(t * 0.19 + cow.phase * 1.7) > 0.82;
-      const desiredX = MathUtils.clamp(cow.homeX + Math.sin(phase) * 2.25, 56.3, 74.5);
-      const desiredZ = MathUtils.clamp(cow.homeZ + Math.cos(phase * 0.78) * 2.65, -10.1, 14.7);
-      const dx = desiredX - cow.group.position.x, dz = desiredZ - cow.group.position.z;
-      const distance = Math.hypot(dx, dz);
-      let stride = 0, walking = !grazing && distance > 0.035;
+      const grazingSites = [[59.1, -7.4], [62.1, 13.8], [73.5, 11.4]];
+      const restingSites = [[60, 10.7], [63.5, 11.2], [69.5, 10.4], [66.5, 12.8]];
+      const p = cow.group.position;
+      const chooseDestination = () => {
+        const sites = cow.activity === "graze" ? grazingSites : cow.activity === "drink" ? [[71.9, 8.65]] : restingSites;
+        const site = sites[(i + Math.floor(t / 45)) % sites.length];
+        cow.targetX = site[0] + (cow.activity === "drink" ? (i - 1.5) * 0.32 : 0);
+        cow.targetZ = site[1] + (cow.activity === "drink" ? i % 2 * 0.65 : 0);
+        cow.state = "travel";
+      };
+      if (!Number.isFinite(cow.targetX) || cow.stateTimer === 0 && cow.state === "travel" && cow.targetX === cow.homeX && cow.targetZ === cow.homeZ) chooseDestination();
+      const farmer = farmerActor.group.position;
+      const farmerDistance = Math.hypot(farmer.x - p.x, farmer.z - p.z);
+      if (cow.state === "travel") {
+        const crossing = p.z < 0 && cow.targetZ > 2 || p.z > 2 && cow.targetZ < 0;
+        const wx = crossing && p.x > 61 ? 60 : cow.targetX;
+        const wz = crossing && p.x > 61 ? 6 : cow.targetZ;
+        const dx = wx - p.x, dz = wz - p.z, dist = Math.hypot(dx, dz);
+        if (dist < 0.18 && wx === cow.targetX && wz === cow.targetZ) {
+          cow.state = cow.activity;
+          cow.stateTimer = cow.activity === "rest" ? 12 + i * 2 : cow.activity === "drink" ? 7 : 9;
+        }
+      }
+      let stride = 0, walking = cow.state === "travel", grazing = cow.state === "graze", drinking = cow.state === "drink", resting = cow.state === "rest";
       if (walking) {
-        const step = Math.min(distance, cow.speed * 1.55 * delta);
-        cow.group.position.x += dx / distance * step;
-        cow.group.position.z += dz / distance * step;
-        cow.group.rotation.y = Math.atan2(dx, dz);
-        stride = Math.sin(t * 6.2 + cow.phase);
+        const crossing = p.z < 0 && cow.targetZ > 2 || p.z > 2 && cow.targetZ < 0;
+        const wx = crossing && p.x > 61 ? 60 : cow.targetX, wz = crossing && p.x > 61 ? 6 : cow.targetZ;
+        const dx = wx - p.x, dz = wz - p.z, dist = Math.hypot(dx, dz);
+        if (dist > 1e-3) {
+          const step = Math.min(dist, cow.speed * 1.55 * delta);
+          p.x += dx / dist * step;
+          p.z += dz / dist * step;
+          const desired = Math.atan2(dx, dz);
+          cow.group.rotation.y += Math.atan2(Math.sin(desired - cow.group.rotation.y), Math.cos(desired - cow.group.rotation.y)) * Math.min(1, delta * 3.5);
+          stride = Math.sin(t * 6.2 + cow.phase);
+        }
+      } else {
+        cow.stateTimer -= delta;
+        if (cow.stateTimer <= 0) {
+          cow.activity = cow.activity === "graze" ? "drink" : cow.activity === "drink" ? "rest" : "graze";
+          chooseDestination();
+        }
+        if (drinking) {
+          const desired = Math.atan2(72 - p.x, 7.6 - p.z);
+          cow.group.rotation.y += Math.atan2(Math.sin(desired - cow.group.rotation.y), Math.cos(desired - cow.group.rotation.y)) * Math.min(1, delta * 2);
+        }
       }
       for (const other of cattleActors) {
         if (other === cow) continue;
-        const sx = cow.group.position.x - other.group.position.x, sz = cow.group.position.z - other.group.position.z, dist = Math.hypot(sx, sz);
-        if (dist > 0 && dist < 1.12) {
-          const push = Math.min(0.035, (1.12 - dist) * delta * 1.4);
-          cow.group.position.x = MathUtils.clamp(cow.group.position.x + sx / dist * push, 56.3, 74.5);
-          cow.group.position.z = MathUtils.clamp(cow.group.position.z + sz / dist * push, -10.1, 14.7);
+        const sx = p.x - other.group.position.x, sz = p.z - other.group.position.z, dist = Math.hypot(sx, sz);
+        if (dist > 0 && dist < 1.12 && walking) {
+          const push = Math.min(0.025, (1.12 - dist) * delta);
+          p.x = MathUtils.clamp(p.x + sx / dist * push, 56.3, 74.5);
+          p.z = MathUtils.clamp(p.z + sz / dist * push, -10.1, 14.7);
         }
       }
-      const drinking = Math.sin(t * 0.13 + cow.phase * 2.1) > 0.94;
-      const resting = !walking && !grazing && !drinking;
-      cow.group.position.y = resting ? -0.025 : 0.012 + Math.abs(stride) * 0.035;
+      cow.restBlend += ((resting ? 1 : 0) - cow.restBlend) * Math.min(1, delta * 2.2);
+      p.y = 0.012 + Math.abs(stride) * 0.035 - cow.restBlend * 0.28;
       cow.group.rotation.z = walking ? Math.sin(t * 3.2 + cow.phase) * 0.022 : Math.sin(t * 0.85 + cow.phase) * 9e-3;
-      const headTarget = grazing ? 0.48 : drinking ? 0.72 : resting ? 0.2 : Math.sin(t * 0.8 + cow.phase) * 0.035;
-      cow.head.rotation.x = headTarget + Math.sin(t * 1.65 + cow.phase) * 0.025;
+      const look = farmerDistance < 3.5 && !walking && !drinking && !grazing;
+      const headTarget = grazing ? 0.48 : drinking ? 0.48 : resting ? 0.15 : 0;
+      cow.head.rotation.x += (headTarget + Math.sin(t * 1.65 + cow.phase) * 0.025 - cow.head.rotation.x) * Math.min(1, delta * 4);
+      const lookYaw = look ? Math.atan2(farmer.x - p.x, farmer.z - p.z) - cow.group.rotation.y : 0;
+      cow.head.rotation.y = Math.atan2(Math.sin(lookYaw), Math.cos(lookYaw)) * 0.35;
       cow.head.rotation.z = Math.sin(t * 0.72 + cow.phase) * 0.04;
       cow.jaw.rotation.x = grazing ? Math.max(0, Math.sin(t * 4.2 + cow.phase)) * 0.16 : drinking ? Math.sin(t * 2.8 + cow.phase) * 0.035 : Math.sin(t * 0.8 + cow.phase) * 0.012;
       cow.ears.forEach((ear) => {
@@ -33783,10 +33818,11 @@ void main() {
       cow.body.scale.y = 0.78 + Math.sin(t * 1.35 + cow.phase) * 0.012;
       cow.bell.rotation.z = walking ? Math.sin(t * 6.2 + cow.phase) * 0.12 : Math.sin(t * 1.2 + cow.phase) * 0.035;
       cow.legs.forEach((leg, j) => {
+        const oldHip = leg.hip.rotation.x, oldKnee = leg.knee.rotation.x;
         const offset = j === 0 || j === 3 ? 0 : Math.PI;
         if (resting) {
-          leg.hip.rotation.x = 0.12;
-          leg.knee.rotation.x = 0.015;
+          leg.hip.rotation.x = leg.front ? -0.75 : 0.85;
+          leg.knee.rotation.x = leg.front ? 1.35 : -1.3;
         } else if (walking) {
           leg.hip.rotation.x = Math.sin(t * 6.2 + cow.phase + offset) * 0.34;
           leg.knee.rotation.x = Math.max(0, -Math.sin(t * 6.2 + cow.phase + offset)) * 0.3;
@@ -33794,6 +33830,8 @@ void main() {
           leg.hip.rotation.x = Math.sin(t * 0.8 + cow.phase + j) * 0.025;
           leg.knee.rotation.x = 0.015;
         }
+        leg.hip.rotation.x = oldHip + (leg.hip.rotation.x - oldHip) * Math.min(1, delta * 4);
+        leg.knee.rotation.x = oldKnee + (leg.knee.rotation.x - oldKnee) * Math.min(1, delta * 4);
       });
     });
     actors.forEach((a, i) => {
