@@ -78,7 +78,7 @@ async function checkRuntimeUpdates() {
     const root = RUNTIME_DIR();
     let previousManifest = null;
     try { previousManifest = JSON.parse(await fs.readFile(path.join(root, 'current-manifest.json'), 'utf8')); } catch {}
-    const previousVersion = current && /^\\d+\\.\\d+\\.\\d+$/.test(String(current.version || '')) ? current.version : null;
+    const previousVersion = current && /^\d+\.\d+\.\d+$/.test(String(current.version || '')) ? current.version : null;
     const previousFolder = previousVersion ? path.join(root, previousVersion) : null;
     const folder = path.join(root, manifest.version);
     await fs.mkdir(folder, { recursive: true });
