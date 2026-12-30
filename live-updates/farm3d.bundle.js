@@ -30299,7 +30299,14 @@ void main() {
   var savedCamera = null;
   try {
     const rawCamera = JSON.parse(localStorage.getItem(CAMERA_STORAGE_KEY) || "null");
-    if (rawCamera && Array.isArray(rawCamera.position) && rawCamera.position.length === 3 && rawCamera.position.every(Number.isFinite) && Array.isArray(rawCamera.target) && rawCamera.target.length === 3 && rawCamera.target.every(Number.isFinite) && Number.isFinite(rawCamera.zoom) && rawCamera.zoom >= 45e-4 && rawCamera.zoom <= 2.4) savedCamera = rawCamera;
+    if (rawCamera && Array.isArray(rawCamera.position) && rawCamera.position.length === 3 && rawCamera.position.every(Number.isFinite) && Array.isArray(rawCamera.target) && rawCamera.target.length === 3 && rawCamera.target.every(Number.isFinite) && Number.isFinite(rawCamera.zoom) && rawCamera.zoom >= 0.02 && rawCamera.zoom <= 2.4 && Math.hypot(...rawCamera.position) < 500 && Math.hypot(...rawCamera.target) < 180) savedCamera = rawCamera;
+    if (!savedCamera && rawCamera) {
+      try {
+        localStorage.removeItem(CAMERA_STORAGE_KEY);
+      } catch (error) {
+        console.warn("Could not clear stale farm camera:", error);
+      }
+    }
   } catch (error) {
     console.warn("Could not restore farm camera:", error);
   }
