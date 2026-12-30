@@ -33712,22 +33712,22 @@ void main() {
       cow.stateTimer -= delta;
       if (cow.stateTimer <= 0) {
         const choice = (Math.sin(t * 0.17 + cow.phase * 2.7) + 1) * 0.5;
-        if (choice < 0.42) {
+        if (choice < 0.18) {
           cow.state = "graze";
-          cow.stateTimer = 3.5 + i * 7 % 5 * 0.7;
-        } else if (choice < 0.58) {
+          cow.stateTimer = 1.6 + i * 7 % 4 * 0.45;
+        } else if (choice < 0.29) {
           cow.state = "rest";
-          cow.stateTimer = 2.8 + i * 3 % 4 * 0.8;
-        } else if (choice < 0.72) {
+          cow.stateTimer = 1.1 + i * 3 % 3 * 0.45;
+        } else if (choice < 0.42) {
           cow.state = "drink";
-          cow.stateTimer = 4.2;
+          cow.stateTimer = 3.2;
           cow.targetX = 70.4 + i % 2 * 1.7;
           cow.targetZ = 6.8 + i % 3 * 0.65;
         } else {
           cow.state = "walk";
-          cow.stateTimer = 4.5 + i * 5 % 5 * 0.8;
-          cow.targetX = 56.5 + (Math.sin(t * 0.23 + cow.phase * 3) + 1) * 9.1;
-          cow.targetZ = -9.8 + (Math.cos(t * 0.19 + cow.phase * 2.2) + 1) * 11.4;
+          cow.stateTimer = 5.5 + i * 5 % 4 * 1.1;
+          cow.targetX = 56.8 + (Math.sin(t * 0.31 + cow.phase * 2.4) + 1) * 8.7;
+          cow.targetZ = -9.2 + (Math.cos(t * 0.27 + cow.phase * 2.1) + 1) * 11;
         }
       }
       const walking = cow.state === "walk" || cow.state === "drink";
@@ -33742,8 +33742,9 @@ void main() {
           cow.group.rotation.y = Math.atan2(dx, dz);
           stride = Math.sin(t * cow.speed * 5 + cow.phase);
         } else if (cow.state === "walk") {
-          cow.state = "graze";
-          cow.stateTimer = 3.2;
+          cow.targetX = 56.8 + (Math.sin(t * 0.43 + cow.phase * 3.1) + 1) * 8.7;
+          cow.targetZ = -9.2 + (Math.cos(t * 0.37 + cow.phase * 2.6) + 1) * 11;
+          cow.stateTimer = Math.max(cow.stateTimer, 2.4);
         }
       }
       const grazing = cow.state === "graze";
@@ -33758,8 +33759,8 @@ void main() {
           cow.group.position.z = MathUtils.clamp(cow.group.position.z + sz / dist * push, -10.8, 15.2);
         }
       }
-      cow.group.position.y = resting ? -0.045 : 0.012 + Math.abs(stride) * 0.018;
-      cow.group.rotation.z = walking ? Math.sin(t * 3 + cow.phase) * 0.012 : Math.sin(t * 0.55 + cow.phase) * 4e-3;
+      cow.group.position.y = resting ? -0.045 : 0.012 + Math.abs(stride) * 0.025 + (!walking && !resting ? Math.abs(Math.sin(t * 1.7 + cow.phase)) * 0.012 : 0);
+      cow.group.rotation.z = walking ? Math.sin(t * 3 + cow.phase) * 0.018 : Math.sin(t * 0.85 + cow.phase) * 9e-3;
       const headTarget = grazing ? 0.48 : drinking ? 0.72 : resting ? 0.2 : Math.sin(t * 0.8 + cow.phase) * 0.035;
       cow.head.rotation.x = headTarget + Math.sin(t * 1.65 + cow.phase) * 0.025;
       cow.head.rotation.z = Math.sin(t * 0.72 + cow.phase) * 0.04;
