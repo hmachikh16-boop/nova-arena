@@ -1575,7 +1575,7 @@ function addFarmhouse(x,z){
 
 }
 /* Keep the crop field clear: move the farmhouse and chicken facilities to the outer edge. */
-addChickenRun(22,-10.2);addFarmSupplies();addCoop(22,-12.8);
+addChickenRun(22,-9.0);addFarmSupplies();addCoop(22,-12.8);
 addFarmhouse(-27,2.8);
 const farmerActor=addFarmer();
 for(const [x,z,s,k] of [[-12,6,1.2,'oak'],[-11,2,.9,'golden'],[11,5,1.1,'pine'],[12,-1,.8,'oak'],[-8,8,.7,'pine'],[8,8,.8,'golden'],[-13,-4,.8,'oak'],[13,-6,.7,'pine'],[-15,11,1.15,'golden'],[15,11,1.05,'oak'],[-15,-9,.9,'pine'],[15,-9,1.1,'oak']])addTree(x,z,s,k);
@@ -2053,7 +2053,7 @@ function makeLivestock(type,index){
  }
  const chicken=type==='chicken';
  const baseX=chicken?21.25+(index%4)*.62:7.0+(index%3)*.78;
- const baseZ=chicken?-11.55+Math.floor(index/4)*.58:-3.8+Math.floor(index/3)*.7;
+ const baseZ=chicken?-10.8+Math.floor(index/4)*.58:-3.8+Math.floor(index/3)*.7;
  return {group:g,type,phase:index*1.83,baseX,baseZ,legs,wings,head,tail,walkSpeed:chicken?.78:type==='cow'?.42:.62,roamX:chicken?1.5:.68,roamZ:chicken?1.35:.34,state:chicken?'idle':'walk',stateTimer:1+index*.3,targetX:baseX,targetZ:baseZ};
 }
 function syncAnimals(){while(actors.length<game.animals.length){const i=actors.length,a=game.animals[i],actor=makeLivestock(a.type,i);actor.group.position.set(actor.baseX,.12,actor.baseZ);scene.add(actor.group);actors.push(actor)}while(actors.length>game.animals.length){const a=actors.pop();scene.remove(a.group);clearGroup(a.group)}}
@@ -2170,7 +2170,8 @@ const farmerBlocked=[
  {minX:64.35,maxX:74.25,minZ:-10.55,maxZ:-3.45},
  {minX:-7.85,maxX:7.85,minZ:-6.55,maxZ:8.05},
  {minX:-29.2,maxX:-24.8,minZ:.55,maxZ:5.05},
- {minX:20.65,maxX:23.35,minZ:-14.5,maxZ:-11.15}
+ {minX:20.65,maxX:23.35,minZ:-14.5,maxZ:-11.15},
+ {minX:19.8,maxX:24.2,minZ:-11.4,maxZ:-6.65}
 ];
 const farmerCanStand=(x,z)=>{
  if(x< -ISLAND_HALF_WIDTH||x>ISLAND_HALF_WIDTH||z< -ISLAND_HALF_DEPTH||z>ISLAND_HALF_DEPTH)return false;
@@ -2387,26 +2388,26 @@ function animate(now=0){requestAnimationFrame(animate);if(now-lastRenderTime<FRA
     const p=a.group.position,farmer=farmerActor.group.position,dxFarmer=p.x-farmer.x,dzFarmer=p.z-farmer.z,farmerDistance=Math.hypot(dxFarmer,dzFarmer);
     a.stateTimer-=delta;
     if(game.feed>0&&farmerDistance<6.5){
-     if(farmerDistance>1.15){a.state='follow';a.targetX=THREE.MathUtils.clamp(farmer.x+Math.sin(a.phase)*.72,20.35,23.65);a.targetZ=THREE.MathUtils.clamp(farmer.z+Math.cos(a.phase)*.72,-11.85,-8.35)}
+     if(farmerDistance>1.15){a.state='follow';a.targetX=THREE.MathUtils.clamp(farmer.x+Math.sin(a.phase)*.72,20.35,23.65);a.targetZ=THREE.MathUtils.clamp(farmer.z+Math.cos(a.phase)*.72,-10.8,-7.0)}
      else a.state='peck';
     }else if(farmerDistance<3.6){
-     a.state='flee';a.targetX=THREE.MathUtils.clamp(p.x+(dxFarmer/(farmerDistance||1))*2.7,20.35,23.65);a.targetZ=THREE.MathUtils.clamp(p.z+(dzFarmer/(farmerDistance||1))*2.7,-11.85,-8.35);a.stateTimer=.65;
+     a.state='flee';a.targetX=THREE.MathUtils.clamp(p.x+(dxFarmer/(farmerDistance||1))*2.7,20.35,23.65);a.targetZ=THREE.MathUtils.clamp(p.z+(dzFarmer/(farmerDistance||1))*2.7,-10.8,-7.0);a.stateTimer=.65;
     }else if(a.stateTimer<=0){
      const choice=Math.random();
-     if(choice<.53){a.state='walk';a.targetX=THREE.MathUtils.clamp(20.45+Math.random()*3.1,20.35,23.65);a.targetZ=THREE.MathUtils.clamp(-11.8+Math.random()*3.25,-11.85,-8.35);a.stateTimer=2.2+Math.random()*2.8}
+     if(choice<.53){a.state='walk';a.targetX=THREE.MathUtils.clamp(20.45+Math.random()*3.1,20.35,23.65);a.targetZ=THREE.MathUtils.clamp(-10.8+Math.random()*3.5,-10.8,-7.0);a.stateTimer=2.2+Math.random()*2.8}
      else if(choice<.9){a.state='peck';a.stateTimer=1.1+Math.random()*2.2}
      else{a.state='idle';a.stateTimer=.8+Math.random()*1.8}
     }
     let stride=0;
     if(['walk','flee','follow'].includes(a.state)){
      const dx=a.targetX-p.x,dz=a.targetZ-p.z,distance=Math.hypot(dx,dz);
-     if(distance>.12){const speed=a.state==='flee'?2.25:a.state==='follow'?1.25:.62,step=Math.min(distance,speed*delta);p.x=THREE.MathUtils.clamp(p.x+dx/distance*step,20.35,23.65);p.z=THREE.MathUtils.clamp(p.z+dz/distance*step,-11.85,-8.35);const desired=Math.atan2(dx,dz);a.group.rotation.y+=Math.atan2(Math.sin(desired-a.group.rotation.y),Math.cos(desired-a.group.rotation.y))*Math.min(1,delta*7);stride=Math.sin(t*speed*7+a.phase)}
+     if(distance>.12){const speed=a.state==='flee'?2.25:a.state==='follow'?1.25:.62,step=Math.min(distance,speed*delta);p.x=THREE.MathUtils.clamp(p.x+dx/distance*step,20.35,23.65);p.z=THREE.MathUtils.clamp(p.z+dz/distance*step,-10.8,-7.0);const desired=Math.atan2(dx,dz);a.group.rotation.y+=Math.atan2(Math.sin(desired-a.group.rotation.y),Math.cos(desired-a.group.rotation.y))*Math.min(1,delta*7);stride=Math.sin(t*speed*7+a.phase)}
      else{a.state='peck';a.stateTimer=.8+Math.random()*1.2}
     }
     a.group.position.y=.12+Math.abs(stride)*.018;
     if(a.head){const peck=a.state==='peck'?Math.max(0,Math.sin(t*8+a.phase))*.48:0;a.head.rotation.x=peck;a.head.rotation.z=Math.sin(t*1.6+a.phase)*.035}
     if(a.tail)a.tail.rotation.z=Math.sin(t*2.2+a.phase)*.12;
-    a.legs.forEach((leg,j)=>{leg.rotation.x=stride*Math.sin(j*Math.PI)*.32+Math.sin(t*1.8+a.phase+j)*.018});
+    a.legs.forEach((leg,j)=>{leg.rotation.x=stride*Math.sin(t*7+a.phase+j*Math.PI)*.32+Math.sin(t*1.8+a.phase+j)*.018});
     a.wings?.forEach((wing,j)=>{wing.rotation.x=Math.sin(t*2.1+a.phase+j)*.035+(a.state==='flee'?Math.sin(t*12+a.phase)*.08:0)});
     return;
    }
