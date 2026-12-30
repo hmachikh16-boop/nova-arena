@@ -2308,6 +2308,32 @@ for(let i=0;i<240;i++){
  outerGrassDummy.updateMatrix();islandRim.setMatrixAt(rimCount++,outerGrassDummy.matrix);
 }
 islandRim.instanceMatrix.needsUpdate=true;outerMeadow.add(islandRim);
+/* Layered low-poly cliff stones add a readable rocky underside to the island edge.
+   One instanced batch keeps the added geometry inexpensive on older CPUs/GPUs. */
+const islandCliffMaterial=mat('#687363',1);
+const islandCliffGeometry=new THREE.DodecahedronGeometry(1.35,0);
+const islandCliff=new THREE.InstancedMesh(islandCliffGeometry,islandCliffMaterial,520);
+const cliffDummy=new THREE.Object3D();
+for(let i=0;i<520;i++){
+ const perimeter=i/520*4;
+ const edge=perimeter<1?'north':perimeter<2?'east':perimeter<3?'south':'west';
+ const t=perimeter%1;
+ let x=edge==='north'?-islandHalfWidth+t*islandHalfWidth*2:edge==='south'?islandHalfWidth-t*islandHalfWidth*2:edge==='east'?islandHalfWidth:-islandHalfWidth;
+ let z=edge==='east'?-islandHalfDepth+t*islandHalfDepth*2:edge==='west'?islandHalfDepth-t*islandHalfDepth*2:edge==='north'?-islandHalfDepth:islandHalfDepth;
+ const outward=1.05+outerRand()*1.25;
+ if(edge==='north')z-=outward;
+ else if(edge==='south')z+=outward;
+ else if(edge==='east')x+=outward;
+ else x-=outward;
+ cliffDummy.position.set(x,-.24-(i%4)*.075,z);
+ cliffDummy.rotation.set((outerRand()-.5)*.32,outerRand()*Math.PI*2,(outerRand()-.5)*.32);
+ const sx=1.05+outerRand()*1.45,sz=1.0+outerRand()*1.5;
+ cliffDummy.scale.set(sx,.72+outerRand()*.9,sz);
+ cliffDummy.updateMatrix();islandCliff.setMatrixAt(i,cliffDummy.matrix);
+}
+islandCliff.instanceMatrix.needsUpdate=true;
+islandCliff.castShadow=false;islandCliff.receiveShadow=true;
+outerMeadow.add(islandCliff);
 
 const pondRipples=[];
 for(let i=0;i<3;i++){
