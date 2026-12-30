@@ -33158,6 +33158,59 @@ void main() {
   cliffSeams.castShadow = false;
   cliffSeams.receiveShadow = false;
   outerMeadow.add(cliffSeams);
+  var cliffRootGeometry = new CylinderGeometry(0.034, 8e-3, 1, 5, 1, false);
+  var cliffRootMaterial = mat("#514c37", 1);
+  var cliffRoots = new InstancedMesh(cliffRootGeometry, cliffRootMaterial, 240);
+  var cliffRootDummy = new Object3D();
+  var rootPalette = ["#514c37", "#665b3f", "#45533b", "#756347"];
+  for (let i = 0; i < 240; i++) {
+    const perimeter = i * 97 % 240 / 240 * 4;
+    const edge = perimeter < 1 ? "north" : perimeter < 2 ? "east" : perimeter < 3 ? "south" : "west";
+    const t = perimeter % 1;
+    let x = edge === "north" ? -islandHalfWidth + t * islandHalfWidth * 2 : edge === "south" ? islandHalfWidth - t * islandHalfWidth * 2 : edge === "east" ? islandHalfWidth : -islandHalfWidth;
+    let z = edge === "east" ? -islandHalfDepth + t * islandHalfDepth * 2 : edge === "west" ? islandHalfDepth - t * islandHalfDepth * 2 : edge === "north" ? -islandHalfDepth : islandHalfDepth;
+    const outward = 0.25 + outerRand() * 1.15, length = 0.55 + outerRand() * 1.55;
+    if (edge === "north") z -= outward;
+    else if (edge === "south") z += outward;
+    else if (edge === "east") x += outward;
+    else x -= outward;
+    cliffRootDummy.position.set(x, -0.72 - length * 0.5, z);
+    cliffRootDummy.rotation.set((outerRand() - 0.5) * 0.22, outerRand() * Math.PI * 2, (outerRand() - 0.5) * 0.24);
+    cliffRootDummy.scale.set(0.7 + outerRand() * 0.8, length, 0.7 + outerRand() * 0.8);
+    cliffRootDummy.updateMatrix();
+    cliffRoots.setMatrixAt(i, cliffRootDummy.matrix);
+    cliffRoots.setColorAt(i, new Color(rootPalette[i % rootPalette.length]).multiplyScalar(0.82 + outerRand() * 0.3));
+  }
+  cliffRoots.instanceMatrix.needsUpdate = true;
+  if (cliffRoots.instanceColor) cliffRoots.instanceColor.needsUpdate = true;
+  cliffRoots.castShadow = false;
+  cliffRoots.receiveShadow = false;
+  outerMeadow.add(cliffRoots);
+  var cliffMossCurtainGeometry = new DodecahedronGeometry(0.42, 0);
+  var cliffMossCurtains = new InstancedMesh(cliffMossCurtainGeometry, mat("#526b43", 1), 150);
+  for (let i = 0; i < 150; i++) {
+    const perimeter = i * 43 % 150 / 150 * 4;
+    const edge = perimeter < 1 ? "north" : perimeter < 2 ? "east" : perimeter < 3 ? "south" : "west";
+    const t = perimeter % 1;
+    let x = edge === "north" ? -islandHalfWidth + t * islandHalfWidth * 2 : edge === "south" ? islandHalfWidth - t * islandHalfWidth * 2 : edge === "east" ? islandHalfWidth : -islandHalfWidth;
+    let z = edge === "east" ? -islandHalfDepth + t * islandHalfDepth * 2 : edge === "west" ? islandHalfDepth - t * islandHalfDepth * 2 : edge === "north" ? -islandHalfDepth : islandHalfDepth;
+    const outward = 0.35 + outerRand() * 1.25;
+    if (edge === "north") z -= outward;
+    else if (edge === "south") z += outward;
+    else if (edge === "east") x += outward;
+    else x -= outward;
+    cliffDummy.position.set(x, -0.82 - outerRand() * 0.75, z);
+    cliffDummy.rotation.set((outerRand() - 0.5) * 0.45, outerRand() * Math.PI * 2, (outerRand() - 0.5) * 0.45);
+    cliffDummy.scale.set(0.45 + outerRand() * 0.85, 0.5 + outerRand() * 0.9, 0.38 + outerRand() * 0.7);
+    cliffDummy.updateMatrix();
+    cliffMossCurtains.setMatrixAt(i, cliffDummy.matrix);
+    cliffMossCurtains.setColorAt(i, new Color(i % 3 === 0 ? "#71834b" : "#526b43").multiplyScalar(0.84 + outerRand() * 0.24));
+  }
+  cliffMossCurtains.instanceMatrix.needsUpdate = true;
+  if (cliffMossCurtains.instanceColor) cliffMossCurtains.instanceColor.needsUpdate = true;
+  cliffMossCurtains.castShadow = false;
+  cliffMossCurtains.receiveShadow = true;
+  outerMeadow.add(cliffMossCurtains);
   var pondRipples = [];
   for (let i = 0; i < 3; i++) {
     const ring = new Mesh(new TorusGeometry(0.34 + i * 0.28, 0.018, 5, 32), new MeshBasicMaterial({ color: "#d1edf0", transparent: true, opacity: 0.36, depthWrite: false }));
