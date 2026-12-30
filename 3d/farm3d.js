@@ -905,10 +905,11 @@ function addPomegranateOrchard(){
  const leafClusters=new THREE.InstancedMesh(new THREE.SphereGeometry(.3,9,7),crownLight,TREE_COUNT*10);
  const fruit=new THREE.InstancedMesh(new THREE.SphereGeometry(.13,12,10),fruitMats[0],TREE_COUNT*10);
  const fruitShines=new THREE.InstancedMesh(new THREE.SphereGeometry(.022,7,6),mat('#ffd7a8'),TREE_COUNT*10);
- const fruitCrowns=new THREE.InstancedMesh(new THREE.ConeGeometry(.048,.075,6),trunkLight,TREE_COUNT*10);
- const blossoms=new THREE.InstancedMesh(new THREE.SphereGeometry(.064,8,7),mat('#ef987f'),TREE_COUNT*4);
+ const fruitCrowns=new THREE.InstancedMesh(new THREE.TorusGeometry(.043,.011,5,8),mat('#704536'),TREE_COUNT*10);
+ const blossomPetals=new THREE.InstancedMesh(new THREE.SphereGeometry(.043,8,6),mat('#f2a18a'),TREE_COUNT*20);
+ const blossomCenters=new THREE.InstancedMesh(new THREE.SphereGeometry(.026,7,6),mat('#f4c65e'),TREE_COUNT*4);
  const rootRings=new THREE.InstancedMesh(new THREE.CylinderGeometry(.72,.84,.055,14),soil,TREE_COUNT);
- let ti=0,ci=0,fi=0,li=0,bi=0,hi=0,fl=0;
+ let ti=0,ci=0,fi=0,li=0,bi=0,hi=0,fl=0,fc=0;
  const branchUp=new THREE.Vector3(0,1,0),branchDir=new THREE.Vector3();
  const rows=[-2,1.2,4.4,7.6,10.8,14],cols=[31,34.2,37.4,40.6,43.8];
  rows.forEach((z,ri)=>cols.forEach((x,ciRow)=>{
@@ -952,17 +953,22 @@ function addPomegranateOrchard(){
    const ripeness=(f+ri+ciRow)%4;
    fruit.setColorAt(fi,new THREE.Color(['#a9a94d','#cf743e','#bd2938','#e14a43'][ripeness]));
    d.position.set(fx-.035,fy+.025,fz+.105);d.rotation.set(0,a,0);d.scale.set(.8,1,.8);d.updateMatrix();fruitShines.setMatrixAt(hi++,d.matrix);
-   d.position.set(fx,fy+.125*size,fz);d.rotation.set(0,a,0);d.scale.set(size,1,size);d.updateMatrix();fruitCrowns.setMatrixAt(fi,d.matrix);
+   d.position.set(fx,fy+.132*size,fz);d.rotation.set(Math.PI/2,a,0);d.scale.set(size,1,size);d.updateMatrix();fruitCrowns.setMatrixAt(fi,d.matrix);
    fi++;
   }
-  /* A small number of warm blossoms adds seasonal detail without hiding the fruit. */
+  /* Open five-petal pomegranate flowers with warm golden centers. */
   for(let b=0;b<4;b++){
-   const a=b*2.1+ri*.4;d.position.set(x+Math.cos(a)*.76,2.18+(b%2)*.12,z+Math.sin(a)*.64);
-   d.rotation.set(0,a,0);d.scale.set(.9,1,.78);d.updateMatrix();blossoms.setMatrixAt(fl++,d.matrix);
+   const a=b*2.1+ri*.4, bx=x+Math.cos(a)*.76, by=2.18+(b%2)*.12, bz=z+Math.sin(a)*.64;
+   for(let p=0;p<5;p++){
+    const pa=p*Math.PI*2/5, pr=.047;
+    d.position.set(bx+Math.cos(pa)*pr,by,bz+Math.sin(pa)*pr);
+    d.rotation.set(.18,pa,.12);d.scale.set(1.12,.72,.82);d.updateMatrix();blossomPetals.setMatrixAt(fc++,d.matrix);
+   }
+   d.position.set(bx,by+.012,bz);d.rotation.set(0,0,0);d.scale.set(1,1,1);d.updateMatrix();blossomCenters.setMatrixAt(fl++,d.matrix);
   }
   ti++;
  }));
- [trunkMesh,branches,canopy,leafClusters,fruit,fruitShines,fruitCrowns,blossoms,rootRings].forEach(m=>{m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true;m.castShadow=true;estate.add(m)});
+ [trunkMesh,branches,canopy,leafClusters,fruit,fruitShines,fruitCrowns,blossomPetals,blossomCenters,rootRings].forEach(m=>{m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true;m.castShadow=true;estate.add(m)});
  /* Refined rural pomegranate packing shed: stone base, timber frame and tiled gable roof. */
  const shed=new THREE.Group();shed.position.set(39.6,0,-6.65);estate.add(shed);
  const shedStone=mat('#a99b7e'),shedStoneLight=mat('#c4b394'),shedPlaster=mat('#d7c6a3'),roofTile=mat('#9e5039'),roofTileLight=mat('#bd6849'),iron=mat('#454b45');
