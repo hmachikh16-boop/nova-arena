@@ -2367,17 +2367,18 @@ function animate(now=0){requestAnimationFrame(animate);if(now-lastRenderTime<FRA
   cow.stateTimer-=delta;
   if(cow.stateTimer<=0){
    const choice=(Math.sin(t*.17+cow.phase*2.7)+1)*.5;
-   if(choice<.42){
-    cow.state='graze';cow.stateTimer=3.5+((i*7)%5)*.7;
-   }else if(choice<.58){
-    cow.state='rest';cow.stateTimer=2.8+((i*3)%4)*.8;
-   }else if(choice<.72){
-    cow.state='drink';cow.stateTimer=4.2;
+   if(choice<.18){
+    cow.state='graze';cow.stateTimer=1.6+((i*7)%4)*.45;
+   }else if(choice<.29){
+    cow.state='rest';cow.stateTimer=1.1+((i*3)%3)*.45;
+   }else if(choice<.42){
+    cow.state='drink';cow.stateTimer=3.2;
     cow.targetX=70.4+(i%2)*1.7;cow.targetZ=6.8+(i%3)*.65;
    }else{
-    cow.state='walk';cow.stateTimer=4.5+((i*5)%5)*.8;
-    cow.targetX=56.5+(Math.sin(t*.23+cow.phase*3)+1)*9.1;
-    cow.targetZ=-9.8+(Math.cos(t*.19+cow.phase*2.2)+1)*11.4;
+    // Regular short roaming routes keep the herd visibly active.
+    cow.state='walk';cow.stateTimer=5.5+((i*5)%4)*1.1;
+    cow.targetX=56.8+(Math.sin(t*.31+cow.phase*2.4)+1)*8.7;
+    cow.targetZ=-9.2+(Math.cos(t*.27+cow.phase*2.1)+1)*11.0;
    }
   }
   const walking=cow.state==='walk'||cow.state==='drink';
@@ -2392,7 +2393,9 @@ function animate(now=0){requestAnimationFrame(animate);if(now-lastRenderTime<FRA
     cow.group.rotation.y=Math.atan2(dx,dz);
     stride=Math.sin(t*cow.speed*5+cow.phase);
    }else if(cow.state==='walk'){
-    cow.state='graze';cow.stateTimer=3.2;
+    cow.targetX=56.8+(Math.sin(t*.43+cow.phase*3.1)+1)*8.7;
+    cow.targetZ=-9.2+(Math.cos(t*.37+cow.phase*2.6)+1)*11.0;
+    cow.stateTimer=Math.max(cow.stateTimer,2.4);
    }
   }
   const grazing=cow.state==='graze';
@@ -2404,8 +2407,8 @@ function animate(now=0){requestAnimationFrame(animate);if(now-lastRenderTime<FRA
    const sx=cow.group.position.x-other.group.position.x,sz=cow.group.position.z-other.group.position.z,dist=Math.hypot(sx,sz);
    if(dist>0&&dist<1.18){const push=(1.18-dist)*delta*1.15;cow.group.position.x=THREE.MathUtils.clamp(cow.group.position.x+sx/dist*push,56.1,74.8);cow.group.position.z=THREE.MathUtils.clamp(cow.group.position.z+sz/dist*push,-10.8,15.2)}
   }
-  cow.group.position.y=resting?-.045:.012+Math.abs(stride)*.018;
-  cow.group.rotation.z=walking?Math.sin(t*3+cow.phase)*.012:Math.sin(t*.55+cow.phase)*.004;
+  cow.group.position.y=resting?-.045:.012+Math.abs(stride)*.025+(!walking&&!resting?Math.abs(Math.sin(t*1.7+cow.phase))*.012:0);
+  cow.group.rotation.z=walking?Math.sin(t*3+cow.phase)*.018:Math.sin(t*.85+cow.phase)*.009;
   const headTarget=grazing?.48:drinking?.72:resting?.2:Math.sin(t*.8+cow.phase)*.035;
   cow.head.rotation.x=headTarget+Math.sin(t*1.65+cow.phase)*.025;
   cow.head.rotation.z=Math.sin(t*.72+cow.phase)*.04;
