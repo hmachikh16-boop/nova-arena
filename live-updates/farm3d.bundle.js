@@ -31288,7 +31288,7 @@ void main() {
     for (let x = -1.55; x <= 1.56; x += 0.52) box(shed, 0.055, 1.72, 0.055, woodLight, x, 1.35, 1.49);
     for (const side of [-1, 1]) {
       const roof = box(shed, 2.28, 0.17, 3.38, roofTile, side * 1.02, 2.76, 0);
-      roof.rotation.z = side * 0.58;
+      roof.rotation.z = -side * 0.58;
       box(shed, 0.13, 0.2, 3.5, woodLight, side * 2.08, 2.12, 0);
     }
     const roofTiles = new InstancedMesh(new BoxGeometry(0.34, 0.055, 0.39), roofTileLight, 84);
@@ -31297,7 +31297,7 @@ void main() {
     for (const side of [-1, 1]) for (let col = 0; col < 6; col++) for (let row = 0; row < 7; row++) {
       const x = side * (0.22 + col * 0.34), z = -1.23 + row * 0.4 + col % 2 * 0.18;
       tileDummy.position.set(x, 3.31 - col * 0.18, z);
-      tileDummy.rotation.set(0, 0, side * 0.58);
+      tileDummy.rotation.set(0, 0, -side * 0.58);
       tileDummy.updateMatrix();
       roofTiles.setMatrixAt(tileIndex++, tileDummy.matrix);
     }
@@ -31314,9 +31314,15 @@ void main() {
     gable.position.set(0, 2.48, -1.445);
     gable.castShadow = true;
     shed.add(gable);
+    const frontGable = new Mesh(gable.geometry, shedPlaster);
+    frontGable.position.set(0, 2.48, 1.445);
+    frontGable.rotation.y = Math.PI;
+    frontGable.castShadow = true;
+    frontGable.receiveShadow = true;
+    shed.add(frontGable);
     for (const side of [-1, 1]) {
       const fascia = box(shed, 2.35, 0.12, 0.12, wood, side * 1.02, 2.76, 1.72);
-      fascia.rotation.z = side * 0.58;
+      fascia.rotation.z = -side * 0.58;
       const gutter = new Mesh(new CylinderGeometry(0.045, 0.045, 3.42, 8), iron);
       gutter.rotation.x = Math.PI / 2;
       gutter.position.set(side * 2.03, 2.08, 0);
