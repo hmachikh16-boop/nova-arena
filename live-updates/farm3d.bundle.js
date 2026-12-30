@@ -30163,8 +30163,10 @@ void main() {
   camera.updateProjectionMatrix();
   controls.update();
   var cameraFollowEnabled = true;
+  var cameraFitOnResize = true;
   controls.addEventListener("start", () => {
     cameraFollowEnabled = false;
+    cameraFitOnResize = false;
   });
   scene.add(new HemisphereLight(15398105, 6648654, 1.85));
   var sun = new DirectionalLight(16770493, 2.25);
@@ -33488,13 +33490,27 @@ void main() {
   });
   host.appendChild(cameraTools);
   function fitWholeIsland() {
-    const target = new Vector3(0, 0, 0), direction = camera.position.clone().sub(controls.target).normalize();
+    const target = new Vector3(0, 0, 0);
+    const direction = camera.position.clone().sub(controls.target).normalize();
     controls.target.copy(target);
     camera.position.copy(target).addScaledVector(direction, 3600);
-    const fitWidth = (camera.right - camera.left) / ISLAND_WIDTH, fitDepth = (camera.top - camera.bottom) / ISLAND_DEPTH;
-    camera.zoom = Math.min(fitWidth, fitDepth) * 0.9;
+    camera.lookAt(target);
+    camera.updateMatrixWorld(true);
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    for (const x of [-ISLAND_HALF_WIDTH, ISLAND_HALF_WIDTH]) for (const z of [-ISLAND_HALF_DEPTH, ISLAND_HALF_DEPTH]) for (const y of [-1, 24]) {
+      const point = new Vector3(x, y, z).applyMatrix4(camera.matrixWorldInverse);
+      minX = Math.min(minX, point.x);
+      maxX = Math.max(maxX, point.x);
+      minY = Math.min(minY, point.y);
+      maxY = Math.max(maxY, point.y);
+    }
+    const projectedWidth = maxX - minX, projectedHeight = maxY - minY;
+    const availableWidth = camera.right - camera.left, availableHeight = camera.top - camera.bottom;
+    const safeZoom = Math.min(availableWidth / projectedWidth, availableHeight / projectedHeight) * 0.88;
+    camera.zoom = MathUtils.clamp(safeZoom, 1e-4, 2.4);
     camera.updateProjectionMatrix();
     cameraFollowEnabled = false;
+    cameraFitOnResize = true;
     controls.update();
   }
   function rotateFarmView(direction) {
@@ -33830,6 +33846,7 @@ void main() {
     camera.top = frustum / 1.35;
     camera.bottom = -frustum / 1.35;
     camera.updateProjectionMatrix();
+    if (cameraFitOnResize) fitWholeIsland();
   });
   resize.observe(host);
   window.addEventListener("beforeunload", save);
