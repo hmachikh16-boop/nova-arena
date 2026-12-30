@@ -1155,7 +1155,7 @@ function addCattleFarm(){
   const bellPivot=new THREE.Group();bellPivot.position.set(0,1.12,.67);cow.add(bellPivot);
   const bell=part(new THREE.SphereGeometry(.11,10,8),bellMetal,0,-.08,0,bellPivot);bell.scale.set(.8,1.15,.65);
   part(new THREE.SphereGeometry(.035,8,6),detailDark,0,-.17,0,bellPivot);
-  return {group:cow,body,head:headPivot,jaw,ears,eyes,udder,teats,tail:tailPivot,tailTip:tailTipPivot,bell:bellPivot,legs,phase:index*2.17,homeX:x,homeZ:z,targetX:x,targetZ:z,state:'travel',activity:index%3===0?'graze':index%3===1?'drink':'rest',stateTimer:0,restBlend:0,roamX:1.15+(index%2)*.35,roamZ:1.35,speed:.52+(index%3)*.07,turn,blinkAt:3+index*1.7,blink:0};
+  return {group:cow,body,head:headPivot,jaw,ears,eyes,udder,teats,tail:tailPivot,tailTip:tailTipPivot,bell:bellPivot,legs,phase:index*2.17,homeX:x,homeZ:z,targetX:x,targetZ:z,state:'travel',activity:index%3===0?'graze':index%3===1?'drink':'rest',stateTimer:0,restBlend:0,fedDay:0,milkReady:false,roamX:1.15+(index%2)*.35,roamZ:1.35,speed:.52+(index%3)*.07,turn,blinkAt:3+index*1.7,blink:0};
  };
  const cows=[makeCow(58.8,5.5,.9,.3,0),makeCow(64.2,7.4,1.02,-.35,1),makeCow(70.1,5.6,.88,.65,2),makeCow(60.5,12.2,.92,-.2,3)];
  cattleActors=cows;
@@ -2158,6 +2158,23 @@ renderer.domElement.addEventListener('pointerup',e=>{
   while(root.parent&&!root.userData.farmBuilding)root=root.parent;
   if(root.userData.farmBuilding){showBuilding(root);return}
  }
+ if(game.cattleFarmOwned){
+  const ranchHits=selectionRaycaster.intersectObject(cattleFarm.ranch,true);
+  if(ranchHits.length){
+   if(cattleActors.some(c=>c.milkReady)){
+    const count=cattleActors.filter(c=>c.milkReady).length;
+    cattleActors.forEach(c=>{if(c.milkReady){c.milkReady=false;c.udder.scale.y=.45}});
+    game.animalGoods.milk+=count;updateHud();say('جمعت '+count+' وحدات حليب من الحظيرة.');
+   }else{
+    const hungry=cattleActors.filter(c=>!c.fedDay);
+    let fed=0;
+    for(const cow of hungry){if(game.feed>=2){game.feed-=2;cow.fedDay=game.day;fed++}}
+    if(fed){updateHud();say('أطعمت '+fed+' أبقار. ستنتج الحليب في اليوم التالي.')}
+    else say(hungry.length?'تحتاج إلى وحدتين من العلف لكل بقرة.':'لا يوجد حليب جاهز. أطعم الأبقار وانتظر اليوم التالي.');
+   }
+   return;
+  }
+ }
  const hits=selectionRaycaster.intersectObject(fieldHit,false);
  if(hits.length){
   selectedPlots.clear();
@@ -2183,7 +2200,11 @@ document.querySelectorAll('[data-buy-animal]').forEach(b=>b.addEventListener('cl
 $('#buyFeed').addEventListener('click',()=>{if(game.money<20){say('تحتاج إلى 20 ذهباً لشراء العلف.');return}game.money-=20;game.feed+=5;updateHud();say('اشتريت 5 وحدات من العلف.')});
 $('#feedAnimals').addEventListener('click',()=>{const hungry=game.animals.filter(a=>!a.fedToday);if(!hungry.length){say(game.animals.length?'حيواناتك أكلت بالفعل اليوم.':'اشترِ حيواناً أولاً.');return}let fed=0;for(const a of hungry){const need=animalTypes[a.type].feed;if(game.feed>=need){game.feed-=need;a.fedToday=true;fed++}}updateHud();say(fed?'أطعمت '+fed+' حيواناً. ستحصل على منتجاتها غداً.':'العلف غير كافٍ لإطعام حيواناتك.')});
 $('#sellGoods').addEventListener('click',()=>{const prices={eggs:12,milk:28,wool:20};let total=0,units=0;for(const key of Object.keys(prices)){total+=game.animalGoods[key]*prices[key];units+=game.animalGoods[key];game.animalGoods[key]=0}if(!units){say('لا توجد منتجات حيوانية للبيع.');return}game.money+=total;updateHud();say('بعت '+units+' من المنتجات الحيوانية مقابل '+total+' ذهباً.')});
-$('#nextDay').addEventListener('click',()=>{if(!game.animals.length&&!game.plots.some(p=>p.crop)){say('ازرع أو اشترِ حيواناً قبل الانتقال إلى يوم جديد.');return}let grown=0,produced=0,weakened=0,newWeeds=0,fed=game.animals.filter(a=>a.fedToday).length;game.plots.forEach(p=>{if(p.crop&&p.water&&!isRipe(p)){if(p.fertility<30)weakened++;else{p.age=Math.min(crops[p.kind].days,p.age+1);p.fertility=Math.max(0,p.fertility-2);grown++}}p.water=0;if(!p.crop&&p.tilled&&!p.weed&&Math.random()<.075){p.weed=true;newWeeds++}});for(const a of game.animals){if(a.fedToday){const product=animalTypes[a.type].product;game.animalGoods[product]=(game.animalGoods[product]||0)+1;a.fedToday=false;produced++}}if(fed)game.compost=Math.min(30,game.compost+Math.max(1,Math.ceil(fed/2)));game.day++;if((game.day-1)%7===0)game.seasonIndex=(game.seasonIndex+1)%4;if(currentWeather().key==='rainy')game.plots.forEach(p=>{if(p.tilled)p.water=1});syncAnimals();refreshPlots();let message='بدأ اليوم '+game.day+'. نمت '+grown+' نبتة وحصلت على '+produced+' منتج حيواني.';if(weakened)message+=' '+weakened+' نبتة توقّف نموها بسبب ضعف التربة.';if(newWeeds)message+=' ظهرت '+newWeeds+' بقعة أعشاب.';say(message)});
+$('#nextDay').addEventListener('click',()=>{if(!game.cattleFarmOwned&&!game.animals.length&&!game.plots.some(p=>p.crop)){say('ازرع أو اشترِ حيواناً قبل الانتقال إلى يوم جديد.');return}let grown=0,produced=0,weakened=0,newWeeds=0,fed=game.animals.filter(a=>a.fedToday).length;game.plots.forEach(p=>{if(p.crop&&p.water&&!isRipe(p)){if(p.fertility<30)weakened++;else{p.age=Math.min(crops[p.kind].days,p.age+1);p.fertility=Math.max(0,p.fertility-2);grown++}}p.water=0;if(!p.crop&&p.tilled&&!p.weed&&Math.random()<.075){p.weed=true;newWeeds++}});for(const a of game.animals){if(a.fedToday){const product=animalTypes[a.type].product;game.animalGoods[product]=(game.animalGoods[product]||0)+1;a.fedToday=false;produced++}}if(fed)game.compost=Math.min(30,game.compost+Math.max(1,Math.ceil(fed/2)));if(game.cattleFarmOwned){
+ cattleActors.forEach(cow=>{
+  if(cow.fedDay===game.day){cow.milkReady=true;cow.udder.scale.y=1.1}
+ });
+}game.day++;if((game.day-1)%7===0)game.seasonIndex=(game.seasonIndex+1)%4;if(currentWeather().key==='rainy')game.plots.forEach(p=>{if(p.tilled)p.water=1});syncAnimals();refreshPlots();let message='بدأ اليوم '+game.day+'. نمت '+grown+' نبتة وحصلت على '+produced+' منتج حيواني.';if(weakened)message+=' '+weakened+' نبتة توقّف نموها بسبب ضعف التربة.';if(newWeeds)message+=' ظهرت '+newWeeds+' بقعة أعشاب.';say(message)});
 $('#saveButton').addEventListener('click',()=>{save();$('#saveStatus').textContent='تم الحفظ الآن ✓';say('تم حفظ تقدم مزرعتك بنجاح.')});
 function showUpdateNotice(data){if(!data)return;$('#updateText').textContent=data.message||'حالة التحديث';$('#updateToast').classList.add('show')}
 function applyRuntimeNotice(data){if(!data)return;showUpdateNotice(data);$('#installUpdate').hidden=data.status!=='downloaded'}
