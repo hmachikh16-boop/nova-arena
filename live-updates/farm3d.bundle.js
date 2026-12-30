@@ -16755,6 +16755,119 @@
       return new _TorusGeometry(data.radius, data.tube, data.radialSegments, data.tubularSegments, data.arc);
     }
   };
+  var TubeGeometry = class _TubeGeometry extends BufferGeometry {
+    /**
+     * Constructs a new tube geometry.
+     *
+     * @param {Curve} [path=QuadraticBezierCurve3] - A 3D curve defining the path of the tube.
+     * @param {number} [tubularSegments=64] - The number of segments that make up the tube.
+     * @param {number} [radius=1] -The radius of the tube.
+     * @param {number} [radialSegments=8] - The number of segments that make up the cross-section.
+     * @param {boolean} [closed=false] - Whether the tube is closed or not.
+     */
+    constructor(path = new QuadraticBezierCurve3(new Vector3(-1, -1, 0), new Vector3(-1, 1, 0), new Vector3(1, 1, 0)), tubularSegments = 64, radius = 1, radialSegments = 8, closed = false) {
+      super();
+      this.type = "TubeGeometry";
+      this.parameters = {
+        path,
+        tubularSegments,
+        radius,
+        radialSegments,
+        closed
+      };
+      const frames = path.computeFrenetFrames(tubularSegments, closed);
+      this.tangents = frames.tangents;
+      this.normals = frames.normals;
+      this.binormals = frames.binormals;
+      const vertex2 = new Vector3();
+      const normal = new Vector3();
+      const uv = new Vector2();
+      let P = new Vector3();
+      const vertices = [];
+      const normals = [];
+      const uvs = [];
+      const indices = [];
+      generateBufferData();
+      this.setIndex(indices);
+      this.setAttribute("position", new Float32BufferAttribute(vertices, 3));
+      this.setAttribute("normal", new Float32BufferAttribute(normals, 3));
+      this.setAttribute("uv", new Float32BufferAttribute(uvs, 2));
+      function generateBufferData() {
+        for (let i = 0; i < tubularSegments; i++) {
+          generateSegment(i);
+        }
+        generateSegment(closed === false ? tubularSegments : 0);
+        generateUVs();
+        generateIndices();
+      }
+      function generateSegment(i) {
+        P = path.getPointAt(i / tubularSegments, P);
+        const N = frames.normals[i];
+        const B = frames.binormals[i];
+        for (let j = 0; j <= radialSegments; j++) {
+          const v = j / radialSegments * Math.PI * 2;
+          const sin = Math.sin(v);
+          const cos = -Math.cos(v);
+          normal.x = cos * N.x + sin * B.x;
+          normal.y = cos * N.y + sin * B.y;
+          normal.z = cos * N.z + sin * B.z;
+          normal.normalize();
+          normals.push(normal.x, normal.y, normal.z);
+          vertex2.x = P.x + radius * normal.x;
+          vertex2.y = P.y + radius * normal.y;
+          vertex2.z = P.z + radius * normal.z;
+          vertices.push(vertex2.x, vertex2.y, vertex2.z);
+        }
+      }
+      function generateIndices() {
+        for (let j = 1; j <= tubularSegments; j++) {
+          for (let i = 1; i <= radialSegments; i++) {
+            const a = (radialSegments + 1) * (j - 1) + (i - 1);
+            const b = (radialSegments + 1) * j + (i - 1);
+            const c = (radialSegments + 1) * j + i;
+            const d = (radialSegments + 1) * (j - 1) + i;
+            indices.push(a, b, d);
+            indices.push(b, c, d);
+          }
+        }
+      }
+      function generateUVs() {
+        for (let i = 0; i <= tubularSegments; i++) {
+          for (let j = 0; j <= radialSegments; j++) {
+            uv.x = i / tubularSegments;
+            uv.y = j / radialSegments;
+            uvs.push(uv.x, uv.y);
+          }
+        }
+      }
+    }
+    copy(source) {
+      super.copy(source);
+      this.parameters = Object.assign({}, source.parameters);
+      return this;
+    }
+    toJSON() {
+      const data = super.toJSON();
+      data.path = this.parameters.path.toJSON();
+      return data;
+    }
+    /**
+     * Factory method for creating an instance of this class from the given
+     * JSON object.
+     *
+     * @param {Object} data - A JSON object representing the serialized geometry.
+     * @return {TubeGeometry} A new instance.
+     */
+    static fromJSON(data) {
+      return new _TubeGeometry(
+        new Curves[data.path.type]().fromJSON(data.path),
+        data.tubularSegments,
+        data.radius,
+        data.radialSegments,
+        data.closed
+      );
+    }
+  };
   var MeshStandardMaterial = class extends Material {
     /**
      * Constructs a new mesh standard material.
@@ -32775,13 +32888,49 @@ void main() {
       const leg = box(g, 0.13, 0.4, 0.14, pants, side * 0.1, 0.28, 0);
       legs.push(leg);
     }
+    const hoseMat = mat("#315f70"), nozzleMat = mat("#aeb8ad");
+    const hoseCoil = new Mesh(new TorusGeometry(0.145, 0.024, 6, 18), hoseMat);
+    hoseCoil.position.set(-0.19, 0.58, -0.13);
+    hoseCoil.rotation.x = Math.PI / 2;
+    g.add(hoseCoil);
+    const hoseLead = new Mesh(new TubeGeometry(new CatmullRomCurve3([new Vector3(-0.19, 0.58, -0.13), new Vector3(-0.3, 0.66, -0.04), new Vector3(-0.34, 0.7, 0.12)]), 8, 0.022, 5, false), hoseMat);
+    g.add(hoseLead);
+    const nozzle = new Mesh(new CylinderGeometry(0.025, 0.045, 0.16, 7), nozzleMat);
+    nozzle.position.set(-0.35, 0.69, 0.18);
+    nozzle.rotation.x = Math.PI / 2;
+    g.add(nozzle);
     scene.add(g);
     g.visible = false;
-    workerActors.push({ group: g, arms, legs, phase: index * 1.7 });
+    workerActors.push({ group: g, arms, legs, phase: index * 1.7, nozzle });
   }
   makeFieldWorker(0);
   makeFieldWorker(1);
   var farmJob = null;
+  var sprayCount = 64;
+  var sprayPositions = new Float32Array(sprayCount * 3);
+  var sprayGeometry = new BufferGeometry();
+  sprayGeometry.setAttribute("position", new BufferAttribute(sprayPositions, 3));
+  var sprayMaterial = new PointsMaterial({ color: "#bcecff", size: 0.095, transparent: true, opacity: 0.88, depthWrite: false, sizeAttenuation: true });
+  var sprayPoints = new Points(sprayGeometry, sprayMaterial);
+  sprayPoints.visible = false;
+  scene.add(sprayPoints);
+  function updateWaterSpray(t) {
+    if (!farmJob || farmJob.type !== "water") {
+      sprayPoints.visible = false;
+      return;
+    }
+    sprayPoints.visible = true;
+    workerActors.forEach((w) => w.group.updateMatrixWorld(true));
+    for (let i = 0; i < sprayCount; i++) {
+      const worker = workerActors[i % workerActors.length], phase = (t * 2.35 + i * 0.173) % 1, spread = Math.sin(i * 2.41) * 0.24;
+      const origin = new Vector3(-0.35, 0.69, 0.25).applyMatrix4(worker.group.matrixWorld);
+      const forwardX = Math.sin(worker.group.rotation.y), forwardZ = Math.cos(worker.group.rotation.y);
+      sprayPositions[i * 3] = origin.x + forwardX * (0.28 + phase * 0.9) + spread;
+      sprayPositions[i * 3 + 1] = Math.max(0.075, origin.y + Math.sin(phase * Math.PI) * 0.34 - phase * 0.72 + Math.cos(i * 1.7) * 0.045);
+      sprayPositions[i * 3 + 2] = origin.z + forwardZ * (0.28 + phase * 0.9) + Math.cos(i * 2.41) * 0.2;
+    }
+    sprayGeometry.attributes.position.needsUpdate = true;
+  }
   function startFarmJob(type) {
     if (farmJob) {
       say("\u0627\u0644\u062C\u0631\u0627\u0631 \u0623\u0648 \u0627\u0644\u0639\u0645\u0627\u0644 \u0645\u0634\u063A\u0648\u0644\u0648\u0646 \u062D\u0627\u0644\u064A\u0627\u064B. \u0627\u0646\u062A\u0638\u0631 \u0627\u0646\u062A\u0647\u0627\u0621 \u0627\u0644\u0645\u0647\u0645\u0629.");
@@ -32809,12 +32958,17 @@ void main() {
       say("\u0627\u0646\u062A\u0638\u0631 \u062D\u062A\u0649 \u064A\u0646\u0636\u062C \u0627\u0644\u0645\u062D\u0635\u0648\u0644 \u0641\u064A \u0643\u0627\u0645\u0644 \u0627\u0644\u062D\u0642\u0644 \u0642\u0628\u0644 \u0627\u0644\u062D\u0635\u0627\u062F.");
       return;
     }
+    if (type === "water" && !game.plots.some((p) => p.crop && !isRipe(p) && !p.water)) {
+      say("\u0644\u0627 \u062A\u0648\u062C\u062F \u0646\u0628\u0627\u062A\u0627\u062A \u062A\u062D\u062A\u0627\u062C \u0625\u0644\u0649 \u0627\u0644\u0633\u0642\u064A \u0627\u0644\u0622\u0646.");
+      return;
+    }
     if (type === "plant") {
       game.fieldCrop = selectedCrop;
       game.activeCrop = selectedCrop;
     }
-    const route = rowPath.map((i) => plotViews[i].group.position.clone()), first = route[0], tractorStart = new Vector3(first.x, FIELD_SURFACE_Y, first.z);
-    farmJob = { type, plots: rowPath, index: 0, progress: 0, elapsed: 0, crop: game.fieldCrop || selectedCrop, workerStarts: [], tractorStart, route, completedCells: 0 };
+    const jobPlots = type === "water" ? rowPath.filter((i) => game.plots[i].crop && !isRipe(game.plots[i]) && !game.plots[i].water) : rowPath;
+    const route = jobPlots.map((i) => plotViews[i].group.position.clone()), first = route[0], tractorStart = new Vector3(first.x, FIELD_SURFACE_Y, first.z);
+    farmJob = { type, plots: jobPlots, index: 0, progress: 0, elapsed: 0, crop: game.fieldCrop || selectedCrop, workerStarts: [], tractorStart, route, completedCells: 0 };
     tractorActor.visible = type === "plow";
     tractorActor.position.copy(tractorStart);
     tractorActor.rotation.set(0, Math.PI / 2, 0);
@@ -32824,13 +32978,14 @@ void main() {
     });
     farmJob.workerStarts = workerActors.map((w) => w.group.position.clone());
     farmJobStatus.classList.add("visible");
-    farmJobStatus.querySelector("span").textContent = type === "plow" ? "\u0627\u0644\u062C\u0631\u0627\u0631 \u064A\u0633\u062A\u0639\u062F \u0644\u062D\u0631\u062B \u0627\u0644\u062D\u0642\u0644 \xB7 90 \u062B\u0627\u0646\u064A\u0629" : type === "plant" ? "\u0627\u0644\u0639\u0645\u0627\u0644 \u064A\u0633\u062A\u0639\u062F\u0648\u0646 \u0644\u0632\u0631\u0627\u0639\u0629 \u0627\u0644\u062D\u0642\u0644 \xB7 \u062F\u0642\u064A\u0642\u062A\u0627\u0646" : "\u0627\u0644\u0639\u0645\u0627\u0644 \u064A\u0633\u062A\u0639\u062F\u0648\u0646 \u0644\u062D\u0635\u0627\u062F \u0627\u0644\u062D\u0642\u0644 \xB7 \u062F\u0642\u064A\u0642\u062A\u0627\u0646";
+    farmJobStatus.querySelector("span").textContent = type === "plow" ? "\u0627\u0644\u062C\u0631\u0627\u0631 \u064A\u0633\u062A\u0639\u062F \u0644\u062D\u0631\u062B \u0627\u0644\u062D\u0642\u0644 \xB7 90 \u062B\u0627\u0646\u064A\u0629" : type === "plant" ? "\u0627\u0644\u0639\u0645\u0627\u0644 \u064A\u0633\u062A\u0639\u062F\u0648\u0646 \u0644\u0632\u0631\u0627\u0639\u0629 \u0627\u0644\u062D\u0642\u0644 \xB7 \u062F\u0642\u064A\u0642\u062A\u0627\u0646" : type === "water" ? "\u0627\u0644\u0639\u0627\u0645\u0644\u0627\u0646 \u064A\u062C\u0647\u0632\u0627\u0646 \u062E\u0631\u0637\u0648\u0645 \u0627\u0644\u0645\u0627\u0621 \u0644\u0633\u0642\u064A \u0627\u0644\u0646\u0628\u0627\u062A\u0627\u062A \xB7 \u062F\u0642\u064A\u0642\u062A\u0627\u0646" : "\u0627\u0644\u0639\u0645\u0627\u0644 \u064A\u0633\u062A\u0639\u062F\u0648\u0646 \u0644\u062D\u0635\u0627\u062F \u0627\u0644\u062D\u0642\u0644 \xB7 \u062F\u0642\u064A\u0642\u062A\u0627\u0646";
     farmJobStatus.querySelector("em").style.width = "0%";
-    say(type === "plow" ? "\u0628\u062F\u0623 \u0627\u0644\u062C\u0631\u0627\u0631 \u062D\u0631\u062B \u0627\u0644\u062D\u0642\u0644 \u0627\u0644\u0645\u062A\u0635\u0644 \u0628\u062E\u0637\u0648\u0637 \u0645\u0633\u062A\u0642\u064A\u0645\u0629 \u0644\u0645\u062F\u0629 \u062F\u0642\u064A\u0642\u0629 \u0648\u0646\u0635\u0641." : type === "plant" ? "\u0628\u062F\u0623 \u0627\u0644\u0639\u0627\u0645\u0644\u0627\u0646 \u0632\u0631\u0627\u0639\u0629 " + crops[farmJob.crop].name + " \u0641\u064A \u0643\u0627\u0645\u0644 \u0627\u0644\u062D\u0642\u0644 \u0644\u0645\u062F\u0629 \u062F\u0642\u064A\u0642\u062A\u064A\u0646." : "\u0628\u062F\u0623 \u0627\u0644\u0639\u0627\u0645\u0644\u0627\u0646 \u062D\u0635\u0627\u062F \u0643\u0627\u0645\u0644 \u0627\u0644\u062D\u0642\u0644 \u0644\u0645\u062F\u0629 \u062F\u0642\u064A\u0642\u062A\u064A\u0646.");
+    say(type === "plow" ? "\u0628\u062F\u0623 \u0627\u0644\u062C\u0631\u0627\u0631 \u062D\u0631\u062B \u0627\u0644\u062D\u0642\u0644 \u0627\u0644\u0645\u062A\u0635\u0644 \u0628\u062E\u0637\u0648\u0637 \u0645\u0633\u062A\u0642\u064A\u0645\u0629 \u0644\u0645\u062F\u0629 \u062F\u0642\u064A\u0642\u0629 \u0648\u0646\u0635\u0641." : type === "plant" ? "\u0628\u062F\u0623 \u0627\u0644\u0639\u0627\u0645\u0644\u0627\u0646 \u0632\u0631\u0627\u0639\u0629 " + crops[farmJob.crop].name + " \u0641\u064A \u0643\u0627\u0645\u0644 \u0627\u0644\u062D\u0642\u0644 \u0644\u0645\u062F\u0629 \u062F\u0642\u064A\u0642\u062A\u064A\u0646." : type === "water" ? "\u0628\u062F\u0623 \u0627\u0644\u0639\u0627\u0645\u0644\u0627\u0646 \u0633\u0642\u064A " + jobPlots.length + " \u0645\u0648\u0636\u0639\u0627\u064B \u0628\u062E\u0631\u0637\u0648\u0645 \u0627\u0644\u0645\u0627\u0621\u060C \u0635\u0641\u0627\u064B \u0628\u0639\u062F \u0635\u0641." : "\u0628\u062F\u0623 \u0627\u0644\u0639\u0627\u0645\u0644\u0627\u0646 \u062D\u0635\u0627\u062F \u0643\u0627\u0645\u0644 \u0627\u0644\u062D\u0642\u0644 \u0644\u0645\u062F\u0629 \u062F\u0642\u064A\u0642\u062A\u064A\u0646.");
   }
   function finishFarmJob(job) {
     const completed = job.completedCells || job.plots.length;
     farmJob = null;
+    sprayPoints.visible = false;
     tractorActor.visible = false;
     workerActors.forEach((w) => w.group.visible = false);
     farmJobStatus.classList.remove("visible");
@@ -32839,7 +32994,7 @@ void main() {
     selectedPlots.clear();
     for (let i = 0; i < 120; i++) selectedPlots.add(i);
     showFarmSelection();
-    say(job.type === "plow" ? "\u0623\u0643\u0645\u0644 \u0627\u0644\u062C\u0631\u0627\u0631 \u062D\u0631\u062B \u0627\u0644\u062D\u0642\u0644 \u0643\u0627\u0645\u0644\u0627\u064B \u062E\u0644\u0627\u0644 90 \u062B\u0627\u0646\u064A\u0629." : job.type === "plant" ? "\u0623\u0646\u0647\u0649 \u0627\u0644\u0639\u0627\u0645\u0644\u0627\u0646 \u0632\u0631\u0627\u0639\u0629 \u0627\u0644\u062D\u0642\u0644 \u0643\u0644\u0647 \u0628\u0645\u062D\u0635\u0648\u0644 " + crops[job.crop].name + " \u062E\u0644\u0627\u0644 \u062F\u0642\u064A\u0642\u062A\u064A\u0646." : "\u0623\u0646\u0647\u0649 \u0627\u0644\u0639\u0627\u0645\u0644\u0627\u0646 \u062D\u0635\u0627\u062F \u0627\u0644\u062D\u0642\u0644 \u0643\u0644\u0647 \u062E\u0644\u0627\u0644 \u062F\u0642\u064A\u0642\u062A\u064A\u0646 \u0648\u0623\u0636\u064A\u0641 \u0627\u0644\u0645\u062D\u0635\u0648\u0644 \u0625\u0644\u0649 \u0627\u0644\u0645\u062E\u0632\u0646.");
+    say(job.type === "plow" ? "\u0623\u0643\u0645\u0644 \u0627\u0644\u062C\u0631\u0627\u0631 \u062D\u0631\u062B \u0627\u0644\u062D\u0642\u0644 \u0643\u0627\u0645\u0644\u0627\u064B \u062E\u0644\u0627\u0644 90 \u062B\u0627\u0646\u064A\u0629." : job.type === "plant" ? "\u0623\u0646\u0647\u0649 \u0627\u0644\u0639\u0627\u0645\u0644\u0627\u0646 \u0632\u0631\u0627\u0639\u0629 \u0627\u0644\u062D\u0642\u0644 \u0643\u0644\u0647 \u0628\u0645\u062D\u0635\u0648\u0644 " + crops[job.crop].name + " \u062E\u0644\u0627\u0644 \u062F\u0642\u064A\u0642\u062A\u064A\u0646." : job.type === "water" ? "\u0627\u0646\u062A\u0647\u0649 \u0627\u0644\u0633\u0642\u064A! \u0623\u0635\u0628\u062D\u062A \u0627\u0644\u062A\u0631\u0628\u0629 \u0631\u0637\u0628\u0629 \u0648\u0648\u0635\u0644 \u0627\u0644\u0645\u0627\u0621 \u0625\u0644\u0649 \u0627\u0644\u0646\u0628\u0627\u062A\u0627\u062A." : "\u0623\u0646\u0647\u0649 \u0627\u0644\u0639\u0627\u0645\u0644\u0627\u0646 \u062D\u0635\u0627\u062F \u0627\u0644\u062D\u0642\u0644 \u0643\u0644\u0647 \u062E\u0644\u0627\u0644 \u062F\u0642\u064A\u0642\u062A\u064A\u0646 \u0648\u0623\u0636\u064A\u0641 \u0627\u0644\u0645\u062D\u0635\u0648\u0644 \u0625\u0644\u0649 \u0627\u0644\u0645\u062E\u0632\u0646.");
   }
   function updateFarmJob(delta, t) {
     if (!farmJob) return;
@@ -32878,6 +33033,39 @@ void main() {
       farmJobStatus.querySelector("span").textContent = "\u0627\u0644\u062C\u0631\u0627\u0631 \u064A\u062D\u0631\u062B \u0628\u062E\u0637\u0648\u0637 \u0645\u0633\u062A\u0642\u064A\u0645\u0629 \u0645\u062A\u0648\u0627\u0632\u064A\u0629 \xB7 " + Math.floor(percent2) + "%";
       farmJobStatus.querySelector("em").style.width = percent2 + "%";
       if (job.elapsed >= duration2) finishFarmJob(job);
+      return;
+    }
+    if (job.type === "water") {
+      const duration2 = 120;
+      job.elapsed = Math.min(duration2, job.elapsed + delta);
+      const travel2 = job.elapsed / duration2 * job.plots.length, completed2 = Math.min(job.plots.length, Math.floor(travel2));
+      while (job.index < completed2) {
+        const plotIndex = job.plots[job.index], p = game.plots[plotIndex];
+        p.water = 1;
+        const row = Math.floor(plotIndex / 12);
+        fieldRows[row].surface.material = wetTilledSoil;
+        job.index++;
+        job.completedCells++;
+      }
+      const nextIndex2 = Math.min(job.plots.length - 1, job.index), target2 = plotViews[job.plots[nextIndex2]].group.position, from2 = plotViews[job.plots[Math.max(0, job.index - 1)]].group.position;
+      const blend2 = travel2 - Math.floor(travel2), ease2 = blend2 * blend2 * (3 - 2 * blend2);
+      workerActors.forEach((w, i) => {
+        const offset = i === 0 ? -0.38 : 0.38;
+        w.group.position.set(MathUtils.lerp(from2.x, target2.x + offset, ease2), 0.02, MathUtils.lerp(from2.z, target2.z + (i === 0 ? -0.32 : 0.32), ease2));
+        w.group.rotation.y = Math.atan2(target2.x - from2.x, target2.z - from2.z) + Math.sin(t * 1.5 + w.phase) * 0.08;
+        w.arms.forEach((a, j) => {
+          a.rotation.x = -0.22 + Math.sin(t * 7 + w.phase + j) * 0.12;
+          a.rotation.z = (j === 0 ? -0.48 : 0.48) + Math.sin(t * 4 + w.phase) * 0.06;
+        });
+        w.legs.forEach((l, j) => {
+          l.rotation.x = Math.sin(t * 5 + w.phase + j * Math.PI) * 0.12;
+        });
+      });
+      updateWaterSpray(t);
+      const percent2 = job.elapsed / duration2 * 100;
+      farmJobStatus.querySelector("span").textContent = "\u0627\u0644\u0639\u0627\u0645\u0644\u0627\u0646 \u064A\u0631\u0634\u0651\u0627\u0646 \u0627\u0644\u0645\u0627\u0621 \u0628\u0627\u0644\u062E\u0631\u0637\u0648\u0645 \u0639\u0644\u0649 \u062E\u0637\u0648\u0637 \u0627\u0644\u0632\u0631\u0639 \xB7 " + Math.floor(percent2) + "%";
+      farmJobStatus.querySelector("em").style.width = percent2 + "%";
+      if (job.index >= job.plots.length) finishFarmJob(job);
       return;
     }
     const duration = 120;
@@ -33173,7 +33361,7 @@ void main() {
   var selectedPlots = /* @__PURE__ */ new Set();
   var farmActionPanel = document.createElement("div");
   farmActionPanel.className = "farm-selection-actions";
-  farmActionPanel.innerHTML = '<div class="farm-selection-heading"><b>\u0627\u0644\u062D\u0642\u0644 \u0627\u0644\u0632\u0631\u0627\u0639\u064A \u0627\u0644\u0643\u0627\u0645\u0644</b><span id="farmSelectionCount">\u0645\u0633\u0627\u062D\u0629 \u0648\u0627\u062D\u062F\u0629</span><button type="button" data-job="cancel" aria-label="\u0625\u063A\u0644\u0627\u0642">\xD7</button></div><div class="farm-selection-crops"><button type="button" data-field-crop="wheat">\u{1F33E} \u0642\u0645\u062D</button><button type="button" data-field-crop="carrot">\u{1F955} \u062C\u0632\u0631</button><button type="button" data-field-crop="pumpkin">\u{1F383} \u0642\u0631\u0639</button></div><div class="farm-selection-buttons"><button type="button" data-job="plow">\u{1F69C} \u062D\u0631\u062B \u0627\u0644\u062D\u0642\u0644</button><button type="button" data-job="plant">\u{1F331} \u0632\u0631\u0627\u0639\u0629 \u0627\u0644\u0645\u062D\u0635\u0648\u0644</button><button type="button" data-job="harvest">\u{1F33E} \u062D\u0635\u0627\u062F \u0627\u0644\u062D\u0642\u0644</button></div><small id="farmSelectionHint">\u0627\u062E\u062A\u0631 \u0645\u062D\u0635\u0648\u0644\u0627\u064B \u0648\u0627\u062D\u062F\u0627\u064B \u0644\u0644\u062D\u0642\u0644 \u0643\u0644\u0647.</small>';
+  farmActionPanel.innerHTML = '<div class="farm-selection-heading"><b>\u0627\u0644\u062D\u0642\u0644 \u0627\u0644\u0632\u0631\u0627\u0639\u064A \u0627\u0644\u0643\u0627\u0645\u0644</b><span id="farmSelectionCount">\u0645\u0633\u0627\u062D\u0629 \u0648\u0627\u062D\u062F\u0629</span><button type="button" data-job="cancel" aria-label="\u0625\u063A\u0644\u0627\u0642">\xD7</button></div><div class="farm-selection-crops"><button type="button" data-field-crop="wheat">\u{1F33E} \u0642\u0645\u062D</button><button type="button" data-field-crop="carrot">\u{1F955} \u062C\u0632\u0631</button><button type="button" data-field-crop="pumpkin">\u{1F383} \u0642\u0631\u0639</button></div><div class="farm-selection-buttons"><button type="button" data-job="plow">\u{1F69C} \u062D\u0631\u062B \u0627\u0644\u062D\u0642\u0644</button><button type="button" data-job="plant">\u{1F331} \u0632\u0631\u0627\u0639\u0629 \u0627\u0644\u0645\u062D\u0635\u0648\u0644</button><button type="button" data-job="water" hidden>\u{1F4A7} \u0633\u0642\u064A \u0627\u0644\u062D\u0642\u0644</button><button type="button" data-job="harvest">\u{1F33E} \u062D\u0635\u0627\u062F \u0627\u0644\u062D\u0642\u0644</button></div><small id="farmSelectionHint">\u0627\u062E\u062A\u0631 \u0645\u062D\u0635\u0648\u0644\u0627\u064B \u0648\u0627\u062D\u062F\u0627\u064B \u0644\u0644\u062D\u0642\u0644 \u0643\u0644\u0647.</small>';
   host.appendChild(farmActionPanel);
   var farmJobStatus = document.createElement("div");
   farmJobStatus.className = "farm-job-status";
@@ -33184,15 +33372,17 @@ void main() {
   function showFarmSelection() {
     farmActionPanel.classList.toggle("visible", selectedPlots.size > 0);
     const hasCrop = game.plots.some((p) => p.crop), allTilled = game.plots.every((p) => p.tilled), allRipe = game.plots.every(isRipe);
+    const needsWater = game.plots.some((p) => p.crop && !isRipe(p) && !p.water);
     farmActionPanel.querySelector("#farmSelectionCount").textContent = "\u0642\u0637\u0639\u0629 \u0648\u0627\u062D\u062F\u0629 \u0645\u062A\u0635\u0644\u0629 \xB7 \u0645\u062D\u0635\u0648\u0644 \u0648\u0627\u062D\u062F";
     farmActionPanel.querySelector('[data-job="plow"]').hidden = hasCrop || game.plots.every((p) => p.tilled);
     farmActionPanel.querySelector('[data-job="plant"]').hidden = !allTilled || hasCrop;
+    farmActionPanel.querySelector('[data-job="water"]').hidden = !needsWater;
     farmActionPanel.querySelector('[data-job="harvest"]').hidden = !allRipe;
     farmActionPanel.querySelectorAll("[data-field-crop]").forEach((b) => {
       b.classList.toggle("active", b.dataset.fieldCrop === selectedCrop);
       b.disabled = hasCrop;
     });
-    farmActionPanel.querySelector("#farmSelectionHint").textContent = hasCrop ? "\u0627\u0644\u0645\u062D\u0635\u0648\u0644 \u0627\u0644\u062D\u0627\u0644\u064A: " + crops[game.fieldCrop || selectedCrop].name + " \xB7 \u0644\u0627 \u064A\u0645\u0643\u0646 \u062A\u063A\u064A\u064A\u0631\u0647 \u0642\u0628\u0644 \u0627\u0644\u062D\u0635\u0627\u062F." : "\u0627\u062E\u062A\u0631 \u0645\u062D\u0635\u0648\u0644\u0627\u064B \u0648\u0627\u062D\u062F\u0627\u064B \u0644\u0644\u062D\u0642\u0644 \u0643\u0644\u0647 \xB7 \u0627\u0644\u0632\u0631\u0627\u0639\u0629 \u0648\u0627\u0644\u062D\u0635\u0627\u062F \u062F\u0642\u064A\u0642\u062A\u0627\u0646 \u0644\u0643\u0644 \u0645\u0647\u0645\u0629.";
+    farmActionPanel.querySelector("#farmSelectionHint").textContent = hasCrop ? "\u0627\u0644\u0645\u062D\u0635\u0648\u0644 \u0627\u0644\u062D\u0627\u0644\u064A: " + crops[game.fieldCrop || selectedCrop].name + " \xB7 \u0627\u062E\u062A\u0631 \u0627\u0644\u0633\u0642\u064A \u0644\u062A\u0631\u0637\u064A\u0628 \u0627\u0644\u0646\u0628\u0627\u062A\u0627\u062A \u0642\u0628\u0644 \u0627\u0644\u062D\u0635\u0627\u062F." : "\u0627\u062E\u062A\u0631 \u0645\u062D\u0635\u0648\u0644\u0627\u064B \u0648\u0627\u062D\u062F\u0627\u064B \u0644\u0644\u062D\u0642\u0644 \u0643\u0644\u0647 \xB7 \u0627\u0644\u0632\u0631\u0627\u0639\u0629 \u0648\u0627\u0644\u062D\u0635\u0627\u062F \u062F\u0642\u064A\u0642\u062A\u0627\u0646 \u0644\u0643\u0644 \u0645\u0647\u0645\u0629.";
   }
   renderer.domElement.addEventListener("pointerup", (e) => {
     if (e.button !== 0) return;
