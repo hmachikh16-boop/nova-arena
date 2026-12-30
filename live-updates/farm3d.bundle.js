@@ -32305,9 +32305,10 @@ void main() {
       const tailTipPivot = new Group();
       tailTipPivot.position.set(0, -0.48, -0.09);
       tailPivot.add(tailTipPivot);
-      const tailStem = part(new CylinderGeometry(0.035, 0.05, 0.62, 7), spotMaterial, 0, -0.3, -0.06, tailPivot);
+      const tailMaterial = mat(index % 2 ? "#49382f" : "#5c4638");
+      const tailStem = part(new CylinderGeometry(0.035, 0.05, 0.62, 7), tailMaterial, 0, -0.3, -0.06, tailPivot);
       tailStem.rotation.x = -0.24;
-      const tailTuft = part(new SphereGeometry(0.105, 8, 7), spotMaterial, 0, -0.14, -0.02, tailTipPivot);
+      const tailTuft = part(new SphereGeometry(0.105, 8, 7), tailMaterial, 0, -0.14, -0.02, tailTipPivot);
       tailTuft.scale.set(0.72, 1.45, 0.72);
       const collarMat = mat(index % 2 ? "#80503b" : "#9b6542");
       const collar = new Mesh(new TorusGeometry(0.39, 0.045, 8, 20), collarMat);
