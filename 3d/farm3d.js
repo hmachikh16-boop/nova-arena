@@ -1735,26 +1735,29 @@ for(let i=0;i<moteCount;i++){
 const moteGeometry=new THREE.BufferGeometry();moteGeometry.setAttribute('position',new THREE.BufferAttribute(motePositions,3));
 const motes=new THREE.Points(moteGeometry,new THREE.PointsMaterial({color:'#fff0c4',size:.075,transparent:true,opacity:.48,depthWrite:false,sizeAttenuation:true}));scene.add(motes);
 
+const FIELD_SURFACE_Y=.138,FIELD_HALF_SIZE=7.81,FIELD_CENTER_Z=1.28;
 function buildBeds(){
- // One continuous square field; 120 logical work cells remain invisible to the player.
+ // A single square field tiled by 120 logical crop cells (12 columns x 10 rows).
  const fieldSoil=mat('#ffffff');fieldSoil.map=soilTexture;fieldSoil.map.repeat.set(4,4);
- const fieldBase=new THREE.Mesh(new THREE.BoxGeometry(15.62,.09,15.62),fieldSoil);
- fieldBase.position.set(0,.005,1.28);fieldBase.receiveShadow=true;grid.add(fieldBase);
+ const fieldBase=new THREE.Mesh(new THREE.BoxGeometry(FIELD_HALF_SIZE*2,.09,FIELD_HALF_SIZE*2),fieldSoil);
+ fieldBase.position.set(0,.005,FIELD_CENTER_Z);fieldBase.receiveShadow=true;grid.add(fieldBase);
+ const cellWidth=(FIELD_HALF_SIZE*2)/12,cellDepth=(FIELD_HALF_SIZE*2)/10;
  for(let i=0;i<120;i++){
-  const col=i%10,row=Math.floor(i/10),x=(col-4.5)*1.3,z=(row-5.5)*1.3+1.28;
+  const col=i%12,row=Math.floor(i/12);
+  const x=(col-5.5)*cellWidth,z=(row-4.5)*cellDepth+FIELD_CENTER_Z;
   const group=new THREE.Group();group.position.set(x,0,z);grid.add(group);
-  // Adjacent soil panels meet edge-to-edge, hiding the old separated wooden planter borders.
-  const border=box(group,1.3,.055,1.3,fieldSoil,0,.075,0);
-  const dirt=box(group,1.292,.035,1.292,soil,0,.12,0);
+  // Flush adjoining soil tiles form one uninterrupted square field with no raised planter edges.
+  const border=box(group,cellWidth,.055,cellDepth,fieldSoil,0,.075,0);
+  const dirt=box(group,cellWidth-.008,.035,cellDepth-.008,soil,0,.12,0);
   const lines=new THREE.Group();
   for(let k=-1;k<=1;k++){
-    box(lines,.035,.018,1.12,soilDark,k*.31,.148,0);
+    box(lines,.035,.018,cellDepth-.22,soilDark,k*.31,.148,0);
     const ridge=new THREE.Mesh(ridgeGeometry,ridgeMat);
-    ridge.scale.set(1,1,1.28);
+    ridge.scale.set(1,1,1.55);
     ridge.position.set(k*.31+.105,.15,0);ridge.receiveShadow=true;lines.add(ridge);
    }
   group.add(lines);
-  const hit=new THREE.Mesh(new THREE.BoxGeometry(1.3,.62,1.3),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));
+  const hit=new THREE.Mesh(new THREE.BoxGeometry(cellWidth,.62,cellDepth),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));
   hit.position.y=.25;hit.userData.plot=i;group.add(hit);
   plotViews.push({group,border,dirt,hit,lines});
  }
@@ -1791,9 +1794,9 @@ const exhaust= new THREE.Group();exhaust.position.set(.22,1.0,.55);tractorActor.
 box(exhaust,.045,.36,.045,tractorDark,0,.17,0);box(exhaust,.075,.035,.075,tractorMetal,0,.36,0);
 const exhaustCap=box(exhaust,.09,.025,.08,tractorDark,0,.39,0);
 const tractorWheels=[];
-for(const z of [-.43,.43]){
+for(const sideX of [-.43,.43]){
  for(const [front,radius] of [[-.39,.27],[.43,.19]]){
-  const wheelGroup=new THREE.Group();wheelGroup.position.set(0,radius,front);tractorActor.add(wheelGroup);
+  const wheelGroup=new THREE.Group();wheelGroup.position.set(sideX,radius,front);tractorActor.add(wheelGroup);
   const tire=new THREE.Mesh(new THREE.CylinderGeometry(radius,radius,.16,16,1),tractorRubber);tire.rotation.z=Math.PI/2;wheelGroup.add(tire);
   const rim=new THREE.Mesh(new THREE.CylinderGeometry(radius*.56,radius*.56,.174,12),tractorRim);rim.rotation.z=Math.PI/2;wheelGroup.add(rim);
   const hub=new THREE.Mesh(new THREE.CylinderGeometry(radius*.22,radius*.22,.185,10),tractorDark);hub.rotation.z=Math.PI/2;wheelGroup.add(hub);
@@ -1805,7 +1808,7 @@ for(const z of [-.43,.43]){
   tractorWheels.push(wheelGroup);
  }
 }
-const ploughHitch=new THREE.Group();ploughHitch.position.set(0,.36,-.55);tractorActor.add(ploughHitch);
+const ploughHitch=new THREE.Group();ploughHitch.position.set(0,.31,-.55);tractorActor.add(ploughHitch);
 box(ploughHitch,.08,.08,.52,tractorMetal,0,0,-.22);
 box(ploughHitch,.62,.07,.08,tractorDark,0,-.08,-.42);
 const ploughDiscs=[];
@@ -1814,6 +1817,18 @@ for(let i=0;i<4;i++){
  disc.rotation.x=Math.PI/2;disc.rotation.z=.28;disc.position.set(-.24+i*.16,-.16,-.48);ploughHitch.add(disc);ploughDiscs.push(disc);
  const blade= new THREE.Mesh(new THREE.ConeGeometry(.105,.2,8),tractorDark);blade.rotation.x=Math.PI;blade.position.set(-.24+i*.16,-.24,-.48);ploughHitch.add(blade);
 }
+// Practical finishing details: wheel arches, side steps, engine vents and rear safety lights.
+for(const sideX of [-1,1]){
+ box(tractorActor,.22,.065,.78,tractorPaint,sideX*.43,.535,-.39);
+ box(tractorActor,.25,.055,.38,tractorPaint,sideX*.43,.405,.43);
+ box(tractorActor,.28,.065,.36,tractorMetal,sideX*.47,.31,-.08);
+ box(tractorActor,.045,.2,.04,tractorDark,sideX*.36,1.32,.12);
+ box(tractorActor,.16,.12,.035,tractorGlass,sideX*.36,1.43,.12);
+ for(let vent=0;vent<4;vent++)box(tractorActor,.012,.018,.17,tractorMetal,sideX*.414,.68+vent*.045,.34);
+ box(tractorActor,.09,.075,.035,mat('#a83e32'),sideX*.27,.83,-.68);
+}
+box(tractorActor,.9,.12,.12,tractorDark,0,.39,.94);
+box(tractorActor,.78,.1,.12,tractorMetal,0,.35,-.68);
 const workerActors=[];
 function makeFieldWorker(index){
  const g=new THREE.Group(),shirt=mat(index?'#b86e45':'#527d9b'),pants=mat('#3c5261'),skin=mat('#d5a47c');
