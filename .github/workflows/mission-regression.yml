@@ -1,0 +1,20 @@
+name: Story mission regression
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '3d/farm3d.js'
+      - 'scripts/test-missions.cjs'
+      - '.github/workflows/mission-regression.yml'
+permissions:
+  contents: read
+jobs:
+  mission-regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verify story mission progression and save safety
+        run: node scripts/test-missions.cjs

@@ -2826,7 +2826,7 @@ function startFarmJob(type){
  say(type==='plow'?'بدأ الجرار حرث الحقل المتصل بخطوط مستقيمة لمدة دقيقة ونصف.':type==='plant'?'بدأ العاملان زراعة '+crops[farmJob.crop].name+' في كامل الحقل لمدة دقيقتين.':type==='water'?'بدأ العاملان سقي '+jobPlots.length+' موضعاً بخرطوم الماء، صفاً بعد صف.':'بدأ العاملان حصاد كامل الحقل لمدة دقيقتين.');
 }
 function finishFarmJob(job){
- const completed=job.completedCells||job.plots.length;farmJob=null;sprayPoints.visible=false;tractorActor.visible=false;workerActors.forEach(w=>w.group.visible=false);farmJobStatus.classList.remove('visible');
+ const completed=job.completedCells||job.plots.length;farmJob=null;window.dispatchEvent(new CustomEvent('terra-farm-job-finished',{detail:{type:job.type,crop:job.crop,completed}}));sprayPoints.visible=false;tractorActor.visible=false;workerActors.forEach(w=>w.group.visible=false);farmJobStatus.classList.remove('visible');
  if(job.type==='harvest')game.fieldCrop=null;refreshPlots();selectedPlots.clear();for(let i=0;i<120;i++)selectedPlots.add(i);showFarmSelection();
  say(job.type==='plow'?'أكمل الجرار حرث الحقل كاملاً خلال 90 ثانية.':job.type==='plant'?'أنهى العاملان زراعة الحقل كله بمحصول '+crops[job.crop].name+' خلال دقيقتين.':job.type==='water'?'انتهى السقي! أصبحت التربة رطبة ووصل الماء إلى النباتات.':'أنهى العاملان حصاد الحقل كله خلال دقيقتين وأضيف المحصول إلى المخزن.');
 }
@@ -3387,3 +3387,93 @@ animate();
 window.__terraFarm3dReady=true;
 const resize=new ResizeObserver(()=>{const w=Math.max(1,host.clientWidth),h=Math.max(1,host.clientHeight),aspect=w/h,frustum=17;renderer.setPixelRatio(1);renderer.setSize(w,h,false);camera.left=-frustum*aspect/1.35;camera.right=frustum*aspect/1.35;camera.top=frustum/1.35;camera.bottom=-frustum/1.35;camera.updateProjectionMatrix();if(initialIslandFitPending){fitWholeIsland();initialIslandFitPending=false}else if(cameraFitOnResize)fitWholeIsland()});resize.observe(host);
 window.addEventListener('beforeunload',()=>{save();persistFarmCamera()});window.addEventListener('pagehide',persistFarmCamera);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')persistFarmCamera()});setInterval(save,15000);
+
+
+/* Terra Verde story missions — isolated, save-compatible phase-one system. */
+function advanceTerraStoryMission(state, action) {
+  const tasks = ['plow', 'plant', 'water', 'harvest', 'sell'];
+  const rewards = [25, 35, 40, 55, 75];
+  const step = Number.isInteger(state && state.step) ? Math.max(0, Math.min(5, state.step)) : 0;
+  if (step >= 5 || !action || action.type !== tasks[step]) return { state: { version: 1, step: step }, reward: 0, advanced: false };
+  return { state: { version: 1, step: step + 1 }, reward: rewards[step], advanced: true };
+}
+(function installTerraStoryMissions() {
+  if (window.__terraStoryMissionsInstalled || !host || !game) return;
+  window.__terraStoryMissionsInstalled = true;
+  const taskData = [
+    { title: 'تهيئة الأرض', description: 'ابدأ أول عقد زراعي مع العم يونس. أرسل الجرار لحرث الحقل كاملاً.', dialogue: 'يا بطل، الأرض الطيبة تبدأ بحراثة متقنة. جهّز الحقل وسأرشدك للخطوة التالية.', reward: 25 },
+    { title: 'أول بذرة', description: 'اختر محصولك وازرعه في الحقل بعد انتهاء الحراثة.', dialogue: 'ممتاز! الآن اختر ما تريد زراعته. كل موسم ناجح يبدأ ببذرة.', reward: 35 },
+    { title: 'سقيا الحياة', description: 'اسقِ المحصول حتى يحصل على الماء اللازم للنمو.', dialogue: 'النبات يحتاج إلى عنايتك. لا تنسَ الماء، فهو سر الحصاد الجيد.', reward: 40 },
+    { title: 'موعد الحصاد', description: 'انتظر حتى ينضج المحصول بالكامل، ثم أرسل العمال للحصاد.', dialogue: 'اقتربنا! راقب نمو النباتات، وعندما تنضج اجمع المحصول بعناية.', reward: 55 },
+    { title: 'أول صفقة', description: 'افتح المخزن وبع المحصول الذي جمعته لتحصل على مكافأتك.', dialogue: 'هذا هو العمل التجاري الحقيقي! بع إنتاجك وسنبدأ مغامرة أكبر.', reward: 75 }
+  ];
+  function inferInitialStep() {
+    let step = game.plots.length && game.plots.every(function (p) { return p.tilled; }) ? 1 : 0;
+    const planted = game.plots.filter(function (p) { return p.crop; });
+    if (planted.length) {
+      const ready = planted.every(isRipe);
+      const watered = planted.every(function (p) { return p.water || isRipe(p); });
+      step = ready || watered ? 3 : 2;
+    }
+    if (game.stock > 0) step = 4;
+    return step;
+  }
+  const previous = game.storyMissionState;
+  let storyState = previous && previous.version === 1 && Number.isInteger(previous.step) && previous.step >= 0 && previous.step <= 5
+    ? { version: 1, step: previous.step }
+    : { version: 1, step: inferInitialStep() };
+  game.storyMissionState = storyState;
+  const style = document.createElement('style');
+  style.id = 'terra-story-missions-style';
+  style.textContent = '.terra-mission-button{position:absolute;z-index:24;top:14px;left:14px;border:2px solid #e9ca7c;border-radius:13px;padding:10px 14px;background:linear-gradient(#fff1bd,#e5bd63);color:#62451f;font:800 12px Tahoma,sans-serif;box-shadow:0 3px 0 #76552f;cursor:pointer;pointer-events:auto}.terra-mission-button:focus-visible,.terra-mission-panel button:focus-visible{outline:3px solid #fff;outline-offset:3px}.terra-mission-panel{position:absolute;z-index:25;top:60px;left:14px;width:min(330px,calc(100% - 28px));padding:15px;border:2px solid #e6c579;border-radius:18px;background:linear-gradient(155deg,#fff6d9,#f0dfb5);color:#59452b;box-shadow:0 12px 38px #17241488;direction:rtl;text-align:right;pointer-events:auto;font-family:Tahoma,Arial,sans-serif}.terra-mission-panel[hidden]{display:none}.terra-mission-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}.terra-mission-head strong{font-size:14px;color:#4d7838}.terra-mission-close{width:30px;height:30px;border:1px solid #c8a66a;border-radius:9px;background:#fff1cf;color:#70512c;font-size:19px;cursor:pointer}.terra-mission-guide{display:flex;gap:10px;align-items:center;padding:10px;border-radius:12px;background:#e7d5a8}.terra-mission-avatar{display:grid;place-items:center;flex:0 0 43px;width:43px;height:43px;border-radius:50%;background:#fff2c8;font-size:25px}.terra-mission-guide b{display:block;font-size:12px;color:#587b3a}.terra-mission-guide p{margin:4px 0 0;font-size:10px;line-height:1.7;color:#725b38}.terra-mission-kicker{margin:13px 0 5px;color:#9a7540;font-size:10px;font-weight:800}.terra-mission-panel h3{margin:0 0 5px;color:#4d7938;font-size:16px}.terra-mission-description{margin:0;color:#6c5637;font-size:11px;line-height:1.8}.terra-mission-progress{height:9px;margin:12px 0 7px;border-radius:99px;background:#d9c79b;overflow:hidden}.terra-mission-progress i{display:block;height:100%;width:0;background:linear-gradient(90deg,#73a94b,#b3d875);transition:width .2s}.terra-mission-meta{display:flex;justify-content:space-between;gap:8px;color:#80633d;font-size:10px}.terra-mission-done{margin-top:12px;padding:9px;border-radius:10px;background:#dce9bd;color:#426b32;font-size:11px;font-weight:800;text-align:center}@media(max-width:600px){.terra-mission-button{top:8px;left:8px;padding:8px 10px;font-size:10px}.terra-mission-panel{top:50px;left:8px;width:min(300px,calc(100% - 16px));padding:12px}}';
+  document.head.appendChild(style);
+  const missionButton = document.createElement('button');
+  missionButton.type = 'button'; missionButton.className = 'terra-mission-button';
+  missionButton.textContent = '📜 دفتر المهام'; missionButton.setAttribute('aria-expanded', 'false');
+  missionButton.setAttribute('aria-controls', 'terra-story-mission-panel');
+  const panel = document.createElement('section');
+  panel.id = 'terra-story-mission-panel'; panel.className = 'terra-mission-panel'; panel.hidden = true;
+  panel.setAttribute('aria-label', 'مهام العم يونس');
+  panel.innerHTML = '<div class="terra-mission-head"><strong>📜 حكاية وادي الخضرة</strong><button type="button" class="terra-mission-close" aria-label="إغلاق">×</button></div><div class="terra-mission-guide"><span class="terra-mission-avatar" aria-hidden="true">🧔🏻‍♂️</span><div><b>العم يونس · تاجر الوادي</b><p id="terraMissionDialogue"></p></div></div><div class="terra-mission-kicker">العقد الحالي</div><h3 id="terraMissionTitle"></h3><p class="terra-mission-description" id="terraMissionDescription"></p><div class="terra-mission-progress" role="progressbar" aria-label="تقدم الفصل" aria-valuemin="0" aria-valuemax="5"><i id="terraMissionProgress"></i></div><div class="terra-mission-meta"><span id="terraMissionStep"></span><b id="terraMissionReward"></b></div><div class="terra-mission-done" id="terraMissionDone" hidden>اكتمل الفصل الأول! شكراً لمساعدتك، يا بطل.</div>';
+  host.append(missionButton, panel);
+  const dialogue = panel.querySelector('#terraMissionDialogue'), title = panel.querySelector('#terraMissionTitle');
+  const description = panel.querySelector('#terraMissionDescription'), progress = panel.querySelector('#terraMissionProgress');
+  const stepLabel = panel.querySelector('#terraMissionStep'), rewardLabel = panel.querySelector('#terraMissionReward');
+  const doneLabel = panel.querySelector('#terraMissionDone'), progressBar = panel.querySelector('[role="progressbar"]');
+  function renderMission() {
+    const step = storyState.step, complete = step >= taskData.length;
+    missionButton.textContent = complete ? '📜 المهام · مكتمل' : '📜 دفتر المهام · ' + (step + 1) + '/5';
+    dialogue.textContent = complete ? 'أثبتّ أنك مزارع وتاجر ناجح. هذه بداية حكاية طويلة في وادي الخضرة.' : taskData[step].dialogue;
+    title.textContent = complete ? 'الفصل الأول: بداية الحكاية' : taskData[step].title;
+    description.textContent = complete ? 'أنهيت عقدك الأول مع العم يونس. احتفظ بمزرعتك وواصل تطويرها.' : taskData[step].description;
+    progress.style.width = (step / taskData.length * 100) + '%'; progressBar.setAttribute('aria-valuenow', String(step));
+    stepLabel.textContent = complete ? '5 من 5 مهام' : 'المهمة ' + (step + 1) + ' من 5';
+    rewardLabel.textContent = complete ? '✓ اكتمل العقد' : '🎁 المكافأة: ' + taskData[step].reward + ' ذهب';
+    doneLabel.hidden = !complete;
+  }
+  function completeMissionAction(action) {
+    const result = advanceTerraStoryMission(storyState, action);
+    if (!result.advanced) return false;
+    storyState = result.state; game.storyMissionState = storyState; game.money += result.reward;
+    renderMission(); updateHud();
+    say(storyState.step >= 5 ? 'أحسنت! أكملت الفصل الأول وحصلت على مكافأتك الأخيرة: ' + result.reward + ' ذهب.' : 'أحسنت! أنجزت المهمة وحصلت على ' + result.reward + ' ذهب. المهمة التالية جاهزة في دفتر العم يونس.');
+    save(); return true;
+  }
+  missionButton.addEventListener('click', function (event) {
+    event.stopPropagation(); panel.hidden = !panel.hidden;
+    missionButton.setAttribute('aria-expanded', String(!panel.hidden));
+  });
+  panel.querySelector('.terra-mission-close').addEventListener('click', function (event) {
+    event.stopPropagation(); panel.hidden = true; missionButton.setAttribute('aria-expanded', 'false');
+  });
+  panel.addEventListener('pointerdown', function (event) { event.stopPropagation(); });
+  panel.addEventListener('click', function (event) { event.stopPropagation(); });
+  window.addEventListener('terra-farm-job-finished', function (event) {
+    const detail = event.detail || {}; completeMissionAction({ type: detail.type });
+  });
+  $('#sellCrops').addEventListener('click', function () {
+    if (storyState.step === 4 && game.stock === 0) completeMissionAction({ type: 'sell' });
+  });
+  renderMission();
+})();
+
