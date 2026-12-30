@@ -31303,6 +31303,42 @@ void main() {
       m.castShadow = true;
       estate.add(m);
     });
+    const orchardGrassBlades = new InstancedMesh(new ConeGeometry(0.034, 0.27, 5), mat("#5f8547"), TREE_COUNT * 5 * 3);
+    const orchardLeafLitter = new InstancedMesh(new SphereGeometry(1, 7, 5), mat("#b47745"), TREE_COUNT * 5);
+    let grassIndex = 0, litterIndex = 0;
+    rows.forEach((z, ri) => cols.forEach((x, ciRow) => {
+      const seed = ri * 5 + ciRow;
+      for (let tuft = 0; tuft < 5; tuft++) {
+        const angle = tuft * 2.399 + seed * 0.71, radius = 0.72 + tuft % 3 * 0.105;
+        const gx = x + Math.cos(angle) * radius, gz = z + Math.sin(angle) * radius * 0.76;
+        for (let blade = 0; blade < 3; blade++) {
+          const a = angle + (blade - 1) * 0.62;
+          d.position.set(gx + Math.cos(a) * 0.045, 0.17 + blade % 2 * 0.012, gz + Math.sin(a) * 0.045);
+          d.rotation.set(Math.cos(a) * 0.18, 0, Math.sin(a) * -0.18);
+          d.scale.set(0.78 + blade % 2 * 0.22, 0.78 + tuft % 3 * 0.12, 0.78 + blade % 2 * 0.22);
+          d.updateMatrix();
+          orchardGrassBlades.setMatrixAt(grassIndex, d.matrix);
+          orchardGrassBlades.setColorAt(grassIndex, new Color(["#52783e", "#72934c", "#8ca75b"][(seed + tuft + blade) % 3]));
+          grassIndex++;
+        }
+        d.position.set(gx + Math.cos(angle + 1.1) * 0.13, 0.075, gz + Math.sin(angle + 1.1) * 0.13);
+        d.rotation.set(0.05, angle + tuft * 0.4, 0.12);
+        d.scale.set(0.13, 0.018, 0.065);
+        d.updateMatrix();
+        orchardLeafLitter.setMatrixAt(litterIndex, d.matrix);
+        orchardLeafLitter.setColorAt(litterIndex, new Color(["#a96d3f", "#c28b4e", "#8e7043"][(seed + tuft) % 3]));
+        litterIndex++;
+      }
+    }));
+    orchardGrassBlades.count = grassIndex;
+    orchardLeafLitter.count = litterIndex;
+    orchardGrassBlades.instanceMatrix.needsUpdate = true;
+    orchardLeafLitter.instanceMatrix.needsUpdate = true;
+    if (orchardGrassBlades.instanceColor) orchardGrassBlades.instanceColor.needsUpdate = true;
+    if (orchardLeafLitter.instanceColor) orchardLeafLitter.instanceColor.needsUpdate = true;
+    orchardGrassBlades.castShadow = false;
+    orchardLeafLitter.castShadow = false;
+    estate.add(orchardGrassBlades, orchardLeafLitter);
     registerPomegranateWind(canopy, 0.012, 0);
     registerPomegranateWind(leafClusters, 0.052, 1.7);
     registerPomegranateWind(fruit, 0.022, 3.1);
