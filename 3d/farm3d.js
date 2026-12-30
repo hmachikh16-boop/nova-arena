@@ -1643,7 +1643,7 @@ function addCattleFarm(){
    const sole=part(new THREE.CylinderGeometry(.092,.098,.025,10),mat('#302a25'),0,-.462,.018,knee);
    sole.rotation.x=.06;
    part(new THREE.SphereGeometry(.07,8,6),hoof,0,-.39,-.07,knee).scale.set(1,.55,1);
-   legs.push({hip,knee,front:lz>0,side:lx});
+   legs.push({hip,knee,hoof:hoofMesh,front:lz>0,side:lx,phase:(lx>0?Math.PI:0)+(lz>0?0:Math.PI)});
   }
   // Udder, teats, and a flexible tail make the silhouette read as a dairy cow.
   const udder=part(new THREE.SphereGeometry(.2,14,10),muzzleMaterial,0,.77,.02);udder.scale.set(1.04,.74,1.22);
@@ -1664,7 +1664,7 @@ function addCattleFarm(){
   const bellPivot=new THREE.Group();bellPivot.position.set(0,1.12,.67);cow.add(bellPivot);
   const bell=part(new THREE.SphereGeometry(.11,10,8),bellMetal,0,-.08,0,bellPivot);bell.scale.set(.8,1.15,.65);
   part(new THREE.SphereGeometry(.035,8,6),detailDark,0,-.17,0,bellPivot);
-  return {group:cow,body,head:headPivot,jaw,ears,eyes,nostrils,udder,teats,tail:tailPivot,tailTip:tailTipPivot,bell:bellPivot,legs,phase:index*2.17,homeX:x,homeZ:z,targetX:x,targetZ:z,state:'travel',activity:index%3===0?'graze':index%3===1?'drink':'rest',stateTimer:0,restBlend:0,fedDay:0,milkReady:false,roamX:1.15+(index%2)*.35,roamZ:1.35,speed:.52+(index%3)*.07,turn,blinkAt:3+index*1.7,blink:0};
+  return {group:cow,body,shoulder,rump,neck,head:headPivot,jaw,ears,eyes,nostrils,udder,teats,tail:tailPivot,tailTip:tailTipPivot,bell:bellPivot,legs,phase:index*2.17,homeX:x,homeZ:z,targetX:x,targetZ:z,state:'travel',activity:index%3===0?'graze':index%3===1?'drink':'rest',stateTimer:0,restBlend:0,fedDay:0,milkReady:false,roamX:1.15+(index%2)*.35,roamZ:1.35,speed:.52+(index%3)*.07,turn,blinkAt:3+index*1.7,blink:0,weightShift:0};
  };
  const cows=[makeCow(58.8,5.5,.9,.3,0),makeCow(64.2,7.4,1.02,-.35,1),makeCow(70.1,5.6,.88,.65,2),makeCow(60.5,12.2,.92,-.2,3)];
  cattleActors=cows;
@@ -3214,15 +3214,21 @@ function animate(now=0){requestAnimationFrame(animate);if(now-lastRenderTime<FRA
    }
   }
   cow.restBlend+=((resting?1:0)-cow.restBlend)*Math.min(1,delta*2.2);
-  p.y=.012+Math.abs(stride)*.035-cow.restBlend*.28;
-  cow.group.rotation.z=walking?Math.sin(t*3.2+cow.phase)*.022:Math.sin(t*.85+cow.phase)*.009;
+  const gait=Math.sin(t*6.2+cow.phase),idleShift=Math.sin(t*.72+cow.phase)*.018;
+  cow.weightShift+=((walking?0:Math.sin(t*.58+cow.phase)*.035)-cow.weightShift)*Math.min(1,delta*1.8);
+  p.y=.012+(walking?Math.abs(gait)*.042:Math.abs(idleShift)*.3)-cow.restBlend*.28;
+  cow.group.rotation.z=walking?Math.sin(t*3.1+cow.phase)*.032:idleShift*.55;
+  cow.group.rotation.x=walking?Math.sin(t*6.2+cow.phase+Math.PI/2)*.018:Math.sin(t*.66+cow.phase)*.008;
+  cow.group.rotation.y+=Math.sin(t*.45+cow.phase)*.0007;
   const look=farmerDistance<3.5&&!walking&&!drinking&&!grazing;
-  const headTarget=grazing?.48:drinking?.48:resting?.15:0;
-  cow.head.rotation.x+=(headTarget+Math.sin(t*1.65+cow.phase)*.025-cow.head.rotation.x)*Math.min(1,delta*4);
+  const headTarget=grazing?.62:drinking?.72:resting?.2:0;
+  const grazingNod=grazing?Math.sin(t*2.8+cow.phase)*.055:0;
+  cow.head.rotation.x+=(headTarget+grazingNod+Math.sin(t*1.35+cow.phase)*.018-cow.head.rotation.x)*Math.min(1,delta*(walking?5:3.2));
   const lookYaw=look?Math.atan2(farmer.x-p.x,farmer.z-p.z)-cow.group.rotation.y:0;
   cow.head.rotation.y=Math.atan2(Math.sin(lookYaw),Math.cos(lookYaw))*.35;
   cow.head.rotation.z=Math.sin(t*.72+cow.phase)*.04;
-  cow.jaw.rotation.x=grazing?Math.max(0,Math.sin(t*4.2+cow.phase))*.16:drinking?Math.sin(t*2.8+cow.phase)*.035:Math.sin(t*.8+cow.phase)*.012;
+  cow.jaw.rotation.x=grazing?(.035+Math.max(0,Math.sin(t*5.1+cow.phase))*.19):drinking?Math.sin(t*2.8+cow.phase)*.045:Math.sin(t*.85+cow.phase)*.014;
+  cow.neck.rotation.x=grazing?Math.sin(t*2.8+cow.phase)*.025:drinking?.035:Math.sin(t*.8+cow.phase)*.008;
   cow.ears.forEach(ear=>{ear.pivot.rotation.z=ear.side*(.05+Math.sin(t*1.7+cow.phase+ear.side)*.08+(Math.sin(t*5.3+cow.phase*2)>.94?.12:0))});
   // Blink is a short timed pulse; the old timer left the eyelids closed indefinitely.
   cow.blink=Math.max(0,cow.blink-delta);
@@ -3238,24 +3244,31 @@ function animate(now=0){requestAnimationFrame(animate);if(now-lastRenderTime<FRA
   cow.tail.rotation.z=Math.sin(t*1.55+cow.phase)*.18;
   cow.tailTip.rotation.x=Math.sin(t*2.1+cow.phase-.65)*.22;
   cow.tailTip.rotation.z=Math.sin(t*1.55+cow.phase-.7)*.24;
-  cow.body.scale.y=.76+Math.sin(t*1.35+cow.phase)*.014;
-  cow.body.scale.x=1.32+Math.sin(t*1.35+cow.phase)*.006;
+  const breath=Math.sin(t*1.25+cow.phase);
+  cow.body.scale.y=.76+breath*.018;
+  cow.body.scale.x=1.32+breath*.008;
+  cow.shoulder.scale.y=.9+breath*.012;
+  cow.rump.scale.y=.88+breath*.01;
   cow.bell.rotation.z=walking?Math.sin(t*6.2+cow.phase)*.12:Math.sin(t*1.2+cow.phase)*.035;
   cow.legs.forEach((leg,j)=>{
-   const oldHip=leg.hip.rotation.x,oldKnee=leg.knee.rotation.x;
-   const offset=(j===0||j===3)?0:Math.PI;
+   const oldHip=leg.hip.rotation.x,oldKnee=leg.knee.rotation.x,oldHoof=leg.hoof.rotation.x;
+   const offset=leg.phase;
    if(resting){
     leg.hip.rotation.x=leg.front?-.75:.85;
     leg.knee.rotation.x=leg.front?1.35:-1.3;
    }else if(walking){
-    leg.hip.rotation.x=Math.sin(t*6.2+cow.phase+offset)*.34;
-    leg.knee.rotation.x=Math.max(0,-Math.sin(t*6.2+cow.phase+offset))*.3;
+    const legSwing=Math.sin(t*6.2+cow.phase+offset);
+    leg.hip.rotation.x=legSwing*.38;
+    leg.knee.rotation.x=Math.max(0,-legSwing)*.42;
+    leg.hoof.rotation.x=Math.max(0,-legSwing)*-.16;
    }else{
     leg.hip.rotation.x=Math.sin(t*.8+cow.phase+j)*.025;
-    leg.knee.rotation.x=.015;
+    leg.knee.rotation.x=.015+Math.max(0,Math.sin(t*.9+cow.phase+j*1.7))*.035;
+    leg.hoof.rotation.x=0;
    }
-   leg.hip.rotation.x=oldHip+(leg.hip.rotation.x-oldHip)*Math.min(1,delta*4);
-   leg.knee.rotation.x=oldKnee+(leg.knee.rotation.x-oldKnee)*Math.min(1,delta*4);
+   leg.hip.rotation.x=oldHip+(leg.hip.rotation.x-oldHip)*Math.min(1,delta*5);
+   leg.knee.rotation.x=oldKnee+(leg.knee.rotation.x-oldKnee)*Math.min(1,delta*5);
+   leg.hoof.rotation.x=oldHoof+(leg.hoof.rotation.x-oldHoof)*Math.min(1,delta*6);
   });
  });
  actors.forEach((a,i)=>{
