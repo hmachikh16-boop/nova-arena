@@ -31178,21 +31178,23 @@ void main() {
     signFace.position.set(0, 1.42, 0.052);
     gate.add(signFace);
     const trunkMat = mat("#765039"), trunkLight = mat("#a27a50"), crownMat = mat("#477d45"), crownLight = mat("#66994f");
-    const fruitMats = ["#b92f3b", "#d44743", "#e46a50"].map((c) => mat(c, 0.72));
+    const fruitMats = ["#a92535", "#c8323e", "#df4c43", "#ee7954"].map((c) => mat(c, 0.72));
     const TREE_COUNT = 30;
-    const trunkMesh = new InstancedMesh(new CylinderGeometry(0.14, 0.22, 1.75, 8), trunkMat, TREE_COUNT);
-    const branches = new InstancedMesh(new CylinderGeometry(0.045, 0.085, 1, 6), trunkLight, TREE_COUNT * 4);
-    const canopy = new InstancedMesh(new SphereGeometry(0.9, 10, 8), crownMat, TREE_COUNT * 4);
-    const leafClusters = new InstancedMesh(new SphereGeometry(0.34, 8, 7), crownLight, TREE_COUNT * 6);
-    const fruit = new InstancedMesh(new SphereGeometry(0.13, 10, 8), fruitMats[0], TREE_COUNT * 10);
-    const fruitShines = new InstancedMesh(new SphereGeometry(0.027, 6, 5), mat("#ffd1a0"), TREE_COUNT * 10);
-    const fruitCrowns = new InstancedMesh(new ConeGeometry(0.052, 0.075, 5), trunkLight, TREE_COUNT * 10);
-    const blossoms = new InstancedMesh(new SphereGeometry(0.075, 7, 6), mat("#f1a18a"), TREE_COUNT * 3);
-    const rootRings = new InstancedMesh(new CylinderGeometry(0.72, 0.84, 0.055, 12), soil, TREE_COUNT);
+    const trunkMesh = new InstancedMesh(new CylinderGeometry(0.14, 0.22, 1.75, 9), trunkMat, TREE_COUNT);
+    const branches = new InstancedMesh(new CylinderGeometry(0.038, 0.078, 1, 7), trunkLight, TREE_COUNT * 8);
+    const canopy = new InstancedMesh(new SphereGeometry(0.9, 12, 9), crownMat, TREE_COUNT * 6);
+    const leafClusters = new InstancedMesh(new SphereGeometry(0.3, 9, 7), crownLight, TREE_COUNT * 10);
+    const fruit = new InstancedMesh(new SphereGeometry(0.13, 12, 10), fruitMats[0], TREE_COUNT * 10);
+    const fruitShines = new InstancedMesh(new SphereGeometry(0.022, 7, 6), mat("#ffd7a8"), TREE_COUNT * 10);
+    const fruitCrowns = new InstancedMesh(new ConeGeometry(0.048, 0.075, 6), trunkLight, TREE_COUNT * 10);
+    const blossoms = new InstancedMesh(new SphereGeometry(0.064, 8, 7), mat("#ef987f"), TREE_COUNT * 4);
+    const rootRings = new InstancedMesh(new CylinderGeometry(0.72, 0.84, 0.055, 14), soil, TREE_COUNT);
     let ti = 0, ci = 0, fi = 0, li = 0, bi = 0, hi = 0, fl = 0;
     const branchUp = new Vector3(0, 1, 0), branchDir = new Vector3();
     const rows = [-2, 1.2, 4.4, 7.6, 10.8, 14], cols = [31, 34.2, 37.4, 40.6, 43.8];
     rows.forEach((z, ri) => cols.forEach((x, ciRow) => {
+      const variation = (ri * 7 + ciRow * 11) % 9;
+      const crownHeight = 2.12 + variation % 3 * 0.09;
       d.position.set(x, 0.88, z);
       d.rotation.set(0, (ri + ciRow) * 0.37, 0);
       d.scale.set(1, 1, 1);
@@ -31200,63 +31202,70 @@ void main() {
       trunkMesh.setMatrixAt(ti, d.matrix);
       d.position.set(x, 0.045, z);
       d.rotation.set(0, 0, 0);
+      d.scale.set(1, 1, 1);
       d.updateMatrix();
       rootRings.setMatrixAt(ti, d.matrix);
-      for (let b = 0; b < 4; b++) {
-        const a = b * Math.PI / 2 + (ri + ciRow) * 0.37, len = 1.02 + b % 2 * 0.16;
-        const start = new Vector3(x, 0.95, z), end = new Vector3(x + Math.cos(a) * 0.72, 1.78 + b % 2 * 0.12, z + Math.sin(a) * 0.72);
+      for (let b = 0; b < 8; b++) {
+        const a = b * Math.PI / 2 + (ri + ciRow) * 0.37 + (b >= 4 ? 0.38 : 0);
+        const secondary = b >= 4;
+        const start = new Vector3(x + (secondary ? Math.cos(a) * 0.35 : 0), secondary ? 1.42 : 0.95, z + (secondary ? Math.sin(a) * 0.28 : 0));
+        const reach = secondary ? 0.48 : 0.78;
+        const end = new Vector3(x + Math.cos(a) * reach, secondary ? 1.95 + b % 2 * 0.12 : 1.72 + b % 2 * 0.2, z + Math.sin(a) * reach * 0.78);
         branchDir.subVectors(end, start);
         d.position.copy(start).add(end).multiplyScalar(0.5);
         d.quaternion.setFromUnitVectors(branchUp, branchDir.clone().normalize());
-        d.scale.set(1, len, 1);
+        d.scale.set(1, branchDir.length(), 1);
         d.updateMatrix();
         branches.setMatrixAt(bi++, d.matrix);
       }
-      const offsets = [[-0.38, 1.75, 0], [0.38, 1.82, 0.06], [0, 2.28, -0.12], [0, 1.95, 0.43]];
-      offsets.forEach((p, j) => {
-        d.position.set(x + p[0], p[1], z + p[2]);
-        d.rotation.set(j * 0.11, ri + ciRow + j * 0.7, 0);
-        d.scale.set(1.05, j === 2 ? 1.12 : 0.92, 1);
+      const crownOffsets = [[-0.42, 1.78, -0.05], [0.38, 1.86, 0.08], [0, crownHeight, -0.12], [-0.08, 2.05, 0.42], [0.5, 2.12, -0.32], [-0.48, 2.18, 0.28]];
+      crownOffsets.forEach((p, j) => {
+        d.position.set(x + p[0] * (1 + variation % 2 * 0.08), p[1] + variation % 3 * 0.025, z + p[2]);
+        d.rotation.set(0.08 * (j % 3), ri + ciRow + j * 0.71, 0.06 * (j % 2));
+        d.scale.set(0.72 + j % 3 * 0.13, 0.78 + j % 2 * 0.12, 0.7 + j % 4 * 0.09);
         d.updateMatrix();
         canopy.setMatrixAt(ci, d.matrix);
-        canopy.setColorAt(ci, new Color(j % 2 ? "#477d45" : "#66994f"));
+        canopy.setColorAt(ci, new Color(["#477d45", "#568b48", "#66994f", "#739f52"][(j + ri + ciRow) % 4]));
         ci++;
       });
-      for (let l = 0; l < 6; l++) {
-        const a = l * 2.399 + (ri + ciRow) * 0.43, r = 0.58 + l % 2 * 0.22;
-        d.position.set(x + Math.cos(a) * r, 1.82 + l % 3 * 0.2, z + Math.sin(a) * r * 0.72);
+      for (let l = 0; l < 10; l++) {
+        const a = l * 2.399 + (ri + ciRow) * 0.43, r = 0.56 + l % 3 * 0.13;
+        d.position.set(x + Math.cos(a) * r, 1.83 + l % 4 * 0.105, z + Math.sin(a) * r * 0.72);
         d.rotation.set(0.12 * (l % 2), a, 0.08 * (l % 3));
-        d.scale.set(0.82 + l % 3 * 0.1, 0.76 + l % 2 * 0.12, 0.82);
+        d.scale.set(0.72 + l % 3 * 0.12, 0.66 + l % 2 * 0.13, 0.7 + l % 4 * 0.07);
         d.updateMatrix();
         leafClusters.setMatrixAt(li, d.matrix);
-        leafClusters.setColorAt(li, new Color(["#477d45", "#5d9148", "#79a653"][l % 3]));
+        leafClusters.setColorAt(li, new Color(["#376f3d", "#4c8444", "#63964b", "#83a957"][l % 4]));
         li++;
       }
       for (let f = 0; f < 10; f++) {
-        const a = f * 2.399 + (ri + ciRow) * 0.6, r = 0.48 + f % 3 * 0.22;
-        const fx = x + Math.cos(a) * r, fy = 1.62 + f % 4 * 0.2, fz = z + Math.sin(a) * r * 0.8;
+        const a = f * 2.399 + (ri + ciRow) * 0.6, r = 0.55 + f % 3 * 0.16;
+        const fx = x + Math.cos(a) * r, fy = 1.66 + f % 4 * 0.16 + variation % 2 * 0.025, fz = z + Math.sin(a) * r * 0.78;
+        const size = [0.82, 1, 0.92, 1.08][(f + ri) % 4];
         d.position.set(fx, fy, fz);
-        d.rotation.set(0, a, 0);
-        d.scale.set(0.9, 1.08, 0.9);
+        d.rotation.set(0.04, a, 0.03);
+        d.scale.set(size * 0.9, size * 1.08, size * 0.9);
         d.updateMatrix();
         fruit.setMatrixAt(fi, d.matrix);
-        fruit.setColorAt(fi, new Color(fruitMats[(f + ri) % 3].color));
-        d.position.set(fx - 0.035, fy + 0.018, fz + 0.09);
-        d.scale.set(1, 1, 1);
+        const ripeness = (f + ri + ciRow) % 4;
+        fruit.setColorAt(fi, new Color(["#a9a94d", "#cf743e", "#bd2938", "#e14a43"][ripeness]));
+        d.position.set(fx - 0.035, fy + 0.025, fz + 0.105);
+        d.rotation.set(0, a, 0);
+        d.scale.set(0.8, 1, 0.8);
         d.updateMatrix();
         fruitShines.setMatrixAt(hi++, d.matrix);
-        d.position.set(fx, fy + 0.125, fz);
-        d.rotation.set(Math.PI, 0, a);
-        d.scale.set(1, 1, 1);
+        d.position.set(fx, fy + 0.125 * size, fz);
+        d.rotation.set(0, a, 0);
+        d.scale.set(size, 1, size);
         d.updateMatrix();
         fruitCrowns.setMatrixAt(fi, d.matrix);
         fi++;
       }
-      for (let b = 0; b < 3; b++) {
+      for (let b = 0; b < 4; b++) {
         const a = b * 2.1 + ri * 0.4;
-        d.position.set(x + Math.cos(a) * 0.72, 2.12 + b % 2 * 0.16, z + Math.sin(a) * 0.62);
+        d.position.set(x + Math.cos(a) * 0.76, 2.18 + b % 2 * 0.12, z + Math.sin(a) * 0.64);
         d.rotation.set(0, a, 0);
-        d.scale.set(1, 1, 0.82);
+        d.scale.set(0.9, 1, 0.78);
         d.updateMatrix();
         blossoms.setMatrixAt(fl++, d.matrix);
       }
