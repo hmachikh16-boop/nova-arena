@@ -1003,6 +1003,38 @@ function addPomegranateOrchard(){
   ti++;
  }));
  [trunkMesh,branches,canopy,leafClusters,fruit,fruitShines,fruitCrowns,blossomPetals,blossomCenters,rootRings].forEach(m=>{m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true;m.castShadow=true;estate.add(m)});
+ /* Natural ground cover: small grass tufts and scattered fallen leaves beneath the pomegranate trees. */
+ const orchardGrassBlades=new THREE.InstancedMesh(new THREE.ConeGeometry(.034,.27,5),mat('#5f8547'),TREE_COUNT*5*3);
+ const orchardLeafLitter=new THREE.InstancedMesh(new THREE.SphereGeometry(1,7,5),mat('#b47745'),TREE_COUNT*5);
+ let grassIndex=0,litterIndex=0;
+ rows.forEach((z,ri)=>cols.forEach((x,ciRow)=>{
+  const seed=ri*5+ciRow;
+  for(let tuft=0;tuft<5;tuft++){
+   const angle=tuft*2.399+seed*.71,radius=.72+(tuft%3)*.105;
+   const gx=x+Math.cos(angle)*radius,gz=z+Math.sin(angle)*radius*.76;
+   for(let blade=0;blade<3;blade++){
+    const a=angle+(blade-1)*.62;
+    d.position.set(gx+Math.cos(a)*.045,.17+(blade%2)*.012,gz+Math.sin(a)*.045);
+    d.rotation.set(Math.cos(a)*.18,.0,Math.sin(a)*-.18);
+    d.scale.set(.78+(blade%2)*.22,.78+(tuft%3)*.12,.78+(blade%2)*.22);
+    d.updateMatrix();orchardGrassBlades.setMatrixAt(grassIndex,d.matrix);
+    orchardGrassBlades.setColorAt(grassIndex,new THREE.Color(['#52783e','#72934c','#8ca75b'][(seed+tuft+blade)%3]));
+    grassIndex++;
+   }
+   d.position.set(gx+Math.cos(angle+1.1)*.13,.075,gz+Math.sin(angle+1.1)*.13);
+   d.rotation.set(.05,angle+tuft*.4,.12);
+   d.scale.set(.13,.018,.065);d.updateMatrix();orchardLeafLitter.setMatrixAt(litterIndex,d.matrix);
+   orchardLeafLitter.setColorAt(litterIndex,new THREE.Color(['#a96d3f','#c28b4e','#8e7043'][(seed+tuft)%3]));
+   litterIndex++;
+  }
+ }));
+ orchardGrassBlades.count=grassIndex;orchardLeafLitter.count=litterIndex;
+ orchardGrassBlades.instanceMatrix.needsUpdate=true;orchardLeafLitter.instanceMatrix.needsUpdate=true;
+ if(orchardGrassBlades.instanceColor)orchardGrassBlades.instanceColor.needsUpdate=true;
+ if(orchardLeafLitter.instanceColor)orchardLeafLitter.instanceColor.needsUpdate=true;
+ orchardGrassBlades.castShadow=false;orchardLeafLitter.castShadow=false;
+ estate.add(orchardGrassBlades,orchardLeafLitter);
+
  registerPomegranateWind(canopy,.012,0);registerPomegranateWind(leafClusters,.052,1.7);registerPomegranateWind(fruit,.022,3.1);registerPomegranateWind(blossomPetals,.038,2.4);
  /* Refined rural pomegranate packing shed: stone base, timber frame and tiled gable roof. */
  const shed=new THREE.Group();shed.position.set(39.6,0,-6.65);estate.add(shed);
