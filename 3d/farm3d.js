@@ -233,8 +233,8 @@ function addFarmWheelTracks(parent,x,z,length,spacing=.68){
  }
  treads.instanceMatrix.needsUpdate=true;treads.castShadow=false;treads.receiveShadow=false;parent.add(treads);
 }
-grassTexture.repeat.set(240,210);
-const ground=new THREE.Mesh(new THREE.BoxGeometry(ISLAND_WIDTH*1.01,.65,ISLAND_DEPTH*1.01),grass);ground.position.y=-.36;ground.receiveShadow=true;scene.add(ground);
+grassTexture.repeat.set(160,140);
+const ground=new THREE.Mesh(new THREE.BoxGeometry(ISLAND_WIDTH*1.5,.65,ISLAND_DEPTH*1.5),grass);ground.position.y=-.36;ground.receiveShadow=true;scene.add(ground);
 
 
 
@@ -2336,9 +2336,9 @@ pebbleMesh.count=pebbleCount;pebbleMesh.instanceMatrix.needsUpdate=true;scene.ad
 const outerMeadow=new THREE.Group();scene.add(outerMeadow);
 let outerSeed=20261230;
 const outerRand=()=>{outerSeed=(outerSeed*1664525+1013904223)>>>0;return outerSeed/4294967296};
-const outerGrass=new THREE.InstancedMesh(new THREE.ConeGeometry(.055,.42,5),grassLight,8500);
+const outerGrass=new THREE.InstancedMesh(new THREE.ConeGeometry(.055,.42,5),grassLight,4800);
 const outerGrassDummy=new THREE.Object3D();let outerGrassCount=0;
-for(let i=0;i<8500;i++){
+for(let i=0;i<4800;i++){
  const x=-1460+outerRand()*2920,z=-1250+outerRand()*2500;
  if(Math.abs(x)<22&&Math.abs(z)<18)continue;
  outerGrassDummy.position.set(x,.2,z);
@@ -2349,9 +2349,9 @@ for(let i=0;i<8500;i++){
 }
 outerGrass.count=outerGrassCount;outerGrass.instanceMatrix.needsUpdate=true;outerMeadow.add(outerGrass);
 const outerFlowerMaterials=[mat('#e8d6a0'),mat('#d99a91'),mat('#d7c5e8')];
-const outerFlowers=new THREE.InstancedMesh(new THREE.SphereGeometry(.085,6,5),outerFlowerMaterials[0],760);
+const outerFlowers=new THREE.InstancedMesh(new THREE.SphereGeometry(.085,6,5),outerFlowerMaterials[0],520);
 let outerFlowerCount=0;
-for(let i=0;i<760;i++){
+for(let i=0;i<520;i++){
  const x=-1450+outerRand()*2900,z=-1240+outerRand()*2480;
  if(Math.abs(x)<23&&Math.abs(z)<19)continue;
  outerGrassDummy.position.set(x,.16,z);outerGrassDummy.rotation.set(0,outerRand()*Math.PI*2,0);
