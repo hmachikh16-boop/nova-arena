@@ -30364,7 +30364,7 @@ void main() {
   var sun = new DirectionalLight(16771271, 2.55);
   sun.position.set(-12, 22, 10);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(1024, 1024);
+  sun.shadow.mapSize.set(1536, 1536);
   sun.shadow.camera.left = -150;
   sun.shadow.camera.right = 150;
   sun.shadow.camera.top = 132;
@@ -34529,7 +34529,7 @@ void main() {
     }
     const projectedWidth = maxX - minX, projectedHeight = maxY - minY;
     const availableWidth = camera.right - camera.left, availableHeight = camera.top - camera.bottom;
-    const safeZoom = Math.min(availableWidth / projectedWidth, availableHeight / projectedHeight) * 0.78;
+    const safeZoom = Math.min(availableWidth / projectedWidth, availableHeight / projectedHeight) * 0.90;
     camera.zoom = MathUtils.clamp(safeZoom, 1e-4, 2.4);
     camera.updateProjectionMatrix();
     cameraFollowEnabled = false;
