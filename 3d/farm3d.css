@@ -117,3 +117,8 @@ body.management-open .offline-note{flex:0 0 auto}
  body.management-open aside{max-height:82vh;padding:10px}
  .management-heading{top:-10px;margin:-10px -10px 4px;padding:10px}
 }
+
+.farm-selection-crops{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:10px 0 8px}
+.farm-selection-crops button{min-height:38px;border:1px solid #ffffff28;border-radius:9px;background:#ffffff0d;color:#f5edda;font:700 11px Tahoma,sans-serif;cursor:pointer}
+.farm-selection-crops button.active{border-color:#e8d49a;background:#71864c88;color:#fff5d7}
+.farm-selection-crops button:disabled{opacity:.55;cursor:not-allowed}
