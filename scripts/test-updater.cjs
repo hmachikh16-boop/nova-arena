@@ -29,3 +29,8 @@ assert.match(index,/script\.onerror/,'embedded engine load failures must be dete
 assert.match(index,/__terraFarm3dReady!==true/,'loader must reject an engine that did not finish initialization');
 assert.match(engine,/animate\(\);\s*window\.__terraFarm3dReady=true;/,'engine must signal readiness only after animation starts');
 console.log('3D engine fallback regression checks passed');
+
+const loader = index.slice(index.indexOf('async function loadFarm3dRuntime'), index.indexOf('</script>', index.indexOf('async function loadFarm3dRuntime')));
+assert.match(loader,/script\.textContent=js/,'live runtime must be inserted as raw JavaScript without escaped newline wrappers');
+assert.doesNotMatch(loader,/script\.text='try \{\\\\n/,'loader must not inject literal backslash-n sequences into JavaScript');
+console.log('Live runtime script injection regression checks passed');
