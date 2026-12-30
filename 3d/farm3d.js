@@ -50,8 +50,8 @@ const isRipe=p=>!!p.crop&&p.age>=(crops[p.kind]||crops.wheat).days;
 const mat=(color,roughness=.92)=>new THREE.MeshStandardMaterial({color,roughness});
 const ISLAND_WIDTH=2969,ISLAND_DEPTH=2544;
 const ISLAND_HALF_WIDTH=ISLAND_WIDTH/2,ISLAND_HALF_DEPTH=ISLAND_DEPTH/2;
-const scene=new THREE.Scene();scene.background=new THREE.Color('#c5d8b4');scene.fog=new THREE.Fog('#c5d8b4',6500,11000);
-const camera=new THREE.OrthographicCamera(-16,16,12,-12,.1,20000);camera.position.set(18,22,20);camera.lookAt(0,0,0);
+const scene=new THREE.Scene();scene.background=new THREE.Color('#c5d8b4');scene.fog=new THREE.Fog('#c5d8b4',2850,5600);
+const camera=new THREE.OrthographicCamera(-16,16,12,-12,.1,420);camera.position.set(18,22,20);camera.lookAt(0,0,0);
 let renderer;
 let adaptiveRenderScale=1,renderCostAverage=16,lastScaleAdjustment=0;
 try{
@@ -64,7 +64,7 @@ try{
  host.appendChild(renderer.domElement);
 }catch(error){host.innerHTML='<div class="webgl-error"><b>تعذر تشغيل الرسوم ثلاثية الأبعاد</b><p>تأكد من تفعيل تسريع الرسوميات في Windows وتحديث تعريف بطاقة العرض.</p><small>'+String(error.message||error)+'</small></div>';throw error}
 const controls=new OrbitControls(camera,renderer.domElement);controls.target.set(0,0,0);controls.enableDamping=true;controls.dampingFactor=.085;controls.panSpeed=.9;controls.screenSpacePanning=true;controls.enablePan=true;controls.mouseButtons={LEFT:THREE.MOUSE.PAN,MIDDLE:THREE.MOUSE.DOLLY,RIGHT:THREE.MOUSE.ROTATE};controls.minPolarAngle=.35;controls.maxPolarAngle=1.48;controls.minZoom=.0001;controls.maxZoom=2.4;controls.rotateSpeed=.8;controls.zoomSpeed=1;controls.enableRotate=true;camera.far=10000;camera.updateProjectionMatrix();controls.update();
-const CAMERA_STORAGE_KEY='terra-verde-camera-v2';
+const CAMERA_STORAGE_KEY='terra-verde-camera-v1';
 let savedCamera=null;
 try{
  const rawCamera=JSON.parse(localStorage.getItem(CAMERA_STORAGE_KEY)||'null');
@@ -3112,7 +3112,7 @@ cameraTools.addEventListener('click',event=>{
  else if(action==='left'){rotateFarmView(1);say('تم تدوير المنظور لليسار.')}
  else if(action==='right'){rotateFarmView(-1);say('تم تدوير المنظور لليمين.')}
 });
-fitWholeIsland();
+// Keep normal farm-scale framing on startup; full-island framing stays available manually.
 const farmerKeyName=e=>({ArrowUp:'w',ArrowLeft:'a',ArrowDown:'s',ArrowRight:'d',' ':'space'}[e.key]||e.key.toLowerCase());
 function recenterFarmCamera(){const next=new THREE.Vector3(farmerActor.group.position.x,.45,farmerActor.group.position.z),shift=next.clone().sub(controls.target);camera.position.add(shift);controls.target.copy(next);cameraFollowEnabled=false;cameraFitOnResize=false;controls.update()}
 window.addEventListener('keydown',e=>{
