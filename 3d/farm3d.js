@@ -53,16 +53,17 @@ const ISLAND_HALF_WIDTH=ISLAND_WIDTH/2,ISLAND_HALF_DEPTH=ISLAND_DEPTH/2;
 const scene=new THREE.Scene();scene.background=new THREE.Color('#c5d8b4');scene.fog=new THREE.Fog('#c5d8b4',2850,5600);
 const camera=new THREE.OrthographicCamera(-16,16,12,-12,.1,420);camera.position.set(18,22,20);camera.lookAt(0,0,0);
 let renderer;
+let adaptiveRenderScale=1,renderCostAverage=16,lastScaleAdjustment=0;
 try{
  renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance',alpha:false});
  const initialRenderScale=(host.clientWidth>=2560||host.clientHeight>=1440)?(navigator.hardwareConcurrency<=4?.68:.82):1;
- let adaptiveRenderScale=initialRenderScale,renderCostAverage=16,lastScaleAdjustment=0;
+ adaptiveRenderScale=initialRenderScale;
  renderer.setPixelRatio(adaptiveRenderScale);renderer.setSize(host.clientWidth,host.clientHeight);
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
  renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;
  host.appendChild(renderer.domElement);
 }catch(error){host.innerHTML='<div class="webgl-error"><b>تعذر تشغيل الرسوم ثلاثية الأبعاد</b><p>تأكد من تفعيل تسريع الرسوميات في Windows وتحديث تعريف بطاقة العرض.</p><small>'+String(error.message||error)+'</small></div>';throw error}
-const controls=new OrbitControls(camera,renderer.domElement);controls.target.set(0,0,0);controls.enableDamping=true;controls.dampingFactor=.085;controls.panSpeed=.9;controls.screenSpacePanning=true;controls.enablePan=true;controls.mouseButtons={LEFT:THREE.MOUSE.PAN,MIDDLE:THREE.MOUSE.DOLLY,RIGHT:THREE.MOUSE.ROTATE};controls.minPolarAngle=.35;controls.maxPolarAngle=1.48;controls.minZoom=.0045;controls.maxZoom=2.4;controls.rotateSpeed=.8;controls.zoomSpeed=1;controls.enableRotate=true;camera.far=10000;camera.updateProjectionMatrix();controls.update();
+const controls=new OrbitControls(camera,renderer.domElement);controls.target.set(0,0,0);controls.enableDamping=true;controls.dampingFactor=.085;controls.panSpeed=.9;controls.screenSpacePanning=true;controls.enablePan=true;controls.mouseButtons={LEFT:THREE.MOUSE.PAN,MIDDLE:THREE.MOUSE.DOLLY,RIGHT:THREE.MOUSE.ROTATE};controls.minPolarAngle=.35;controls.maxPolarAngle=1.48;controls.minZoom=.0001;controls.maxZoom=2.4;controls.rotateSpeed=.8;controls.zoomSpeed=1;controls.enableRotate=true;camera.far=10000;camera.updateProjectionMatrix();controls.update();
 const CAMERA_STORAGE_KEY='terra-verde-camera-v1';
 let savedCamera=null;
 try{
@@ -3088,7 +3089,7 @@ function fitWholeIsland(){
  const target=new THREE.Vector3(0,0,0);
  const direction=camera.position.clone().sub(controls.target).normalize();
  controls.target.copy(target);
- camera.position.copy(target).addScaledVector(direction,3600);
+ camera.position.copy(target).addScaledVector(direction,300);
  camera.lookAt(target);camera.updateMatrixWorld(true);
  let minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity;
  for(const x of [-ISLAND_HALF_WIDTH,ISLAND_HALF_WIDTH])for(const z of [-ISLAND_HALF_DEPTH,ISLAND_HALF_DEPTH])for(const y of [-1,24]){
