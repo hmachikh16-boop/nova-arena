@@ -30262,8 +30262,10 @@ void main() {
   camera.lookAt(0, 0, 0);
   var renderer;
   try {
-    renderer = new WebGLRenderer({ antialias: false, powerPreference: "low-power", alpha: false });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1));
+    renderer = new WebGLRenderer({ antialias: false, powerPreference: "high-performance", alpha: false });
+    const initialRenderScale = host.clientWidth >= 2560 || host.clientHeight >= 1440 ? navigator.hardwareConcurrency <= 4 ? 0.68 : 0.82 : 1;
+    let adaptiveRenderScale2 = initialRenderScale, renderCostAverage2 = 16, lastScaleAdjustment2 = 0;
+    renderer.setPixelRatio(adaptiveRenderScale2);
     renderer.setSize(host.clientWidth, host.clientHeight);
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = PCFSoftShadowMap;
@@ -30393,10 +30395,12 @@ void main() {
     return texture;
   }
   function makeIslandMeadowTexture() {
-    const size = 1024, canvas = document.createElement("canvas");
+    const maxTextureSize = renderer.capabilities.maxTextureSize || 4096;
+    const size = maxTextureSize >= 4096 ? 4096 : 2048;
+    const canvas = document.createElement("canvas");
     canvas.width = size;
     canvas.height = size;
-    const ctx = canvas.getContext("2d");
+    const ctx = canvas.getContext("2d", { alpha: false });
     ctx.fillStyle = "#718e50";
     ctx.fillRect(0, 0, size, size);
     let state = 20261231;
@@ -30404,9 +30408,9 @@ void main() {
       state = state * 1664525 + 1013904223 >>> 0;
       return state / 4294967296;
     };
-    const patchColors = ["#a5bd72", "#557a42", "#879f59", "#b5bd7a", "#496b3b", "#91a96a", "#c0c486", "#66864a"];
-    for (let i = 0; i < 88; i++) {
-      const x = rand() * size, y = rand() * size, rx = 28 + rand() * 112, ry = 18 + rand() * 82;
+    const patchColors = ["#a5bd72", "#557a42", "#879f59", "#b5bd7a", "#496b3b", "#91a96a", "#c0c486", "#66864a", "#7e9654", "#a0ad68"];
+    for (let i = 0; i < 112; i++) {
+      const x = rand() * size, y = rand() * size, rx = (28 + rand() * 112) * (size / 1024), ry = (18 + rand() * 82) * (size / 1024);
       const color = patchColors[Math.floor(rand() * patchColors.length)];
       ctx.save();
       ctx.translate(x, y);
@@ -30416,34 +30420,38 @@ void main() {
       gradient.addColorStop(0, color);
       gradient.addColorStop(0.52, color);
       gradient.addColorStop(1, "rgba(113,142,80,0)");
-      ctx.globalAlpha = 0.11 + rand() * 0.12;
+      ctx.globalAlpha = 0.12 + rand() * 0.13;
       ctx.fillStyle = gradient;
       ctx.beginPath();
       ctx.ellipse(0, 0, rx, rx, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
     }
-    const grainTones = ["#d0d49a", "#b9c77d", "#45683a", "#527542", "#9db36b", "#785f3b", "#c1b77b"];
-    for (let i = 0; i < 42e3; i++) {
+    const grainTones = ["#d0d49a", "#b9c77d", "#45683a", "#527542", "#9db36b", "#785f3b", "#c1b77b", "#d5c994", "#63834b"];
+    const grainCount = size === 4096 ? 168e3 : 84e3;
+    for (let i = 0; i < grainCount; i++) {
       ctx.globalAlpha = 0.07 + rand() * 0.2;
       ctx.fillStyle = grainTones[Math.floor(rand() * grainTones.length)];
-      const x = rand() * size, y = rand() * size, w = 0.6 + rand() * 2.2, h = 0.45 + rand() * 1.25;
+      const x = rand() * size, y = rand() * size, w = 0.55 + rand() * 2.1, h = 0.4 + rand() * 1.2;
       ctx.fillRect(x, y, w, h);
     }
-    for (let i = 0; i < 9e3; i++) {
-      ctx.globalAlpha = 0.12 + rand() * 0.2;
-      ctx.strokeStyle = rand() > 0.53 ? "#d0d79a" : "#3f6738";
-      ctx.lineWidth = 0.45 + rand() * 0.7;
-      const x = rand() * size, y = rand() * size, len = 2 + rand() * 7, lean = (rand() - 0.5) * len * 0.8;
+    const bladeCount = size === 4096 ? 26e3 : 13e3;
+    for (let i = 0; i < bladeCount; i++) {
+      const tone = rand();
+      ctx.globalAlpha = 0.11 + rand() * 0.22;
+      ctx.strokeStyle = tone > 0.72 ? "#d5d99c" : tone > 0.38 ? "#a9bd77" : "#3f6738";
+      ctx.lineWidth = 0.45 + rand() * 0.85;
+      const x = rand() * size, y = rand() * size, len = 2 + rand() * 9, lean = (rand() - 0.5) * len * 0.85;
       ctx.beginPath();
       ctx.moveTo(x, y);
       ctx.quadraticCurveTo(x + lean * 0.35, y - len * 0.5, x + lean, y - len);
       ctx.stroke();
     }
-    for (let i = 0; i < 1250; i++) {
-      ctx.globalAlpha = 0.07 + rand() * 0.11;
+    const earthCount = size === 4096 ? 5200 : 2600;
+    for (let i = 0; i < earthCount; i++) {
+      ctx.globalAlpha = 0.07 + rand() * 0.13;
       ctx.fillStyle = rand() > 0.5 ? "#9b895b" : "#806b49";
-      const x = rand() * size, y = rand() * size, rx = 1.2 + rand() * 3.8, ry = 0.6 + rand() * 1.8;
+      const x = rand() * size, y = rand() * size, rx = 0.8 + rand() * 4.2, ry = 0.45 + rand() * 2.1;
       ctx.beginPath();
       ctx.ellipse(x, y, rx, ry, rand() * Math.PI, 0, Math.PI * 2);
       ctx.fill();
@@ -30453,7 +30461,7 @@ void main() {
     texture.colorSpace = SRGBColorSpace;
     texture.wrapS = RepeatWrapping;
     texture.wrapT = RepeatWrapping;
-    texture.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+    texture.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
     texture.generateMipmaps = true;
     texture.minFilter = LinearMipmapLinearFilter;
     texture.magFilter = LinearFilter;
@@ -34553,12 +34561,24 @@ void main() {
       });
     });
     controls.update();
+    const renderStart = performance.now();
     renderer.render(scene, camera);
+    const renderCost = performance.now() - renderStart;
+    renderCostAverage = renderCostAverage * 0.9 + renderCost * 0.1;
+    if (now - lastScaleAdjustment > 1800) {
+      const nextScale = renderCostAverage > 25 ? Math.max(0.5, adaptiveRenderScale - 0.07) : renderCostAverage < 13 ? Math.min(1, adaptiveRenderScale + 0.035) : adaptiveRenderScale;
+      if (Math.abs(nextScale - adaptiveRenderScale) > 5e-3) {
+        adaptiveRenderScale = nextScale;
+        renderer.setPixelRatio(adaptiveRenderScale);
+        renderer.setSize(host.clientWidth, host.clientHeight, false);
+        lastScaleAdjustment = now;
+      }
+    }
   }
   animate();
   var resize = new ResizeObserver(() => {
     const w = Math.max(1, host.clientWidth), h = Math.max(1, host.clientHeight), aspect2 = w / h, frustum = 17;
-    renderer.setSize(w, h);
+    renderer.setSize(w, h, false);
     camera.left = -frustum * aspect2 / 1.35;
     camera.right = frustum * aspect2 / 1.35;
     camera.top = frustum / 1.35;
