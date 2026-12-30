@@ -15,7 +15,7 @@ const animalTypes={
 };
 const seasons=[{name:'الربيع',icon:'🌷'},{name:'الصيف',icon:'☀️'},{name:'الخريف',icon:'🍂'},{name:'الشتاء',icon:'❄️'}];
 const weatherTypes=[{key:'sunny',name:'مشمس',icon:'☀️',temp:24},{key:'cloudy',name:'غائم',icon:'⛅',temp:19},{key:'rainy',name:'ممطر',icon:'🌧️',temp:16},{key:'windy',name:'عاصف',icon:'🌬️',temp:21}];
-const fresh=()=>({money:100,seeds:10,stock:0,stockValue:0,activeCrop:'wheat',fieldCrop:null,day:1,seasonIndex:0,weather:'sunny',animals:[],feed:0,compost:2,animalGoods:{eggs:0,milk:0,wool:0},pomegranateOrchardOwned:false,cattleFarmOwned:false,plots:Array.from({length:120},()=>({tilled:false,crop:false,water:0,age:0,kind:'wheat',fertility:100,weed:false}))});
+const fresh=()=>({money:100,seeds:10,stock:0,stockValue:0,activeCrop:'wheat',fieldCrop:null,day:1,seasonIndex:0,weather:'sunny',animals:[],feed:0,compost:2,animalGoods:{eggs:0,milk:0,wool:0},pomegranateOrchardOwned:false,cattleFarmOwned:false,cattleStatus:[],plots:Array.from({length:120},()=>({tilled:false,crop:false,water:0,age:0,kind:'wheat',fertility:100,weed:false}))});
 let game=fresh();
 try{
  const saved=JSON.parse(localStorage.getItem('terra-verde-save')||'null');
@@ -38,7 +38,7 @@ game.feed=Number.isFinite(game.feed)?Math.max(0,game.feed):0;
 let mode='hoe',toastTimer=0,selectedCrop=crops[game.fieldCrop||game.activeCrop]?game.fieldCrop||game.activeCrop:'wheat';
 const farmBuildings=[];
 function registerFarmBuilding(group,name,subtitle,icon){group.userData.farmBuilding={name,subtitle,icon};farmBuildings.push(group)}
-const save=()=>{if(farmJob)return;try{localStorage.setItem('terra-verde-save',JSON.stringify(game))}catch(e){console.warn('Save failed',e)}};
+const save=()=>{if(farmJob)return;if(typeof cattleActors!=='undefined')game.cattleStatus=cattleActors.map(c=>({fedDay:c.fedDay,milkReady:c.milkReady}));try{localStorage.setItem('terra-verde-save',JSON.stringify(game))}catch(e){console.warn('Save failed',e)}};
 const say=message=>{const el=$('#toast');if(!el)return;el.textContent=message;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),3400)};
 const currentWeather=()=>weatherTypes[(game.day*7+game.seasonIndex*3)%weatherTypes.length];
 const isRipe=p=>!!p.crop&&p.age>=(crops[p.kind]||crops.wheat).days;
@@ -1159,6 +1159,7 @@ function addCattleFarm(){
  };
  const cows=[makeCow(58.8,5.5,.9,.3,0),makeCow(64.2,7.4,1.02,-.35,1),makeCow(70.1,5.6,.88,.65,2),makeCow(60.5,12.2,.92,-.2,3)];
  cattleActors=cows;
+ cows.forEach((cow,i)=>{const saved=game.cattleStatus?.[i];if(saved){cow.fedDay=saved.fedDay||0;cow.milkReady=!!saved.milkReady;if(cow.milkReady)cow.udder.scale.y=1.1}});
  /* Feeding and watering stations in the front half of the paddock. */
  const trough=new THREE.Group();trough.position.set(72,0,7.6);ranch.add(trough);
  box(trough,2.35,.3,.72,woodLight,0,.72,0);
