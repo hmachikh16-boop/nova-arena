@@ -31403,6 +31403,31 @@ void main() {
     orchardGrassBlades.castShadow = false;
     orchardLeafLitter.castShadow = false;
     estate.add(orchardGrassBlades, orchardLeafLitter);
+    const orchardBasinRims = new InstancedMesh(new TorusGeometry(0.79, 0.035, 5, 18), mat("#806044"), TREE_COUNT);
+    const orchardBasinStones = new InstancedMesh(new DodecahedronGeometry(0.075, 0), stone, TREE_COUNT * 3);
+    let basinStoneIndex = 0;
+    rows.forEach((z, ri) => cols.forEach((x, ciRow) => {
+      const seed = ri * 5 + ciRow;
+      d.position.set(x, 0.095, z);
+      d.rotation.set(Math.PI / 2, 0, seed % 5 * 0.19);
+      d.scale.set(0.91 + seed % 3 * 0.035, 0.82 + (seed + 1) % 3 * 0.045, 1);
+      d.updateMatrix();
+      orchardBasinRims.setMatrixAt(seed, d.matrix);
+      for (let k = 0; k < 3; k++) {
+        const a = seed * 0.73 + k * 2.094, radius = 0.83 + (seed + k) % 3 * 0.035;
+        d.position.set(x + Math.cos(a) * radius, 0.105, z + Math.sin(a) * radius * 0.78);
+        d.rotation.set(a * 0.3, a, a * 0.2);
+        d.scale.set(0.72 + (seed + k) % 3 * 0.16, 0.48 + (seed + k) % 2 * 0.18, 0.62 + (seed + k) % 3 * 0.12);
+        d.updateMatrix();
+        orchardBasinStones.setMatrixAt(basinStoneIndex++, d.matrix);
+      }
+    }));
+    orchardBasinRims.instanceMatrix.needsUpdate = true;
+    orchardBasinStones.count = basinStoneIndex;
+    orchardBasinStones.instanceMatrix.needsUpdate = true;
+    orchardBasinRims.castShadow = false;
+    orchardBasinStones.castShadow = false;
+    estate.add(orchardBasinRims, orchardBasinStones);
     registerPomegranateWind(canopy, 0.012, 0);
     registerPomegranateWind(leafClusters, 0.052, 1.7);
     registerPomegranateWind(fruit, 0.022, 3.1);
