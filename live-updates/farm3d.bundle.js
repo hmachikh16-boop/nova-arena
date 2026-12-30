@@ -31634,6 +31634,7 @@ void main() {
       muzzleMesh.scale.set(1.1, 0.74, 0.78);
       const noseBridge = part(new SphereGeometry(0.13, 12, 9), coatMaterial, 0, -0.035, 0.39, headPivot);
       noseBridge.scale.set(0.72, 1.05, 0.78);
+      const detailDark = mat("#40352e"), bellMetal = mat("#b99755");
       const nostrils = [];
       for (const side of [-1, 1]) {
         const nostril = part(new SphereGeometry(0.038, 9, 7), detailDark, side * 0.105, -0.16, 0.625, headPivot);
@@ -31643,7 +31644,6 @@ void main() {
       const mouthLine = part(new SphereGeometry(0.105, 10, 7), detailDark, 0, -0.285, 0.535, headPivot);
       mouthLine.scale.set(0.72, 0.12, 0.28);
       const ears = [], eyes = [];
-      const detailDark = mat("#40352e"), bellMetal = mat("#b99755");
       for (const side of [-1, 1]) {
         const earPivot = new Group();
         earPivot.position.set(side * 0.3, 0.12, 0.02);
