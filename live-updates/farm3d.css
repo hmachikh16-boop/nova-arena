@@ -128,3 +128,47 @@ body.management-open .offline-note{flex:0 0 auto}
 .farm-selection-buttons button[data-job="water"]{background:linear-gradient(145deg,#386b79,#244a57);border-color:#8bc8d5;color:#f1fbff}
 .farm-selection-buttons button[data-job="water"]:hover{background:linear-gradient(145deg,#4b8795,#2c5d6b)}
 @media(max-width:520px){.farm-selection-buttons{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Super Ferme inspired cheerful farm UI theme */
+:root{--farm-leaf:#5e9b3e;--farm-cream:#fff5d9;--farm-paper:#f5e5bd;--farm-ink:#58432b;--farm-gold:#e8bd58;--farm-border:#c89a50}
+.topbar{background:linear-gradient(110deg,#275b2bF5,#457e36f2);border:2px solid #e9ca7c;border-radius:18px;box-shadow:0 5px 0 #704e2d88,0 12px 28px #14241466,inset 0 1px #ffffff55}
+.brand h1{color:#fff6d9;text-shadow:0 2px 2px #27452b}.brand small,.eyebrow{color:#f6df9d}.brand h1 b{color:#f7d879}
+.resources span{background:linear-gradient(#fff5d9,#e9d29a);border:1px solid #d5ad5d;color:#6b512f;box-shadow:inset 0 1px #fff}.resources b{color:#9a5b24}
+#toggleManagement,.update-button{border:2px solid #f5d78d;border-radius:12px;box-shadow:0 3px 0 #654c2c88,inset 0 1px #ffffff77;transition:transform .14s ease,filter .14s ease}
+#toggleManagement{background:linear-gradient(#fff0b8,#e7bd63);color:#65451f}.update-button{background:linear-gradient(#b7e17b,#70ad4b);color:#244522}
+.fullscreen-quickbar{gap:8px;padding:9px;border:2px solid #e9c779;border-radius:19px;background:linear-gradient(#fff2c9f5,#e5c27ff5);box-shadow:0 5px 0 #79552e99,0 13px 32px #14241466,inset 0 1px #fff}
+.fullscreen-quickbar button{border:1px solid #c99d54;border-radius:12px;background:linear-gradient(#fff9e8,#f0dfb8);color:#624b2d;box-shadow:0 2px 0 #b58a48,inset 0 1px #fff}
+.fullscreen-quickbar button:hover,.fullscreen-quickbar button.active{border-color:#659b42;background:linear-gradient(#d7efad,#a8d078);color:#294d28;box-shadow:0 2px 0 #648c43}
+.fullscreen-quickbar .quick-primary{border-color:#a64f37;background:linear-gradient(#ef9867,#cf6545);color:#fff8e8;box-shadow:0 2px 0 #93432f}
+body.management-open:before{background:#18351bbd;backdrop-filter:blur(4px)}
+body.management-open aside{border:3px solid #d9b66b;border-radius:23px;background:linear-gradient(155deg,#fff3d1,#f0dcae 72%,#e8d09a);box-shadow:0 8px 0 #79572e88,0 28px 85px #07140ac9,inset 0 1px #fff;scrollbar-color:#a4c96c #e8d6ac}
+.management-heading{background:linear-gradient(110deg,#4c8d3e,#76ad4b);border-bottom:2px solid #d9b76c;border-radius:17px 17px 0 0;box-shadow:inset 0 1px #ffffff66}
+.management-heading strong{color:#fff8df;font-size:16px;text-shadow:0 1px #31552c}.management-heading button{background:linear-gradient(#fff0d0,#e6c98d);border:1px solid #c79a4e;color:#704d2b;box-shadow:0 2px 0 #a77a3e;font-weight:900}
+.panel{position:relative;overflow:hidden;border:2px solid #d8b66f;border-radius:17px;background:linear-gradient(145deg,#fff7df,#f3e4bd);color:var(--farm-ink);box-shadow:0 3px 0 #c39a55,0 7px 15px #8a69301a,inset 0 1px #fff}
+.panel:before{content:"";position:absolute;inset:4px;border:1px dashed #d5b77c;border-radius:11px;pointer-events:none;opacity:.48}
+.panel h3{position:relative;color:#56833c;font-size:15px;text-shadow:0 1px #fff}.panel .eyebrow{position:relative;color:#9b7541;font-weight:800}
+.tools,.crops,.animal-shop,.animal-list,.meter,.bar,.soil-stats,.animal-resources,.button-row,.goods{position:relative}
+.tool,.crop,.animal-shop button{border:1.5px solid #c9a66b;background:linear-gradient(#fffdf1,#eee0bd);color:#614a2d;border-radius:12px;box-shadow:0 2px 0 #c5a064,inset 0 1px #fff}
+.tool b,.crop span{color:#654c2d;font-weight:800}
+.tool:hover,.crop:hover,.animal-shop button:hover{border-color:#6b9e4d;background:linear-gradient(#f4ffdf,#d6eab4);box-shadow:0 3px 0 #77994c;transform:translateY(-2px)}
+.tool.active,.crop.active{border:2px solid #6a9d42;background:linear-gradient(#e7f7c9,#b8dc85);color:#315d2b;box-shadow:0 2px 0 #628c3e,inset 0 1px #fff}
+.action{border:1.5px solid #68954a;background:linear-gradient(#9fd16d,#69a94b);color:#fffdf0;border-radius:11px;box-shadow:0 3px 0 #477638,inset 0 1px #ffffff66;font-weight:800}
+.action:hover:not(:disabled){background:linear-gradient(#b5e47f,#79ba51);box-shadow:0 4px 0 #477638}
+.animal-shop button{background:linear-gradient(#fff9e8,#f1dfb7);font-size:22px;min-height:66px}.animal-shop button b{color:#5b803c;font-size:11px}.animal-shop button small{color:#986f3c}
+.animal-row{border:1px solid #dec28c;border-radius:10px;background:linear-gradient(90deg,#fff9e9,#f2e4c5);color:#5c472e}.animal-row small,.empty{color:#98774a}
+.meter,.soil-stats,.animal-resources,.goods{color:#80633d}.meter b,.soil-stats b,.animal-resources b,.goods b{color:#57813a}
+.bar{background:#ddc99b;border:1px solid #cdb17a}.bar i{background:linear-gradient(90deg,#65a746,#b7dc71)}
+.next-day{border:2px solid #f0d58b;background:linear-gradient(#a9d86f,#69a64a);color:#fffced;border-radius:14px;box-shadow:0 4px 0 #47763a,0 8px 16px #315b292c,inset 0 1px #ffffff77}
+.save-button{background:linear-gradient(#fff8e5,#ead7aa);border:1.5px solid #c9a66b;color:#70552f;box-shadow:0 3px 0 #bd9a5f,inset 0 1px #fff}.offline-note{color:#8d7048}
+.farm-selection-actions{border:2px solid #e3bf70;border-radius:18px;background:linear-gradient(150deg,#fff4d4f7,#ead39ef7);box-shadow:0 5px 0 #805c3288,0 15px 38px #0008,inset 0 1px #fff}
+.farm-selection-heading{color:#557d39;font-weight:900}.farm-selection-heading span{background:#d8e9b8;border:1px solid #a8c57a;color:#456b34}.farm-selection-heading>button{background:#f7e6bd;border:1px solid #c7a364;color:#6d4d2c}
+.farm-selection-buttons button{border:1.5px solid #7ea653;border-radius:11px;background:linear-gradient(#a9d778,#70ae4d);color:#fffdf0;box-shadow:0 3px 0 #527e3b,inset 0 1px #ffffff66}
+.farm-selection-buttons button:hover{background:linear-gradient(#c0e68d,#80ba57);border-color:#5d8d3f}
+.farm-selection-buttons button[data-job="water"]{background:linear-gradient(#91d7e2,#4d9eb3);border-color:#6bb7c4;box-shadow:0 3px 0 #377d91}
+.farm-selection-crops button{background:linear-gradient(#fff9e8,#f0dfb9);border:1.5px solid #c9a66b;color:#684f30;border-radius:10px;box-shadow:0 2px 0 #bd9a5f}
+.farm-selection-crops button.active{background:linear-gradient(#e6f6c7,#b8d987);border-color:#6c9e43;color:#365d2d}
+.farm-job-status{border:2px solid #e1bd70;border-radius:13px;background:linear-gradient(#fff4d4,#ead4a1);color:#5e492d;box-shadow:0 4px 0 #805c3288,0 8px 20px #0005}.farm-job-status span{color:#775d39}.farm-job-status i{background:#d9c69b}.farm-job-status em{background:linear-gradient(90deg,#78b54e,#b9dd73)}
+#toast,.update-toast{border:2px solid #dfbf77;background:linear-gradient(145deg,#fff3d0,#e9d19a);color:#5b472d;box-shadow:0 4px 0 #805c3288,0 10px 28px #0005}
+.update-toast button{background:linear-gradient(#a9d86f,#6ca84b);color:#fffced;border:1px solid #638f43;box-shadow:0 2px 0 #477638}
+.camera-hint{border:1px solid #e4c77d;background:#fff0cde8;color:#624b2d;box-shadow:0 3px 0 #805c3288}
+@media(max-width:600px){.topbar{border-radius:14px;border-width:1.5px}.fullscreen-quickbar{border-width:1.5px}body.management-open aside{border-width:2px}.panel{padding:12px}}

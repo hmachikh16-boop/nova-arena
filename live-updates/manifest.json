@@ -1,5 +1,5 @@
 {
-  "version": "1.0.114",
+  "version": "1.0.115",
   "files": {
     "game.js": {
       "file": "game.js",
@@ -15,7 +15,7 @@
     },
     "farm3d.css": {
       "file": "farm3d.css",
-      "sha256": "aab039e00b933bbcb5b1d2db7c0b35f6616c1f9d4e54a1b23152357e2bab785b"
+      "sha256": "d53f4a728d46cdc54011bf88c51f77621227c6c184ae0e6d0815a91edf94e0a9"
     }
   }
 }
