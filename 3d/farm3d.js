@@ -38,7 +38,7 @@ game.feed=Number.isFinite(game.feed)?Math.max(0,game.feed):0;
 let mode='hoe',toastTimer=0,selectedCrop=crops[game.fieldCrop||game.activeCrop]?game.fieldCrop||game.activeCrop:'wheat';
 const farmBuildings=[];
 function registerFarmBuilding(group,name,subtitle,icon){group.userData.farmBuilding={name,subtitle,icon};farmBuildings.push(group)}
-const save=()=>{try{localStorage.setItem('terra-verde-save',JSON.stringify(game))}catch(e){console.warn('Save failed',e)}};
+const save=()=>{if(farmJob)return;try{localStorage.setItem('terra-verde-save',JSON.stringify(game))}catch(e){console.warn('Save failed',e)}};
 const say=message=>{const el=$('#toast');if(!el)return;el.textContent=message;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),3400)};
 const currentWeather=()=>weatherTypes[(game.day*7+game.seasonIndex*3)%weatherTypes.length];
 const isRipe=p=>!!p.crop&&p.age>=(crops[p.kind]||crops.wheat).days;
