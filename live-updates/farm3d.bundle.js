@@ -30427,6 +30427,37 @@ void main() {
       ctx.fill();
       ctx.restore();
     }
+    const meadowShades = ["#3f6235", "#4b6d39", "#b7bd78", "#c5c58a", "#789451"];
+    for (let i = 0; i < 340; i++) {
+      const x = rand() * size, y = rand() * size, rx = (10 + rand() * 58) * (size / 1024), ry = (5 + rand() * 34) * (size / 1024);
+      const color = meadowShades[Math.floor(rand() * meadowShades.length)];
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(rand() * Math.PI);
+      ctx.scale(1, ry / rx);
+      const g = ctx.createRadialGradient(0, 0, rx * 0.08, 0, 0, rx);
+      g.addColorStop(0, color);
+      g.addColorStop(0.62, color);
+      g.addColorStop(1, "rgba(113,142,80,0)");
+      ctx.globalAlpha = 0.08 + rand() * 0.11;
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, rx, rx, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+    const flowCount = size === 4096 ? 52e3 : 26e3;
+    for (let i = 0; i < flowCount; i++) {
+      const x = rand() * size, y = rand() * size, len = 3 + rand() * 15, lean = (rand() - 0.5) * len * 0.65;
+      const tone = rand();
+      ctx.globalAlpha = 0.045 + rand() * 0.1;
+      ctx.strokeStyle = tone > 0.7 ? "#d8dca2" : tone > 0.35 ? "#9eb56b" : "#365f32";
+      ctx.lineWidth = 0.35 + rand() * 0.7;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.quadraticCurveTo(x + lean * 0.45, y - len * 0.45, x + lean, y - len);
+      ctx.stroke();
+    }
     const grainTones = ["#d0d49a", "#b9c77d", "#45683a", "#527542", "#9db36b", "#785f3b", "#c1b77b", "#d5c994", "#63834b"];
     const grainCount = size === 4096 ? 22e4 : 11e4;
     for (let i = 0; i < grainCount; i++) {
@@ -30435,7 +30466,7 @@ void main() {
       const x = rand() * size, y = rand() * size, w = 0.55 + rand() * 2.1, h = 0.4 + rand() * 1.2;
       ctx.fillRect(x, y, w, h);
     }
-    const bladeCount = size === 4096 ? 36e3 : 18e3;
+    const bladeCount = size === 4096 ? 48e3 : 24e3;
     for (let i = 0; i < bladeCount; i++) {
       const tone = rand();
       ctx.globalAlpha = 0.11 + rand() * 0.22;
