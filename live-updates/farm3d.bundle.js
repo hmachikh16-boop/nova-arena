@@ -32129,6 +32129,7 @@ void main() {
   for (const [x, z, s, k] of [[-12, 6, 1.2, "oak"], [-11, 2, 0.9, "golden"], [11, 5, 1.1, "pine"], [12, -1, 0.8, "oak"], [-8, 8, 0.7, "pine"], [8, 8, 0.8, "golden"], [-13, -4, 0.8, "oak"], [13, -6, 0.7, "pine"], [-15, 11, 1.15, "golden"], [15, 11, 1.05, "oak"], [-15, -9, 0.9, "pine"], [15, -9, 1.1, "oak"]]) addTree(x, z, s, k);
   addFruitOrchard();
   var pomegranateOrchard = addPomegranateOrchard();
+  var cattleActors = [];
   var cattleFarm = addCattleFarm();
   var pathMesh = new Mesh(new BoxGeometry(23, 0.055, 1.65), pathMaterial);
   pathMesh.position.set(0, 0.015, 10.35);
@@ -33008,7 +33009,6 @@ void main() {
     });
   }
   var actors = [];
-  var cattleActors = [];
   function makeLivestock(type, index) {
     const g = new Group(), white = mat("#f0eadb"), black = mat("#33383a"), cream = mat("#e9dfc7"), brown = mat("#95643d"), pink = mat("#d58d83"), orange = mat("#e8a23f");
     const legs = [], wings = [];
