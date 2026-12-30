@@ -122,3 +122,9 @@ body.management-open .offline-note{flex:0 0 auto}
 .farm-selection-crops button{min-height:38px;border:1px solid #ffffff28;border-radius:9px;background:#ffffff0d;color:#f5edda;font:700 11px Tahoma,sans-serif;cursor:pointer}
 .farm-selection-crops button.active{border-color:#e8d49a;background:#71864c88;color:#fff5d7}
 .farm-selection-crops button:disabled{opacity:.55;cursor:not-allowed}
+
+/* Irrigation action: compact fourth field command and clear touch targets. */
+.farm-selection-buttons{grid-template-columns:repeat(4,minmax(0,1fr))}
+.farm-selection-buttons button[data-job="water"]{background:linear-gradient(145deg,#386b79,#244a57);border-color:#8bc8d5;color:#f1fbff}
+.farm-selection-buttons button[data-job="water"]:hover{background:linear-gradient(145deg,#4b8795,#2c5d6b)}
+@media(max-width:520px){.farm-selection-buttons{grid-template-columns:repeat(2,minmax(0,1fr))}}
