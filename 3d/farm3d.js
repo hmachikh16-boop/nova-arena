@@ -1082,6 +1082,28 @@ function addPomegranateOrchard(){
  if(orchardLeafLitter.instanceColor)orchardLeafLitter.instanceColor.needsUpdate=true;
  orchardGrassBlades.castShadow=false;orchardLeafLitter.castShadow=false;
  estate.add(orchardGrassBlades,orchardLeafLitter);
+ /* Low, irregular earthen watering basins make each tree feel planted and cared for. */
+ const orchardBasinRims=new THREE.InstancedMesh(new THREE.TorusGeometry(.79,.035,5,18),mat('#806044'),TREE_COUNT);
+ const orchardBasinStones=new THREE.InstancedMesh(new THREE.DodecahedronGeometry(.075,0),stone,TREE_COUNT*3);
+ let basinStoneIndex=0;
+ rows.forEach((z,ri)=>cols.forEach((x,ciRow)=>{
+  const seed=ri*5+ciRow;
+  d.position.set(x,.095,z);
+  d.rotation.set(Math.PI/2,0,(seed%5)*.19);
+  d.scale.set(.91+(seed%3)*.035,.82+((seed+1)%3)*.045,1);
+  d.updateMatrix();orchardBasinRims.setMatrixAt(seed,d.matrix);
+  for(let k=0;k<3;k++){
+   const a=seed*.73+k*2.094,radius=.83+((seed+k)%3)*.035;
+   d.position.set(x+Math.cos(a)*radius,.105,z+Math.sin(a)*radius*.78);
+   d.rotation.set(a*.3,a,a*.2);
+   d.scale.set(.72+((seed+k)%3)*.16,.48+((seed+k)%2)*.18,.62+((seed+k)%3)*.12);
+   d.updateMatrix();orchardBasinStones.setMatrixAt(basinStoneIndex++,d.matrix);
+  }
+ }));
+ orchardBasinRims.instanceMatrix.needsUpdate=true;
+ orchardBasinStones.count=basinStoneIndex;orchardBasinStones.instanceMatrix.needsUpdate=true;
+ orchardBasinRims.castShadow=false;orchardBasinStones.castShadow=false;
+ estate.add(orchardBasinRims,orchardBasinStones);
 
  registerPomegranateWind(canopy,.012,0);registerPomegranateWind(leafClusters,.052,1.7);registerPomegranateWind(fruit,.022,3.1);registerPomegranateWind(blossomPetals,.038,2.4);
  /* Refined rural pomegranate packing shed: stone base, timber frame and tiled gable roof. */
