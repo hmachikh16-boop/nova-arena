@@ -52,7 +52,7 @@ try{
  renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
  host.appendChild(renderer.domElement);
 }catch(error){host.innerHTML='<div class="webgl-error"><b>تعذر تشغيل الرسوم ثلاثية الأبعاد</b><p>تأكد من تفعيل تسريع الرسوميات في Windows وتحديث تعريف بطاقة العرض.</p><small>'+String(error.message||error)+'</small></div>';throw error}
-const controls=new OrbitControls(camera,renderer.domElement);controls.target.set(0,0,0);controls.enableDamping=true;controls.dampingFactor=.085;controls.panSpeed=.9;controls.screenSpacePanning=true;controls.enablePan=true;controls.mouseButtons={LEFT:THREE.MOUSE.PAN,MIDDLE:THREE.MOUSE.DOLLY,RIGHT:THREE.MOUSE.ROTATE};controls.minPolarAngle=.78;controls.maxPolarAngle=1.23;controls.minZoom=.72;controls.maxZoom=1.75;controls.update();
+const controls=new OrbitControls(camera,renderer.domElement);controls.target.set(0,0,0);controls.enableDamping=true;controls.dampingFactor=.085;controls.panSpeed=.9;controls.screenSpacePanning=true;controls.enablePan=true;controls.mouseButtons={LEFT:THREE.MOUSE.PAN,MIDDLE:THREE.MOUSE.DOLLY,RIGHT:THREE.MOUSE.ROTATE};controls.minPolarAngle=.35;controls.maxPolarAngle=1.48;controls.minZoom=.045;controls.maxZoom=2.4;controls.rotateSpeed=.8;controls.zoomSpeed=1;controls.enableRotate=true;camera.far=1000;camera.updateProjectionMatrix();controls.update();
 let cameraFollowEnabled=true;controls.addEventListener('start',()=>{cameraFollowEnabled=false});
 scene.add(new THREE.HemisphereLight(0xeaf4d9,0x65734e,1.85));
 const sun=new THREE.DirectionalLight(0xffe5bd,2.25);sun.position.set(-12,22,10);sun.castShadow=true;sun.shadow.mapSize.set(512,512);sun.shadow.camera.left=-150;sun.shadow.camera.right=150;sun.shadow.camera.top=132;sun.shadow.camera.bottom=-132;sun.shadow.bias=-.00025;scene.add(sun);
@@ -1902,6 +1902,26 @@ farmerHint.style.cssText='position:absolute;left:14px;bottom:14px;z-index:8;padd
 farmerHint.innerHTML='<b style="color:#f2d99b">التحكم بالمزارع والكاميرا</b><br>W A S D · حركة &nbsp; | &nbsp; Shift · جري<br>Space · قفز &nbsp; | &nbsp; E · تفاعل<br>اسحب بزر الفأرة الأيسر لتحريك المشهد · C لإعادة التمركز';
 if(getComputedStyle(host).position==='static')host.style.position='relative';
 host.appendChild(farmerHint);
+/* Camera tools: fit the complete enlarged island and orbit around its center. */
+const cameraTools=document.createElement('div');
+cameraTools.style.cssText='position:absolute;right:14px;top:14px;z-index:9;display:flex;flex-wrap:wrap;gap:7px;max-width:min(94%,420px);direction:rtl;pointer-events:auto';
+cameraTools.innerHTML='<button type="button" data-cam="fit" title="إظهار كامل الجزيرة">عرض الجزيرة كاملة</button><button type="button" data-cam="left" title="تدوير المنظور لليسار">↶ تدوير</button><button type="button" data-cam="right" title="تدوير المنظور لليمين">تدوير ↷</button>';
+cameraTools.querySelectorAll('button').forEach(button=>{button.style.cssText='border:1px solid rgba(255,255,255,.32);border-radius:10px;padding:8px 11px;background:rgba(28,43,29,.88);color:#fff;font:600 12px system-ui,sans-serif;cursor:pointer;box-shadow:0 3px 12px #0003';button.addEventListener('mouseenter',()=>button.style.background='rgba(74,100,58,.96)');button.addEventListener('mouseleave',()=>button.style.background='rgba(28,43,29,.88)')});
+host.appendChild(cameraTools);
+function fitWholeIsland(){
+ const target=new THREE.Vector3(0,0,0),direction=camera.position.clone().sub(controls.target).normalize();
+ controls.target.copy(target);camera.position.copy(target).addScaledVector(direction,360);
+ const fitWidth=(camera.right-camera.left)/296.9,fitDepth=(camera.top-camera.bottom)/254.4;
+ camera.zoom=Math.min(fitWidth,fitDepth)*.9;camera.updateProjectionMatrix();
+ cameraFollowEnabled=false;controls.update();
+}
+function rotateFarmView(direction){controls.rotateLeft(direction*Math.PI/10);controls.update();cameraFollowEnabled=false}
+cameraTools.addEventListener('click',event=>{
+ const action=event.target.closest('button')?.dataset.cam;
+ if(action==='fit'){fitWholeIsland();say('تم إظهار الجزيرة كاملة.')}
+ else if(action==='left'){rotateFarmView(1);say('تم تدوير المنظور لليسار.')}
+ else if(action==='right'){rotateFarmView(-1);say('تم تدوير المنظور لليمين.')}
+});
 const farmerKeyName=e=>({ArrowUp:'w',ArrowLeft:'a',ArrowDown:'s',ArrowRight:'d',' ':'space'}[e.key]||e.key.toLowerCase());
 function recenterFarmCamera(){const next=new THREE.Vector3(farmerActor.group.position.x,.45,farmerActor.group.position.z),shift=next.clone().sub(controls.target);camera.position.add(shift);controls.target.copy(next);cameraFollowEnabled=true;controls.update()}
 window.addEventListener('keydown',e=>{
@@ -1909,6 +1929,8 @@ window.addEventListener('keydown',e=>{
  if(tag==='input'||tag==='textarea'||e.target?.isContentEditable)return;
  const key=farmerKeyName(e);
  if(key==='c'){e.preventDefault();recenterFarmCamera();say('تمت إعادة توسيط الكاميرا على المزارع.');return}
+ if(key==='f'){e.preventDefault();fitWholeIsland();say('تم إظهار الجزيرة كاملة.');return}
+ if(key==='q'||key==='r'){e.preventDefault();rotateFarmView(key==='q'?1:-1);return}
  if(['w','a','s','d','shift','space','e'].includes(key)){
   if(key!=='e')e.preventDefault();
   if(!e.repeat&&key==='e')farmerInteract();
