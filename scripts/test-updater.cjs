@@ -26,7 +26,7 @@ const engine = fs.readFileSync('3d/farm3d.js','utf8');
 assert.match(index,/runInline\(runtime\.js\)/,'live runtime must be executed with readiness verification');
 assert.match(index,/runEmbedded\(\)/,'failed live runtime must fall back to embedded engine');
 assert.match(index,/script\.onerror/,'embedded engine load failures must be detected');
-assert.match(index,/__terraFarm3dReady!==true/,'loader must reject an engine that did not finish initialization');
+assert.match(index,/window\.__terraFarm3dReady===true/,'loader must accept the engine only after its readiness flag is set');
 assert.match(engine,/animate\(\);\s*window\.__terraFarm3dReady=true;/,'engine must signal readiness only after animation starts');
 console.log('3D engine fallback regression checks passed');
 
