@@ -140,12 +140,19 @@ function loadFarmPbr(asset,material,repeatX,repeatY,normalStrength=.32){
  };
  const load=(kind,property)=>{
   const url=root+kind+'_1k.jpg';
-  const cached=pbrTextureCache.get(url);
-  if(cached){material[property]=configure(cached.clone(),kind);material.needsUpdate=true;return}
-  pbrLoader.load(url,texture=>{
-   pbrTextureCache.set(url,texture);
-   material[property]=configure(texture,kind);material.needsUpdate=true;
-  },undefined,error=>console.warn('Optional PBR texture unavailable:',asset,kind,error));
+  let pending=pbrTextureCache.get(url);
+  if(!pending){
+   pending=new Promise(resolve=>{
+    pbrLoader.load(url,resolve,undefined,error=>{
+     console.warn('Optional PBR texture unavailable:',asset,kind,error);resolve(null);
+    });
+   });
+   pbrTextureCache.set(url,pending);
+  }
+  pending.then(texture=>{
+   if(!texture)return;
+   material[property]=configure(texture.clone(),kind);material.needsUpdate=true;
+  });
  };
  load('diff','map');load('nor_gl','normalMap');load('rough','roughnessMap');
  if(material.normalScale)material.normalScale.set(normalStrength,normalStrength);
