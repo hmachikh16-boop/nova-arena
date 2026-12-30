@@ -1757,15 +1757,60 @@ function buildBeds(){
  }
 }
 buildBeds();
-/* Lightweight low-poly tractor and two farm workers used by visible field jobs. */
+/* Detailed compact farm tractor with articulated rear plough attachment. */
 const tractorActor=new THREE.Group();scene.add(tractorActor);tractorActor.visible=false;
-const tractorBody=box(tractorActor,1.15,.42,.72,mat('#477d3b'),0,.72,0);
-box(tractorActor,.55,.5,.67,mat('#d6b66b'),.48,.92,0);
-box(tractorActor,.48,.68,.62,mat('#8db4c0'),-.22,1.18,0);
-box(tractorActor,.58,.09,.76,mat('#273a2b'),-.22,1.56,0);
+const tractorPaint=mat('#39783b',.68),tractorDark=mat('#26352a',.78),tractorYellow=mat('#e6bd4d',.58);
+const tractorGlass=new THREE.MeshStandardMaterial({color:'#8fc0c8',roughness:.24,metalness:.12,transparent:true,opacity:.72});
+const tractorMetal=mat('#87918b',.48),tractorRubber=mat('#202522',.96),tractorRim=mat('#b5b9a6',.52);
+box(tractorActor,.82,.2,.34,tractorDark,0,.49,-.02);
+box(tractorActor,.68,.34,.43,tractorPaint,0,.68,.28);
+box(tractorActor,.62,.3,.44,tractorYellow,0,.76,.55);
+box(tractorActor,.57,.28,.4,tractorPaint,0,.78,.72);
+box(tractorActor,.55,.035,.38,tractorDark,0,.94,.65);
+const tractorGrille=box(tractorActor,.43,.22,.025,tractorDark,0,.69,.945);
+for(let i=0;i<7;i++)box(tractorActor,.018,.17,.018,tractorMetal,-.17+i*.057,.69,.965);
+for(const x of [-.205,.205]){
+ const lamp=sphere(tractorActor,.065,mat('#fff0b5',.3),x,.88,.91,.9,.75,.45);
+ const indicator=sphere(tractorActor,.035,tractorYellow,x*1.12,.77,.94,.8,.8,.45);
+}
+box(tractorActor,.48,.045,.39,tractorPaint,0,1.43,-.22);
+for(const x of [-.225,.225]){
+ box(tractorActor,.045,.52,.045,tractorPaint,x,1.17,-.39);
+ box(tractorActor,.045,.5,.045,tractorPaint,x,1.17,-.04);
+ box(tractorActor,.035,.035,.36,tractorPaint,x,1.42,-.215);
+}
+box(tractorActor,.39,.025,.32,tractorGlass,0,1.17,-.215);
+box(tractorActor,.025,.39,.31,tractorGlass,0,1.17,-.215);
+box(tractorActor,.34,.09,.28,tractorDark,0,.96,-.22);
+box(tractorActor,.24,.22,.2,mat('#654b35'),0,1.08,-.28);
+const steering=new THREE.Mesh(new THREE.TorusGeometry(.105,.014,6,16),tractorDark);steering.position.set(0,1.12,.02);steering.rotation.x=.55;tractorActor.add(steering);
+const exhaust= new THREE.Group();exhaust.position.set(.22,1.0,.55);tractorActor.add(exhaust);
+box(exhaust,.045,.36,.045,tractorDark,0,.17,0);box(exhaust,.075,.035,.075,tractorMetal,0,.36,0);
+const exhaustCap=box(exhaust,.09,.025,.08,tractorDark,0,.39,0);
 const tractorWheels=[];
-for(const x of [-.38,.48])for(const z of [-.43,.43]){const wheel=new THREE.Mesh(new THREE.CylinderGeometry(x<0?.27:.19,x<0?.27:.19,.14,10),mat('#252923'));wheel.rotation.x=Math.PI/2;wheel.position.set(x,.35,z);tractorActor.add(wheel);tractorWheels.push(wheel)}
-box(tractorActor,.22,.08,.82,mat('#d8d2a0'),.83,.52,0);
+for(const z of [-.43,.43]){
+ for(const [front,radius] of [[-.39,.27],[.43,.19]]){
+  const wheelGroup=new THREE.Group();wheelGroup.position.set(0,radius,z);tractorActor.add(wheelGroup);
+  const tire=new THREE.Mesh(new THREE.CylinderGeometry(radius,radius,.16,16,1),tractorRubber);tire.rotation.z=Math.PI/2;wheelGroup.add(tire);
+  const rim=new THREE.Mesh(new THREE.CylinderGeometry(radius*.56,radius*.56,.174,12),tractorRim);rim.rotation.z=Math.PI/2;wheelGroup.add(rim);
+  const hub=new THREE.Mesh(new THREE.CylinderGeometry(radius*.22,radius*.22,.185,10),tractorDark);hub.rotation.z=Math.PI/2;wheelGroup.add(hub);
+  for(let tread=0;tread<12;tread++){
+   const angle=tread*Math.PI/6;
+   const lug=box(wheelGroup,.075,.055,.19,tractorDark,Math.cos(angle)*radius,Math.sin(angle)*radius,0);
+   lug.rotation.z=angle;
+  }
+  tractorWheels.push(wheelGroup);
+ }
+}
+const ploughHitch=new THREE.Group();ploughHitch.position.set(0,.36,-.55);tractorActor.add(ploughHitch);
+box(ploughHitch,.08,.08,.52,tractorMetal,0,0,-.22);
+box(ploughHitch,.62,.07,.08,tractorDark,0,-.08,-.42);
+const ploughDiscs=[];
+for(let i=0;i<4;i++){
+ const disc=new THREE.Mesh(new THREE.CylinderGeometry(.17,.17,.035,12),tractorMetal);
+ disc.rotation.x=Math.PI/2;disc.rotation.z=.28;disc.position.set(-.24+i*.16,-.16,-.48);ploughHitch.add(disc);ploughDiscs.push(disc);
+ const blade= new THREE.Mesh(new THREE.ConeGeometry(.105,.2,8),tractorDark);blade.rotation.x=Math.PI;blade.position.set(-.24+i*.16,-.24,-.48);ploughHitch.add(blade);
+}
 const workerActors=[];
 function makeFieldWorker(index){
  const g=new THREE.Group(),shirt=mat(index?'#b86e45':'#527d9b'),pants=mat('#3c5261'),skin=mat('#d5a47c');
@@ -1799,7 +1844,9 @@ function updateFarmJob(delta,t){
  if(job.type==='plow'){
   tractorActor.position.set(THREE.MathUtils.lerp(job.tractorStart.x,x,ease),.02,THREE.MathUtils.lerp(job.tractorStart.z,z,ease));
   tractorActor.rotation.y=Math.atan2(x-job.tractorStart.x,z-job.tractorStart.z);
-  tractorWheels.forEach(w=>w.rotation.y+=delta*5.2);
+  tractorWheels.forEach(w=>w.rotation.x+=delta*6.4);
+  ploughDiscs.forEach((disc,i)=>{disc.rotation.z+=delta*1.7;disc.rotation.y=Math.sin(t*2.4+i*.7)*.08});
+  ploughHitch.rotation.x=Math.sin(t*3.2)*.025;
  }else{
   workerActors.forEach((w,i)=>{const offset=i===0?-.28:.28,from=job.workerStarts[i]||w.group.position;w.group.position.set(THREE.MathUtils.lerp(from.x,x+offset,ease),.02,THREE.MathUtils.lerp(from.z,z+(i===0?-.2:.2),ease));w.group.rotation.y=Math.atan2(x-from.x,z-from.z)+Math.sin(t*1.5+w.phase)*.12;w.arms.forEach((a,j)=>{a.rotation.x=Math.sin(t*5+w.phase+j)*.5;a.rotation.z=(j===0?-.3:.3)+Math.sin(t*4+w.phase)*.12});w.legs.forEach((l,j)=>{l.rotation.x=Math.sin(t*5+w.phase+j*Math.PI)*.16})});
  }
@@ -1895,65 +1942,90 @@ buildingCard.innerHTML='<span class="farm-building-icon">🏡</span><span class=
 host.appendChild(buildingCard);
 buildingCard.querySelector('button').addEventListener('click',()=>buildingCard.classList.remove('visible'));
 function showBuilding(building){const data=building.userData.farmBuilding;if(!data)return;buildingCard.querySelector('.farm-building-icon').textContent=data.icon;buildingCard.querySelector('strong').textContent=data.name;buildingCard.querySelector('em').textContent=data.subtitle;buildingCard.classList.add('visible')}
-/* Drag a rectangle over the field; selection is based on projected plot centers. */
+/* Precision field selection: rectangle intersection, additive selection and safe camera input. */
 const selectedPlots=new Set(),selectionVisuals=[];
 const selectionBox=document.createElement('div');
 selectionBox.className='farm-selection-box';host.appendChild(selectionBox);
 const farmActionPanel=document.createElement('div');
 farmActionPanel.className='farm-selection-actions';
-farmActionPanel.innerHTML='<div class="farm-selection-heading"><b>الأرض المحددة</b><span id="farmSelectionCount">0 قطع</span><button type="button" data-job="cancel" aria-label="إلغاء">×</button></div><div class="farm-selection-buttons"><button type="button" data-job="plow">🚜 حرث الأرض</button><button type="button" data-job="plant">🌱 زراعة</button><button type="button" data-job="harvest">🌾 حصاد</button></div><small id="farmSelectionHint">اسحب لتحديد عدة قطع أرض.</small>';
+farmActionPanel.innerHTML='<div class="farm-selection-heading"><b>الأرض المحددة</b><span id="farmSelectionCount">0 قطع</span><button type="button" data-job="cancel" aria-label="إلغاء">×</button></div><div class="farm-selection-buttons"><button type="button" data-job="plow">🚜 حرث الأرض</button><button type="button" data-job="plant">🌱 زراعة</button><button type="button" data-job="harvest">🌾 حصاد</button></div><small id="farmSelectionHint">اسحب حول القطع لتحديدها · Shift للإضافة.</small>';
 host.appendChild(farmActionPanel);
 const farmJobStatus=document.createElement('div');farmJobStatus.className='farm-job-status';farmJobStatus.innerHTML='<b>عمل المزرعة</b><span></span><i><em></em></i>';host.appendChild(farmJobStatus);
-let dragStart=null,dragCurrent=null,draggingField=false;
+let dragStart=null,dragCurrent=null,draggingField=false,pointerDown=false,selectionAdditive=false;
 controls.mouseButtons.LEFT=null;
+const selectionRaycaster=new THREE.Raycaster();
 function clearSelectionVisuals(){for(const mesh of selectionVisuals){scene.remove(mesh);mesh.geometry.dispose();mesh.material.dispose()}selectionVisuals.length=0}
 function showFarmSelection(){
  clearSelectionVisuals();
- selectedPlots.forEach(index=>{const p=plotViews[index];if(!p)return;const ring=new THREE.Mesh(new THREE.RingGeometry(.48,.59,28),new THREE.MeshBasicMaterial({color:'#ffe28a',side:THREE.DoubleSide,transparent:true,opacity:.95,depthWrite:false}));ring.rotation.x=-Math.PI/2;ring.position.set(p.group.position.x,.34,p.group.position.z);scene.add(ring);selectionVisuals.push(ring)});
- const count=selectedPlots.size;
+ selectedPlots.forEach(index=>{const p=plotViews[index];if(!p)return;const ring=new THREE.Mesh(new THREE.RingGeometry(.48,.59,28),new THREE.MeshBasicMaterial({color:'#ffe28a',side:THREE.DoubleSide,transparent:true,opacity:.98,depthWrite:false}));ring.rotation.x=-Math.PI/2;ring.position.set(p.group.position.x,.34,p.group.position.z);scene.add(ring);selectionVisuals.push(ring)});
+ const count=selectedPlots.size,indices=[...selectedPlots];
  farmActionPanel.classList.toggle('visible',count>0);
- farmActionPanel.querySelector('#farmSelectionCount').textContent=count+' قطع';
- const indices=[...selectedPlots],hasUntilled=indices.some(i=>!game.plots[i].crop&&!game.plots[i].tilled),hasTilled=indices.some(i=>game.plots[i].tilled&&!game.plots[i].crop&&!game.plots[i].weed),hasRipe=indices.some(i=>isRipe(game.plots[i]));
+ farmActionPanel.querySelector('#farmSelectionCount').textContent=count+' قطعة محددة';
+ const hasUntilled=indices.some(i=>!game.plots[i].crop&&!game.plots[i].tilled);
+ const hasTilled=indices.some(i=>game.plots[i].tilled&&!game.plots[i].crop&&!game.plots[i].weed);
+ const hasRipe=indices.some(i=>isRipe(game.plots[i]));
  farmActionPanel.querySelector('[data-job="plow"]').hidden=!hasUntilled;
  farmActionPanel.querySelector('[data-job="plant"]').hidden=!hasTilled;
  farmActionPanel.querySelector('[data-job="harvest"]').hidden=!hasRipe;
- farmActionPanel.querySelector('#farmSelectionHint').textContent='المحصول المختار: '+crops[selectedCrop].name+' · اختر المهمة المطلوبة';
+ const valid=(hasUntilled?1:0)+(hasTilled?1:0)+(hasRipe?1:0);
+ farmActionPanel.querySelector('#farmSelectionHint').textContent=count?'المناسب للعمل: '+(hasUntilled?'حرث ':'')+(hasTilled?'زراعة ':'')+(hasRipe?'حصاد':'')+' · المحصول: '+crops[selectedCrop].name:'';
 }
-function selectPlotsInRect(rect){
- selectedPlots.clear();
- const r=renderer.domElement.getBoundingClientRect();
- plotViews.forEach((plot,index)=>{const point=plot.group.position.clone().project(camera),x=r.left+(point.x+1)*.5*r.width,y=r.top+(1-point.y)*.5*r.height;if(x>=rect.left&&x<=rect.right&&y>=rect.top&&y<=rect.bottom)selectedPlots.add(index)});
+function selectPlotsInRect(rect,additive=false){
+ if(!additive)selectedPlots.clear();
+ camera.updateMatrixWorld(true);
+ const bounds=renderer.domElement.getBoundingClientRect();
+ const clipped={left:Math.max(rect.left,bounds.left),right:Math.min(rect.right,bounds.right),top:Math.max(rect.top,bounds.top),bottom:Math.min(rect.bottom,bounds.bottom)};
+ if(clipped.right<=clipped.left||clipped.bottom<=clipped.top){showFarmSelection();return}
+ const corners=[[-.72,-.64],[.72,-.64],[.72,.64],[-.72,.64]];
+ plotViews.forEach((plot,index)=>{
+  const center=plot.group.position;
+  const projected=corners.map(([x,z])=>new THREE.Vector3(center.x+x,.32,center.z+z).project(camera));
+  const xs=projected.map(p=>bounds.left+(p.x+1)*.5*bounds.width),ys=projected.map(p=>bounds.top+(1-p.y)*.5*bounds.height);
+  const left=Math.min(...xs),right=Math.max(...xs),top=Math.min(...ys),bottom=Math.max(...ys);
+  const inside=projected.some((p,i)=>{const x=xs[i],y=ys[i];return x>=clipped.left&&x<=clipped.right&&y>=clipped.top&&y<=clipped.bottom});
+  const overlap=right>=clipped.left&&left<=clipped.right&&bottom>=clipped.top&&top<=clipped.bottom;
+  const centerX=(left+right)/2,centerY=(top+bottom)/2;
+  const centerInside=centerX>=clipped.left&&centerX<=clipped.right&&centerY>=clipped.top&&centerY<=clipped.bottom;
+  if(inside||overlap||centerInside)selectedPlots.add(index);
+ });
  showFarmSelection();
 }
 function pointerPosition(e){return {x:e.clientX,y:e.clientY}}
 renderer.domElement.addEventListener('pointerdown',e=>{
- if(e.button!==0)return;
+ if(e.button!==0||e.target.closest?.('.farm-selection-actions'))return;
  dragStart=pointerPosition(e);dragCurrent=dragStart;draggingField=false;pointerDown=true;
+ selectionAdditive=!!(e.shiftKey||e.ctrlKey||e.metaKey);
+ renderer.domElement.setPointerCapture?.(e.pointerId);
 });
 renderer.domElement.addEventListener('pointermove',e=>{
  if(!pointerDown||!dragStart)return;
  dragCurrent=pointerPosition(e);
  const dx=dragCurrent.x-dragStart.x,dy=dragCurrent.y-dragStart.y;
- if(Math.hypot(dx,dy)>7)draggingField=true;
- if(draggingField){const hostRect=host.getBoundingClientRect(),left=Math.min(dragStart.x,dragCurrent.x),top=Math.min(dragStart.y,dragCurrent.y);selectionBox.style.display='block';selectionBox.style.left=(left-hostRect.left)+'px';selectionBox.style.top=(top-hostRect.top)+'px';selectionBox.style.width=Math.abs(dx)+'px';selectionBox.style.height=Math.abs(dy)+'px'}
+ if(Math.hypot(dx,dy)>5)draggingField=true;
+ if(draggingField){
+  const hostRect=host.getBoundingClientRect(),left=Math.max(hostRect.left,Math.min(dragStart.x,dragCurrent.x)),top=Math.max(hostRect.top,Math.min(dragStart.y,dragCurrent.y));
+  const right=Math.min(hostRect.right,Math.max(dragStart.x,dragCurrent.x)),bottom=Math.min(hostRect.bottom,Math.max(dragStart.y,dragCurrent.y));
+  selectionBox.style.display='block';selectionBox.style.left=(left-hostRect.left)+'px';selectionBox.style.top=(top-hostRect.top)+'px';selectionBox.style.width=Math.max(0,right-left)+'px';selectionBox.style.height=Math.max(0,bottom-top)+'px';
+ }
 });
 function finishFieldSelection(e){
  if(!pointerDown)return;
  pointerDown=false;selectionBox.style.display='none';
  if(draggingField){
   const left=Math.min(dragStart.x,dragCurrent.x),right=Math.max(dragStart.x,dragCurrent.x),top=Math.min(dragStart.y,dragCurrent.y),bottom=Math.max(dragStart.y,dragCurrent.y);
-  selectPlotsInRect({left,top,right,bottom});
+  selectPlotsInRect({left,top,right,bottom},selectionAdditive);
  }else{
-  const r=renderer.domElement.getBoundingClientRect();pointer.x=((e.clientX-r.left)/r.width)*2-1;pointer.y=-((e.clientY-r.top)/r.height)*2+1;raycaster.setFromCamera(pointer,camera);
-  const buildingHits=raycaster.intersectObjects(farmBuildings,true);
+  const r=renderer.domElement.getBoundingClientRect();pointer.x=((e.clientX-r.left)/r.width)*2-1;pointer.y=-((e.clientY-r.top)/r.height)*2+1;selectionRaycaster.setFromCamera(pointer,camera);
+  const buildingHits=selectionRaycaster.intersectObjects(farmBuildings,true);
   if(buildingHits.length){let root=buildingHits[0].object;while(root.parent&&!root.userData.farmBuilding)root=root.parent;if(root.userData.farmBuilding){showBuilding(root);dragStart=null;return}}
-  const hits=raycaster.intersectObjects(plotViews.map(p=>p.hit),false);
-  if(hits.length){selectedPlots.clear();selectedPlots.add(hits[0].object.userData.plot);buildingCard.classList.remove('visible');showFarmSelection()}else if(!e.target.closest('.farm-selection-actions')){selectedPlots.clear();showFarmSelection()}
+  const hits=selectionRaycaster.intersectObjects(plotViews.map(p=>p.hit),false);
+  if(hits.length){if(!selectionAdditive)selectedPlots.clear();const index=hits[0].object.userData.plot;if(selectionAdditive&&selectedPlots.has(index))selectedPlots.delete(index);else selectedPlots.add(index);buildingCard.classList.remove('visible');showFarmSelection()}
+  else if(!selectionAdditive&&!e.target.closest('.farm-selection-actions')){selectedPlots.clear();showFarmSelection()}
  }
- dragStart=null;dragCurrent=null;draggingField=false;
+ dragStart=null;dragCurrent=null;draggingField=false;selectionAdditive=false;
 }
 renderer.domElement.addEventListener('pointerup',finishFieldSelection);
-renderer.domElement.addEventListener('pointercancel',()=>{pointerDown=false;selectionBox.style.display='none';dragStart=null;dragCurrent=null});
+renderer.domElement.addEventListener('pointercancel',()=>{pointerDown=false;selectionBox.style.display='none';dragStart=null;dragCurrent=null;draggingField=false;selectionAdditive=false});
 farmActionPanel.addEventListener('click',e=>{const type=e.target.closest('[data-job]')?.dataset.job;if(type==='cancel'){selectedPlots.clear();showFarmSelection()}else if(type)startFarmJob(type)});
 
 function setMode(next){mode=next;document.querySelectorAll('[data-mode]').forEach(b=>b.classList.toggle('active',b.dataset.mode===mode));const labels={hoe:'الحرث: انقر على حوض فارغ أو أزل الأعشاب.',plant:'الزراعة: اختر نوع البذور ثم انقر على حوض محروث.',water:'السقي: اسقِ المحاصيل مرة كل يوم.',harvest:'الحصاد: اجمع المحاصيل الناضجة.',compost:'السماد: حسّن خصوبة التربة.',weed:'الأعشاب: انقر على الحوض لإزالة الأعشاب.'};say(labels[mode]||'اختر حوضاً زراعياً.')}
