@@ -32109,7 +32109,7 @@ void main() {
       shaft.rotation.z = (i - 1) * 0.1;
       box(toolShed, 0.34, 0.09, 0.08, stone, -0.75 + i * 0.52, 1.42, 0.18);
     }
-    const cowSpots = mat("#51463c"), cowWhite = mat("#eee8d8"), cowCream = mat("#d7c7a5"), muzzle = mat("#c98979"), horn = mat("#d8c59c"), hoof = mat("#51443a"), pink = mat("#b97870");
+    const cowSpots = mat("#49382f"), cowWhite = mat("#f5f0e3"), cowCream = mat("#e7d8ba"), muzzle = mat("#d99587"), horn = mat("#e0cfaa"), hoof = mat("#493b32"), pink = mat("#c98278");
     const makeCow = (x, z, scale, turn, index) => {
       const cow = new Group();
       const coatMaterial = [cowWhite, cowCream, mat("#eadcc5"), mat("#f2eee3")][index % 4];
@@ -32129,19 +32129,19 @@ void main() {
       };
       const body = part(new SphereGeometry(0.78, 24, 18), coatMaterial, 0, 1.08, 0);
       body.scale.set(1.16, 0.66, 0.82);
-      const shoulder = part(new SphereGeometry(0.43, 18, 14), coatMaterial, 0, 1.16, 0.47);
-      shoulder.scale.set(0.82, 0.78, 0.78);
-      const rump = part(new SphereGeometry(0.43, 18, 14), coatMaterial, 0, 1.15, -0.47);
-      rump.scale.set(0.86, 0.78, 0.82);
+      const shoulder = part(new SphereGeometry(0.43, 18, 14), coatMaterial, 0, 1.15, 0.43);
+      shoulder.scale.set(0.76, 0.7, 0.72);
+      const rump = part(new SphereGeometry(0.43, 18, 14), coatMaterial, 0, 1.14, -0.43);
+      rump.scale.set(0.8, 0.7, 0.74);
       const coatPatterns = [
-        [[-0.56, 0.35, [0.18, 0.72, 0.82]], [0.34, 0.34, [0.22, 0.62, 0.7]], [-0.28, -0.34, [0.2, 0.65, 0.78]], [0.56, -0.22, [0.16, 0.58, 0.7]]],
-        [[-0.48, 0.38, [0.2, 0.66, 0.78]], [0.42, 0.28, [0.2, 0.72, 0.68]], [-0.18, -0.38, [0.17, 0.58, 0.8]], [0.62, -0.12, [0.18, 0.62, 0.72]]],
-        [[-0.62, 0.28, [0.17, 0.62, 0.8]], [0.2, 0.4, [0.24, 0.68, 0.72]], [-0.34, -0.3, [0.2, 0.72, 0.76]], [0.5, -0.3, [0.17, 0.56, 0.7]]],
-        [[-0.5, 0.3, [0.22, 0.7, 0.8]], [0.38, 0.4, [0.18, 0.6, 0.7]], [-0.22, -0.4, [0.18, 0.62, 0.78]], [0.6, -0.2, [0.2, 0.68, 0.72]]]
+        [[-0.48, 1.28, 0.58, 0.9, 0.72], [0.22, 1.31, 0.62, 0.82, 0.78], [0.58, 1.22, 0.48, 0.62, 0.68]],
+        [[-0.42, 1.29, 0.6, 0.82, 0.74], [0.34, 1.3, 0.57, 0.9, 0.66], [0.66, 1.2, 0.43, 0.62, 0.72]],
+        [[-0.56, 1.24, 0.54, 0.78, 0.76], [0.12, 1.32, 0.62, 1.02, 0.7], [0.54, 1.25, 0.56, 0.72, 0.82]],
+        [[-0.46, 1.3, 0.6, 0.92, 0.68], [0.28, 1.25, 0.59, 0.78, 0.78], [0.65, 1.22, 0.45, 0.64, 0.7]]
       ][index % 4];
-      for (const [px2, pz2, sz] of coatPatterns) {
-        const patch = part(new SphereGeometry(0.3, 14, 10), spotMaterial, px2, 1.34, pz2);
-        patch.scale.set(...sz);
+      for (const side of [-1, 1]) for (const [px2, py2, pz2, sx, sy] of coatPatterns) {
+        const patch = part(new SphereGeometry(0.3, 14, 10), spotMaterial, px2, py2, side * pz2);
+        patch.scale.set(sx, sy, 0.12);
       }
       const neck = part(new SphereGeometry(0.34, 12, 10), coatMaterial, 0, 1.34, 0.61);
       neck.scale.set(0.72, 0.98, 0.72);
@@ -34802,10 +34802,10 @@ void main() {
       cow.tailTip.rotation.x = Math.sin(t * 2.1 + cow.phase - 0.65) * 0.22;
       cow.tailTip.rotation.z = Math.sin(t * 1.55 + cow.phase - 0.7) * 0.24;
       const breath = Math.sin(t * 1.25 + cow.phase);
-      cow.body.scale.y = 0.76 + breath * 0.018;
-      cow.body.scale.x = 1.32 + breath * 8e-3;
-      cow.shoulder.scale.y = 0.9 + breath * 0.012;
-      cow.rump.scale.y = 0.88 + breath * 0.01;
+      cow.body.scale.y = 0.66 + breath * 0.012;
+      cow.body.scale.x = 1.16 + breath * 6e-3;
+      cow.shoulder.scale.y = 0.7 + breath * 8e-3;
+      cow.rump.scale.y = 0.7 + breath * 7e-3;
       cow.bell.rotation.z = walking ? Math.sin(t * 4.6 + cow.phase) * 0.075 : Math.sin(t * 1.2 + cow.phase) * 0.025;
       cow.legs.forEach((leg, j) => {
         const oldHip = leg.hip.rotation.x, oldKnee = leg.knee.rotation.x, oldHoof = leg.hoof.rotation.x;
