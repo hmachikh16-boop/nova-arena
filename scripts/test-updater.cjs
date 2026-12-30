@@ -1,0 +1,22 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const main = fs.readFileSync('main.cjs','utf8');
+const game = fs.readFileSync('game.js','utf8');
+const lock = main.match(/let runtimeUpdateCheck = null;[\s\S]*?async function performRuntimeUpdateCheck\(\)/);
+assert.ok(lock, 'single-flight runtime updater missing');
+let calls = 0, release;
+const context = { performRuntimeUpdateCheck: () => { calls++; return new Promise(r => { release = r; }); } };
+vm.createContext(context);
+vm.runInContext(lock[0].replace('async function performRuntimeUpdateCheck()', ''), context);
+(async () => {
+  const first = context.checkRuntimeUpdates(), second = context.checkRuntimeUpdates();
+  assert.equal(first, second, 'concurrent checks must share one promise');
+  assert.equal(calls, 1);
+  release({ok:true});
+  await first;
+  assert.match(game,/if\(manualChecking\)return/, 'manual click lock missing');
+  assert.match(game,/runtimePending=true;applyRuntimeButton\.hidden=false/, 'downloaded update must remain applicable');
+  assert.match(game,/finally\{manualChecking=false;checkButton\.disabled=false;\}/, 'button must recover after errors');
+  console.log('Updater regression checks passed');
+})().catch(error => { console.error(error); process.exitCode=1; });
