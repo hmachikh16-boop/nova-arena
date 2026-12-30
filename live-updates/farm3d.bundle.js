@@ -32255,22 +32255,28 @@ void main() {
         const hip = new Group();
         hip.position.set(lx * 0.9, 0.79, lz * 0.94);
         cow.add(hip);
-        const upper = part(new CylinderGeometry(0.085, 0.075, 0.41, 8), coatMaterial, 0, -0.2, 0, hip);
+        const upper = part(new CylinderGeometry(0.078, 0.105, 0.39, 10), coatMaterial, 0, -0.19, 0, hip);
+        const upperMuscle = part(new SphereGeometry(0.105, 10, 8), coatMaterial, 0, -0.105, 4e-3, hip);
+        upperMuscle.scale.set(0.86, 1.48, 0.9);
         const knee = new Group();
-        knee.position.set(0, -0.38, 0);
+        knee.position.set(0, -0.37, 0);
         hip.add(knee);
-        part(new CylinderGeometry(0.064, 0.058, 0.32, 8), coatMaterial, 0, -0.15, 0, knee);
-        const hoofMesh = part(new CylinderGeometry(0.09, 0.105, 0.13, 10), hoof, 0, -0.355, 0.015, knee);
+        const lower = part(new CylinderGeometry(0.052, 0.068, 0.3, 9), coatMaterial, 0, -0.145, 0, knee);
+        const kneeCap = part(new SphereGeometry(0.067, 10, 8), coatMaterial, 0, -0.035, 0.012, knee);
+        kneeCap.scale.set(0.92, 1.08, 0.82);
+        const fetlock = part(new SphereGeometry(0.066, 10, 8), coatMaterial, 0, -0.292, 0.012, knee);
+        fetlock.scale.set(0.9, 0.82, 0.9);
+        const hoofMesh = part(new SphereGeometry(0.105, 12, 9), hoof, 0, -0.365, 0.035, knee);
+        hoofMesh.scale.set(1.02, 0.61, 1.32);
         hoofMesh.rotation.y = 0.08;
         for (const toeSide of [-1, 1]) {
-          const toe = part(new SphereGeometry(0.055, 9, 7), hoof, toeSide * 0.04, -0.375, 0.045, knee);
-          toe.scale.set(0.78, 0.72, 1.02);
+          const toe = part(new SphereGeometry(0.056, 10, 8), hoof, toeSide * 0.043, -0.382, 0.085, knee);
+          toe.scale.set(0.82, 0.68, 1.08);
         }
-        const cleft = part(new BoxGeometry(0.014, 0.055, 0.105), detailDark, 0, -0.397, 0.095, knee);
-        const sole = part(new CylinderGeometry(0.078, 0.084, 0.02, 10), mat("#302a25"), 0, -0.415, 0.018, knee);
-        sole.rotation.x = 0.06;
-        part(new SphereGeometry(0.055, 8, 6), hoof, 0, -0.37, -0.065, knee).scale.set(1, 0.55, 1);
-        legs.push({ hip, knee, hoof: hoofMesh, front: lz > 0, side: lx, phase: (lx > 0 ? Math.PI : 0) + (lz > 0 ? 0 : Math.PI / 2) });
+        const cleft = part(new BoxGeometry(0.012, 0.038, 0.075), detailDark, 0, -0.397, 0.145, knee);
+        const sole = part(new SphereGeometry(0.083, 10, 7), mat("#302a25"), 0, -0.416, 0.025, knee);
+        sole.scale.set(1, 0.16, 1.12);
+        legs.push({ hip, knee, hoof: hoofMesh, upper, lower, front: lz > 0, side: lx, phase: (lx > 0 ? Math.PI : 0) + (lz > 0 ? 0 : Math.PI / 2) });
       }
       const udder = part(new SphereGeometry(0.2, 14, 10), muzzleMaterial, 0, 0.77, 0.02);
       udder.scale.set(1.04, 0.74, 1.22);
