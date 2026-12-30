@@ -1742,6 +1742,7 @@ function buildBeds(){
  const fieldBase=new THREE.Mesh(new THREE.BoxGeometry(FIELD_HALF_SIZE*2,.09,FIELD_HALF_SIZE*2),fieldSoil);
  fieldBase.position.set(0,.005,FIELD_CENTER_Z);fieldBase.receiveShadow=true;grid.add(fieldBase);
  const cellWidth=(FIELD_HALF_SIZE*2)/12,cellDepth=(FIELD_HALF_SIZE*2)/10;
+ const alignedRidgeGeometry=new THREE.BoxGeometry(cellWidth-.08,.035,.13);
  for(let i=0;i<120;i++){
   const col=i%12,row=Math.floor(i/12);
   const x=(col-5.5)*cellWidth,z=(row-4.5)*cellDepth+FIELD_CENTER_Z;
@@ -1753,8 +1754,7 @@ function buildBeds(){
   // Six evenly spaced furrows run across each cell on the same X axis.
   for(let k=-2.5;k<=2.5;k++){
    const zOffset=k*.26;
-   box(lines,cellWidth-.08,.018,.035,soilDark,0,.148,zOffset);
-   const ridge=new THREE.Mesh(new THREE.BoxGeometry(cellWidth-.08,.035,.13),ridgeMat);
+   const ridge=new THREE.Mesh(alignedRidgeGeometry,ridgeMat);
    ridge.position.set(0,.15,zOffset+.075);ridge.receiveShadow=true;lines.add(ridge);
   }
   group.add(lines);
@@ -1835,7 +1835,7 @@ for(const sideX of [-.43,.43]){
 }
 for(const sideX of [-1,1]){
  const rearArch=new THREE.Mesh(new THREE.TorusGeometry(.34,.055,6,22,Math.PI),tractorPaint);
- rearArch.rotation.z=Math.PI;rearArch.position.set(sideX*.43,.29,-.39);tractorActor.add(rearArch);
+ rearArch.rotation.y=Math.PI/2;rearArch.position.set(sideX*.43,.29,-.39);tractorActor.add(rearArch);
  box(tractorActor,.12,.055,.56,tractorPaint,sideX*.43,.43,-.39);
  box(tractorActor,.28,.055,.34,tractorMetal,sideX*.49,.31,-.05);
  box(tractorActor,.045,.22,.04,tractorDark,sideX*.38,1.31,.02);
