@@ -1724,8 +1724,9 @@ function addCattleFarm(){
   }
   const tailPivot=new THREE.Group();tailPivot.position.set(0,1.28,-.92);cow.add(tailPivot);
   const tailTipPivot=new THREE.Group();tailTipPivot.position.set(0,-.48,-.09);tailPivot.add(tailTipPivot);
-  const tailStem=part(new THREE.CylinderGeometry(.035,.05,.62,7),spotMaterial,0,-.3,-.06,tailPivot);tailStem.rotation.x=-.24;
-  const tailTuft=part(new THREE.SphereGeometry(.105,8,7),spotMaterial,0,-.14,-.02,tailTipPivot);tailTuft.scale.set(.72,1.45,.72);
+  const tailMaterial=mat(index%2?'#49382f':'#5c4638');
+  const tailStem=part(new THREE.CylinderGeometry(.035,.05,.62,7),tailMaterial,0,-.3,-.06,tailPivot);tailStem.rotation.x=-.24;
+  const tailTuft=part(new THREE.SphereGeometry(.105,8,7),tailMaterial,0,-.14,-.02,tailTipPivot);tailTuft.scale.set(.72,1.45,.72);
   // Collar and bell are separate from the head so they follow the body naturally.
   const collarMat=mat(index%2?'#80503b':'#9b6542');
   const collar=new THREE.Mesh(new THREE.TorusGeometry(.39,.045,8,20),collarMat);collar.rotation.x=Math.PI/2;collar.position.set(0,1.23,.57);collar.scale.set(1,1,.82);cow.add(collar);
