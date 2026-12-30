@@ -30054,7 +30054,7 @@ void main() {
   };
   var seasons = [{ name: "\u0627\u0644\u0631\u0628\u064A\u0639", icon: "\u{1F337}" }, { name: "\u0627\u0644\u0635\u064A\u0641", icon: "\u2600\uFE0F" }, { name: "\u0627\u0644\u062E\u0631\u064A\u0641", icon: "\u{1F342}" }, { name: "\u0627\u0644\u0634\u062A\u0627\u0621", icon: "\u2744\uFE0F" }];
   var weatherTypes = [{ key: "sunny", name: "\u0645\u0634\u0645\u0633", icon: "\u2600\uFE0F", temp: 24 }, { key: "cloudy", name: "\u063A\u0627\u0626\u0645", icon: "\u26C5", temp: 19 }, { key: "rainy", name: "\u0645\u0645\u0637\u0631", icon: "\u{1F327}\uFE0F", temp: 16 }, { key: "windy", name: "\u0639\u0627\u0635\u0641", icon: "\u{1F32C}\uFE0F", temp: 21 }];
-  var fresh = () => ({ money: 100, seeds: 10, stock: 0, stockValue: 0, activeCrop: "wheat", day: 1, seasonIndex: 0, weather: "sunny", animals: [], feed: 0, compost: 2, animalGoods: { eggs: 0, milk: 0, wool: 0 }, pomegranateOrchardOwned: false, cattleFarmOwned: false, plots: Array.from({ length: 120 }, () => ({ tilled: false, crop: false, water: 0, age: 0, kind: "wheat", fertility: 100, weed: false })) });
+  var fresh = () => ({ money: 100, seeds: 10, stock: 0, stockValue: 0, activeCrop: "wheat", fieldCrop: null, day: 1, seasonIndex: 0, weather: "sunny", animals: [], feed: 0, compost: 2, animalGoods: { eggs: 0, milk: 0, wool: 0 }, pomegranateOrchardOwned: false, cattleFarmOwned: false, plots: Array.from({ length: 120 }, () => ({ tilled: false, crop: false, water: 0, age: 0, kind: "wheat", fertility: 100, weed: false })) });
   var game = fresh();
   try {
     const saved = JSON.parse(localStorage.getItem("terra-verde-save") || "null");
@@ -30079,6 +30079,12 @@ void main() {
     console.warn("Could not migrate farm save:", error);
   }
   while (game.plots.length < 120) game.plots.push({ tilled: false, crop: false, water: 0, age: 0, kind: "wheat", fertility: 100, weed: false });
+  var cropCounts = game.plots.filter((p) => p.crop).reduce((a, p) => (a[p.kind] = (a[p.kind] || 0) + 1, a), {});
+  var dominantCrop = Object.keys(cropCounts).sort((a, b) => cropCounts[b] - cropCounts[a])[0] || null;
+  game.fieldCrop = crops[game.fieldCrop] ? game.fieldCrop : dominantCrop;
+  if (game.fieldCrop) game.plots.forEach((p) => {
+    if (p.crop) p.kind = game.fieldCrop;
+  });
   game.animals = Array.isArray(game.animals) ? game.animals.filter((a) => animalTypes[a.type]).map((a) => ({ ...a, fedToday: !!a.fedToday })) : [];
   game.pomegranateOrchardOwned = !!game.pomegranateOrchardOwned;
   game.cattleFarmOwned = !!game.cattleFarmOwned;
@@ -30088,13 +30094,14 @@ void main() {
   game.feed = Number.isFinite(game.feed) ? Math.max(0, game.feed) : 0;
   var mode = "hoe";
   var toastTimer = 0;
-  var selectedCrop = crops[game.activeCrop] ? game.activeCrop : "wheat";
+  var selectedCrop = crops[game.fieldCrop || game.activeCrop] ? game.fieldCrop || game.activeCrop : "wheat";
   var farmBuildings = [];
   function registerFarmBuilding(group, name, subtitle, icon) {
     group.userData.farmBuilding = { name, subtitle, icon };
     farmBuildings.push(group);
   }
   var save = () => {
+    if (farmJob) return;
     try {
       localStorage.setItem("terra-verde-save", JSON.stringify(game));
     } catch (e) {
@@ -30233,6 +30240,8 @@ void main() {
   var plotViews = [];
   var cropViews = [];
   var waterViews = [];
+  var fieldRows = [];
+  var fieldHit = null;
   var tilledTexture = makeFarmTexture("#68452f", ["#875c3d", "#4d3326", "#a27550", "#5b3928"], 83, "soil");
   var wetTilledTexture = makeFarmTexture("#4b3428", ["#674832", "#39271e", "#78543b", "#54382a"], 83, "soil");
   var tilledSoil = mat("#ffffff");
@@ -32576,31 +32585,36 @@ void main() {
     fieldBase.position.set(0, 5e-3, FIELD_CENTER_Z);
     fieldBase.receiveShadow = true;
     grid.add(fieldBase);
-    const cellWidth = FIELD_HALF_SIZE * 2 / 12, cellDepth = FIELD_HALF_SIZE * 2 / 10;
-    const alignedRidgeGeometry = new BoxGeometry(cellWidth - 0.08, 0.035, 0.13);
+    const cellWidth = FIELD_HALF_SIZE * 2 / 12, cellDepth = FIELD_HALF_SIZE * 2 / 10, ridgeGeometryFull = new BoxGeometry(FIELD_HALF_SIZE * 2 - 0.08, 0.035, 0.13);
+    for (let row = 0; row < 10; row++) {
+      const rowGroup = new Group();
+      rowGroup.position.set(0, 0, FIELD_CENTER_Z + (row - 4.5) * cellDepth);
+      grid.add(rowGroup);
+      const surface = new Mesh(new BoxGeometry(FIELD_HALF_SIZE * 2, 0.025, cellDepth + 0.012), soil);
+      surface.position.y = 0.065;
+      surface.receiveShadow = true;
+      rowGroup.add(surface);
+      const furrows = new Group();
+      for (let k = -2.5; k <= 2.5; k++) {
+        const ridge = new Mesh(ridgeGeometryFull, ridgeMat);
+        ridge.position.set(0, 0.105, k * 0.26);
+        ridge.receiveShadow = true;
+        furrows.add(ridge);
+      }
+      rowGroup.add(furrows);
+      furrows.visible = false;
+      fieldRows.push({ surface, furrows });
+    }
     for (let i = 0; i < 120; i++) {
-      const col = i % 12, row = Math.floor(i / 12);
-      const x = (col - 5.5) * cellWidth, z = (row - 4.5) * cellDepth + FIELD_CENTER_Z;
+      const col = i % 12, row = Math.floor(i / 12), x = (col - 5.5) * cellWidth, z = (row - 4.5) * cellDepth + FIELD_CENTER_Z;
       const group = new Group();
       group.position.set(x, 0, z);
       grid.add(group);
-      const border = box(group, cellWidth, 0.055, cellDepth, fieldSoil, 0, 0.075, 0);
-      const dirt = box(group, cellWidth - 8e-3, 0.035, cellDepth - 8e-3, soil, 0, 0.12, 0);
-      const lines = new Group();
-      for (let k = -2.5; k <= 2.5; k++) {
-        const zOffset = k * 0.26;
-        const ridge = new Mesh(alignedRidgeGeometry, ridgeMat);
-        ridge.position.set(0, 0.15, zOffset + 0.075);
-        ridge.receiveShadow = true;
-        lines.add(ridge);
-      }
-      group.add(lines);
-      const hit = new Mesh(new BoxGeometry(cellWidth, 0.62, cellDepth), new MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }));
-      hit.position.y = 0.25;
-      hit.userData.plot = i;
-      group.add(hit);
-      plotViews.push({ group, border, dirt, hit, lines });
+      plotViews.push({ group, row });
     }
+    fieldHit = new Mesh(new BoxGeometry(FIELD_HALF_SIZE * 2, 0.62, FIELD_HALF_SIZE * 2), new MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }));
+    fieldHit.position.set(0, 0.25, FIELD_CENTER_Z);
+    grid.add(fieldHit);
   }
   buildBeds();
   var tractorActor = new Group();
@@ -32771,28 +32785,34 @@ void main() {
       say("\u0627\u0644\u062C\u0631\u0627\u0631 \u0623\u0648 \u0627\u0644\u0639\u0645\u0627\u0644 \u0645\u0634\u063A\u0648\u0644\u0648\u0646 \u062D\u0627\u0644\u064A\u0627\u064B. \u0627\u0646\u062A\u0638\u0631 \u0627\u0646\u062A\u0647\u0627\u0621 \u0627\u0644\u0645\u0647\u0645\u0629.");
       return;
     }
-    const all = [...selectedPlots].sort((a, b) => a - b);
-    const indices = all.filter((i) => {
-      const p = game.plots[i];
-      return type === "plow" ? !p.crop && !p.tilled : type === "plant" ? p.tilled && !p.crop && !p.weed : isRipe(p);
-    });
-    if (!indices.length) {
-      say(type === "plow" ? "\u0627\u0644\u0623\u0631\u0636 \u0645\u062D\u0631\u0648\u062B\u0629 \u0628\u0627\u0644\u0643\u0627\u0645\u0644 \u0628\u0627\u0644\u0641\u0639\u0644." : "\u0644\u0627 \u062A\u0648\u062C\u062F \u0623\u062D\u0648\u0627\u0636 \u0645\u0646\u0627\u0633\u0628\u0629 \u0644\u0647\u0630\u0647 \u0627\u0644\u0645\u0647\u0645\u0629.");
-      return;
-    }
-    if (type === "plant" && game.seeds < indices.length) {
-      say("\u062A\u062D\u062A\u0627\u062C \u0625\u0644\u0649 " + indices.length + " \u0628\u0630\u0631\u0629 \u0644\u0625\u0643\u0645\u0627\u0644 \u0632\u0631\u0627\u0639\u0629 \u0627\u0644\u0623\u0631\u0636 \u0627\u0644\u0645\u062D\u062F\u062F\u0629.");
-      return;
-    }
     const rowPath = Array.from({ length: 120 }, (_, i) => i).sort((a, b) => {
       const ra = Math.floor(a / 12), rb = Math.floor(b / 12);
       if (ra !== rb) return ra - rb;
       return ra % 2 === 0 ? a - b : b - a;
     });
-    const route = rowPath.map((i) => plotViews[i].group.position.clone());
-    const first = route[0];
-    const tractorStart = new Vector3(first.x, FIELD_SURFACE_Y, first.z);
-    farmJob = { type, plots: type === "plow" ? rowPath : indices, index: 0, progress: 0, elapsed: 0, crop: selectedCrop, workerStarts: [], tractorStart, route, completedCells: 0 };
+    const hasCrop = game.plots.some((p) => p.crop), allTilled = game.plots.every((p) => p.tilled), allRipe = game.plots.every(isRipe);
+    if (type === "plow" && (hasCrop || game.plots.every((p) => p.tilled))) {
+      say(hasCrop ? "\u0627\u062D\u0635\u062F \u0627\u0644\u0645\u062D\u0635\u0648\u0644 \u0642\u0628\u0644 \u0628\u062F\u0621 \u062F\u0648\u0631\u0629 \u062C\u062F\u064A\u062F\u0629." : "\u0627\u0644\u062D\u0642\u0644 \u0645\u062D\u0631\u0648\u062B \u0628\u0627\u0644\u0643\u0627\u0645\u0644 \u0628\u0627\u0644\u0641\u0639\u0644.");
+      return;
+    }
+    if (type === "plant" && (!allTilled || hasCrop)) {
+      say("\u0627\u062D\u0631\u062B \u0627\u0644\u062D\u0642\u0644 \u0643\u0644\u0647 \u0648\u0623\u0632\u0644 \u0627\u0644\u0623\u0639\u0634\u0627\u0628 \u0642\u0628\u0644 \u0627\u0644\u0632\u0631\u0627\u0639\u0629.");
+      return;
+    }
+    if (type === "plant" && game.seeds < 10) {
+      say("\u062A\u062D\u062A\u0627\u062C \u0625\u0644\u0649 10 \u0623\u0643\u064A\u0627\u0633 \u0628\u0630\u0648\u0631 \u0644\u0632\u0631\u0627\u0639\u0629 \u0627\u0644\u062D\u0642\u0644 \u0643\u0627\u0645\u0644\u0627\u064B.");
+      return;
+    }
+    if (type === "harvest" && !allRipe) {
+      say("\u0627\u0646\u062A\u0638\u0631 \u062D\u062A\u0649 \u064A\u0646\u0636\u062C \u0627\u0644\u0645\u062D\u0635\u0648\u0644 \u0641\u064A \u0643\u0627\u0645\u0644 \u0627\u0644\u062D\u0642\u0644 \u0642\u0628\u0644 \u0627\u0644\u062D\u0635\u0627\u062F.");
+      return;
+    }
+    if (type === "plant") {
+      game.fieldCrop = selectedCrop;
+      game.activeCrop = selectedCrop;
+    }
+    const route = rowPath.map((i) => plotViews[i].group.position.clone()), first = route[0], tractorStart = new Vector3(first.x, FIELD_SURFACE_Y, first.z);
+    farmJob = { type, plots: rowPath, index: 0, progress: 0, elapsed: 0, crop: game.fieldCrop || selectedCrop, workerStarts: [], tractorStart, route, completedCells: 0 };
     tractorActor.visible = type === "plow";
     tractorActor.position.copy(tractorStart);
     tractorActor.rotation.set(0, Math.PI / 2, 0);
@@ -32802,21 +32822,22 @@ void main() {
     });
     farmJob.workerStarts = workerActors.map((w) => w.group.position.clone());
     farmJobStatus.classList.add("visible");
-    farmJobStatus.querySelector("span").textContent = type === "plow" ? "\u0627\u0644\u062C\u0631\u0627\u0631 \u064A\u0633\u062A\u0639\u062F \u0644\u062D\u0631\u062B \u0627\u0644\u0645\u0631\u0628\u0639 \u0643\u0627\u0645\u0644\u0627\u064B \xB7 90 \u062B\u0627\u0646\u064A\u0629" : type === "plant" ? "\u0627\u0644\u0639\u0645\u0627\u0644 \u064A\u0633\u062A\u0639\u062F\u0648\u0646 \u0644\u0632\u0631\u0627\u0639\u0629 \u0627\u0644\u0623\u0631\u0636" : "\u0627\u0644\u0639\u0645\u0627\u0644 \u064A\u0633\u062A\u0639\u062F\u0648\u0646 \u0644\u0644\u062D\u0635\u0627\u062F";
+    farmJobStatus.querySelector("span").textContent = type === "plow" ? "\u0627\u0644\u062C\u0631\u0627\u0631 \u064A\u0633\u062A\u0639\u062F \u0644\u062D\u0631\u062B \u0627\u0644\u062D\u0642\u0644 \xB7 90 \u062B\u0627\u0646\u064A\u0629" : type === "plant" ? "\u0627\u0644\u0639\u0645\u0627\u0644 \u064A\u0633\u062A\u0639\u062F\u0648\u0646 \u0644\u0632\u0631\u0627\u0639\u0629 \u0627\u0644\u062D\u0642\u0644 \xB7 \u062F\u0642\u064A\u0642\u062A\u0627\u0646" : "\u0627\u0644\u0639\u0645\u0627\u0644 \u064A\u0633\u062A\u0639\u062F\u0648\u0646 \u0644\u062D\u0635\u0627\u062F \u0627\u0644\u062D\u0642\u0644 \xB7 \u062F\u0642\u064A\u0642\u062A\u0627\u0646";
     farmJobStatus.querySelector("em").style.width = "0%";
-    say(type === "plow" ? "\u0628\u062F\u0623 \u0627\u0644\u062C\u0631\u0627\u0631 \u062D\u0631\u062B \u0627\u0644\u0623\u0631\u0636 \u0643\u0627\u0645\u0644\u0629. \u0633\u064A\u0639\u0645\u0644 \u0641\u064A \u062E\u0637\u0648\u0637 \u0645\u0633\u062A\u0642\u064A\u0645\u0629 \u0630\u0647\u0627\u0628\u0627\u064B \u0648\u0625\u064A\u0627\u0628\u0627\u064B \u0644\u0645\u062F\u0629 \u062F\u0642\u064A\u0642\u0629 \u0648\u0646\u0635\u0641." : type === "plant" ? "\u0648\u0635\u0644 \u0627\u0644\u0639\u0645\u0627\u0644 \u0644\u0628\u062F\u0621 \u0632\u0631\u0627\u0639\u0629 \u0627\u0644\u0623\u0631\u0636." : "\u0648\u0635\u0644 \u0627\u0644\u0639\u0645\u0627\u0644 \u0644\u0628\u062F\u0621 \u062D\u0635\u0627\u062F \u0627\u0644\u0623\u0631\u0636.");
+    say(type === "plow" ? "\u0628\u062F\u0623 \u0627\u0644\u062C\u0631\u0627\u0631 \u062D\u0631\u062B \u0627\u0644\u062D\u0642\u0644 \u0627\u0644\u0645\u062A\u0635\u0644 \u0628\u062E\u0637\u0648\u0637 \u0645\u0633\u062A\u0642\u064A\u0645\u0629 \u0644\u0645\u062F\u0629 \u062F\u0642\u064A\u0642\u0629 \u0648\u0646\u0635\u0641." : type === "plant" ? "\u0628\u062F\u0623 \u0627\u0644\u0639\u0627\u0645\u0644\u0627\u0646 \u0632\u0631\u0627\u0639\u0629 " + crops[farmJob.crop].name + " \u0641\u064A \u0643\u0627\u0645\u0644 \u0627\u0644\u062D\u0642\u0644 \u0644\u0645\u062F\u0629 \u062F\u0642\u064A\u0642\u062A\u064A\u0646." : "\u0628\u062F\u0623 \u0627\u0644\u0639\u0627\u0645\u0644\u0627\u0646 \u062D\u0635\u0627\u062F \u0643\u0627\u0645\u0644 \u0627\u0644\u062D\u0642\u0644 \u0644\u0645\u062F\u0629 \u062F\u0642\u064A\u0642\u062A\u064A\u0646.");
   }
   function finishFarmJob(job) {
-    const completed = job.type === "plow" ? job.completedCells : job.plots.length;
+    const completed = job.completedCells || job.plots.length;
     farmJob = null;
     tractorActor.visible = false;
     workerActors.forEach((w) => w.group.visible = false);
     farmJobStatus.classList.remove("visible");
+    if (job.type === "harvest") game.fieldCrop = null;
     refreshPlots();
     selectedPlots.clear();
     for (let i = 0; i < 120; i++) selectedPlots.add(i);
     showFarmSelection();
-    say(job.type === "plow" ? "\u0623\u0643\u0645\u0644 \u0627\u0644\u062C\u0631\u0627\u0631 \u062D\u0631\u062B \u0627\u0644\u0645\u0631\u0628\u0639 \u0643\u0627\u0645\u0644\u0627\u064B \u062E\u0644\u0627\u0644 90 \u062B\u0627\u0646\u064A\u0629." : job.type === "plant" ? "\u0623\u0646\u0647\u0649 \u0627\u0644\u0639\u0645\u0627\u0644 \u0632\u0631\u0627\u0639\u0629 " + completed + " \u062D\u0648\u0636 \u0628\u0645\u062D\u0635\u0648\u0644 " + crops[job.crop].name + "." : "\u0623\u0646\u0647\u0649 \u0627\u0644\u0639\u0645\u0627\u0644 \u062D\u0635\u0627\u062F " + completed + " \u062D\u0648\u0636 \u0648\u0623\u0636\u064A\u0641 \u0627\u0644\u0645\u062D\u0635\u0648\u0644 \u0625\u0644\u0649 \u0627\u0644\u0645\u062E\u0632\u0646.");
+    say(job.type === "plow" ? "\u0623\u0643\u0645\u0644 \u0627\u0644\u062C\u0631\u0627\u0631 \u062D\u0631\u062B \u0627\u0644\u062D\u0642\u0644 \u0643\u0627\u0645\u0644\u0627\u064B \u062E\u0644\u0627\u0644 90 \u062B\u0627\u0646\u064A\u0629." : job.type === "plant" ? "\u0623\u0646\u0647\u0649 \u0627\u0644\u0639\u0627\u0645\u0644\u0627\u0646 \u0632\u0631\u0627\u0639\u0629 \u0627\u0644\u062D\u0642\u0644 \u0643\u0644\u0647 \u0628\u0645\u062D\u0635\u0648\u0644 " + crops[job.crop].name + " \u062E\u0644\u0627\u0644 \u062F\u0642\u064A\u0642\u062A\u064A\u0646." : "\u0623\u0646\u0647\u0649 \u0627\u0644\u0639\u0627\u0645\u0644\u0627\u0646 \u062D\u0635\u0627\u062F \u0627\u0644\u062D\u0642\u0644 \u0643\u0644\u0647 \u062E\u0644\u0627\u0644 \u062F\u0642\u064A\u0642\u062A\u064A\u0646 \u0648\u0623\u0636\u064A\u0641 \u0627\u0644\u0645\u062D\u0635\u0648\u0644 \u0625\u0644\u0649 \u0627\u0644\u0645\u062E\u0632\u0646.");
   }
   function updateFarmJob(delta, t) {
     if (!farmJob) return;
@@ -32824,14 +32845,9 @@ void main() {
     if (job.type === "plow") {
       const duration2 = 90;
       job.elapsed = Math.min(duration2, job.elapsed + delta);
-      const travel = job.elapsed / duration2 * (job.route.length - 1);
-      const segment = Math.min(job.route.length - 1, Math.floor(travel));
-      const blend = segment >= job.route.length - 1 ? 0 : travel - segment;
-      const from = job.route[segment], to = job.route[Math.min(segment + 1, job.route.length - 1)];
-      const dx = to.x - from.x, dz = to.z - from.z, length = Math.hypot(dx, dz) || 1;
-      const forwardX = dx / length, forwardZ = dz / length;
-      tractorActor.position.set(MathUtils.lerp(from.x, to.x, blend), FIELD_SURFACE_Y, MathUtils.lerp(from.z, to.z, blend));
-      tractorActor.rotation.set(0, Math.atan2(forwardX, forwardZ), 0);
+      const travel2 = job.elapsed / duration2 * (job.route.length - 1), segment = Math.min(job.route.length - 1, Math.floor(travel2)), blend2 = segment >= job.route.length - 1 ? 0 : travel2 - segment, from2 = job.route[segment], to = job.route[Math.min(segment + 1, job.route.length - 1)], dx = to.x - from2.x, dz = to.z - from2.z, length = Math.hypot(dx, dz) || 1;
+      tractorActor.position.set(MathUtils.lerp(from2.x, to.x, blend2), FIELD_SURFACE_Y, MathUtils.lerp(from2.z, to.z, blend2));
+      tractorActor.rotation.set(0, Math.atan2(dx / length, dz / length), 0);
       tractorWheels.forEach((w) => w.rotation.x += delta * 6.4);
       ploughDiscs.forEach((disc, i) => {
         disc.rotation.z += delta * 1.7;
@@ -32849,39 +32865,30 @@ void main() {
         }
         job.completedCells++;
       }
-      if (changed) refreshPlots();
-      const percent = job.elapsed / duration2 * 100;
-      farmJobStatus.querySelector("span").textContent = "\u0627\u0644\u062C\u0631\u0627\u0631 \u064A\u062D\u0631\u062B \u0628\u062E\u0637\u0648\u0637 \u0645\u0633\u062A\u0642\u064A\u0645\u0629 \u0630\u0647\u0627\u0628\u0627\u064B \u0648\u0625\u064A\u0627\u0628\u0627\u064B \xB7 " + Math.floor(percent) + "%";
-      farmJobStatus.querySelector("em").style.width = percent + "%";
+      if (changed) {
+        const row = Math.floor(job.plots[Math.max(0, job.completedCells - 1)] / 12);
+        if (game.plots.slice(row * 12, row * 12 + 12).every((p) => p.tilled)) {
+          fieldRows[row].surface.material = tilledSoil;
+          fieldRows[row].furrows.visible = true;
+        }
+      }
+      const percent2 = job.elapsed / duration2 * 100;
+      farmJobStatus.querySelector("span").textContent = "\u0627\u0644\u062C\u0631\u0627\u0631 \u064A\u062D\u0631\u062B \u0628\u062E\u0637\u0648\u0637 \u0645\u0633\u062A\u0642\u064A\u0645\u0629 \u0645\u062A\u0648\u0627\u0632\u064A\u0629 \xB7 " + Math.floor(percent2) + "%";
+      farmJobStatus.querySelector("em").style.width = percent2 + "%";
       if (job.elapsed >= duration2) finishFarmJob(job);
       return;
     }
-    const plot = plotViews[job.plots[job.index]], target = plot.group.position;
-    const duration = 1.8;
-    job.progress = Math.min(1, job.progress + delta / duration);
-    const x = target.x, z = target.z, ease = job.progress * job.progress * (3 - 2 * job.progress);
-    workerActors.forEach((w, i) => {
-      const offset = i === 0 ? -0.28 : 0.28, from = job.workerStarts[i] || w.group.position;
-      w.group.position.set(MathUtils.lerp(from.x, x + offset, ease), 0.02, MathUtils.lerp(from.z, z + (i === 0 ? -0.2 : 0.2), ease));
-      w.group.rotation.y = Math.atan2(x - from.x, z - from.z) + Math.sin(t * 1.5 + w.phase) * 0.12;
-      w.arms.forEach((a, j) => {
-        a.rotation.x = Math.sin(t * 5 + w.phase + j) * 0.5;
-        a.rotation.z = (j === 0 ? -0.3 : 0.3) + Math.sin(t * 4 + w.phase) * 0.12;
-      });
-      w.legs.forEach((l, j) => {
-        l.rotation.x = Math.sin(t * 5 + w.phase + j * Math.PI) * 0.16;
-      });
-    });
-    farmJobStatus.querySelector("span").textContent = (job.type === "plant" ? "\u0627\u0644\u0639\u0645\u0627\u0644 \u064A\u0632\u0631\u0639\u0648\u0646" : "\u0627\u0644\u0639\u0645\u0627\u0644 \u064A\u062D\u0635\u062F\u0648\u0646") + " \xB7 " + (job.index + 1) + " / " + job.plots.length;
-    farmJobStatus.querySelector("em").style.width = (job.index + job.progress) / job.plots.length * 100 + "%";
-    if (job.progress >= 1) {
-      const p = game.plots[job.plots[job.index]];
+    const duration = 120;
+    job.elapsed = Math.min(duration, job.elapsed + delta);
+    const travel = job.elapsed / duration * job.plots.length, completed = Math.min(job.plots.length, Math.floor(travel));
+    while (job.index < completed) {
+      const plotIndex = job.plots[job.index], p = game.plots[plotIndex];
       if (job.type === "plant") {
         p.crop = true;
         p.kind = job.crop;
         p.age = 0;
         p.water = 0;
-        game.seeds--;
+        if (job.index % 12 === 0) game.seeds--;
       } else {
         const crop = crops[p.kind] || crops.wheat;
         p.crop = false;
@@ -32892,10 +32899,25 @@ void main() {
         game.stockValue += crop.value;
       }
       job.index++;
-      job.progress = 0;
-      job.workerStarts = workerActors.map((w) => w.group.position.clone());
-      if (job.index >= job.plots.length) finishFarmJob(job);
+      job.completedCells++;
     }
+    const nextIndex = Math.min(job.plots.length - 1, job.index), target = plotViews[job.plots[nextIndex]].group.position, from = plotViews[job.plots[Math.max(0, job.index - 1)]].group.position, blend = travel - Math.floor(travel), ease = blend * blend * (3 - 2 * blend);
+    workerActors.forEach((w, i) => {
+      const offset = i === 0 ? -0.28 : 0.28;
+      w.group.position.set(MathUtils.lerp(from.x, target.x + offset, ease), 0.02, MathUtils.lerp(from.z, target.z + (i === 0 ? -0.2 : 0.2), ease));
+      w.group.rotation.y = Math.atan2(target.x - from.x, target.z - from.z) + Math.sin(t * 1.5 + w.phase) * 0.12;
+      w.arms.forEach((a, j) => {
+        a.rotation.x = Math.sin(t * 5 + w.phase + j) * 0.5;
+        a.rotation.z = (j === 0 ? -0.3 : 0.3) + Math.sin(t * 4 + w.phase) * 0.12;
+      });
+      w.legs.forEach((l, j) => {
+        l.rotation.x = Math.sin(t * 5 + w.phase + j * Math.PI) * 0.16;
+      });
+    });
+    const percent = job.elapsed / duration * 100;
+    farmJobStatus.querySelector("span").textContent = (job.type === "plant" ? "\u0627\u0644\u0639\u0627\u0645\u0644\u0627\u0646 \u064A\u0632\u0631\u0639\u0627\u0646 " + crops[job.crop].name : "\u0627\u0644\u0639\u0627\u0645\u0644\u0627\u0646 \u064A\u062D\u0635\u062F\u0627\u0646 \u0627\u0644\u0645\u062D\u0635\u0648\u0644") + " \xB7 " + Math.floor(percent) + "%";
+    farmJobStatus.querySelector("em").style.width = percent + "%";
+    if (job.index >= job.plots.length) finishFarmJob(job);
   }
   function makeCrop(kind, age) {
     const g = new Group(), def = crops[kind] || crops.wheat;
@@ -32962,14 +32984,13 @@ void main() {
     });
   }
   function refreshPlots() {
+    for (let row = 0; row < 10; row++) {
+      const rowPlots = game.plots.slice(row * 12, row * 12 + 12), tilled = rowPlots.every((p) => p.tilled);
+      fieldRows[row].surface.material = tilled ? rowPlots.some((p) => p.water) ? wetTilledSoil : tilledSoil : soil;
+      fieldRows[row].furrows.visible = tilled;
+    }
     game.plots.forEach((p, i) => {
       const v = plotViews[i];
-      v.dirt.material = p.tilled ? p.water ? wetTilledSoil : tilledSoil : soil;
-      v.lines.children.forEach((o) => {
-        if (o.geometry === ridgeGeometry) o.material = p.water ? wetRidgeMat : ridgeMat;
-      });
-      v.border.material = p.weed ? weedMat : wood;
-      v.lines.visible = p.tilled;
       if (cropViews[i]) {
         v.group.remove(cropViews[i]);
         clearGroup(cropViews[i]);
@@ -33150,7 +33171,7 @@ void main() {
   var selectedPlots = /* @__PURE__ */ new Set();
   var farmActionPanel = document.createElement("div");
   farmActionPanel.className = "farm-selection-actions";
-  farmActionPanel.innerHTML = '<div class="farm-selection-heading"><b>\u0627\u0644\u0645\u0632\u0631\u0639\u0629 \u0643\u0627\u0645\u0644\u0629</b><span id="farmSelectionCount">120 \u062D\u0648\u0636</span><button type="button" data-job="cancel" aria-label="\u0625\u063A\u0644\u0627\u0642">\xD7</button></div><div class="farm-selection-buttons"><button type="button" data-job="plow">\u{1F69C} \u062D\u0631\u062B \u0627\u0644\u0645\u0631\u0628\u0639 \u0643\u0627\u0645\u0644\u0627\u064B</button><button type="button" data-job="plant">\u{1F331} \u0632\u0631\u0627\u0639\u0629</button><button type="button" data-job="harvest">\u{1F33E} \u062D\u0635\u0627\u062F</button></div><small id="farmSelectionHint">\u0627\u0636\u063A\u0637 \u0639\u0644\u0649 \u0627\u0644\u0623\u0631\u0636 \u0644\u0627\u062E\u062A\u064A\u0627\u0631 \u0627\u0644\u0645\u0631\u0628\u0639 \u0643\u0627\u0645\u0644\u0627\u064B \xB7 \u0627\u0644\u0645\u062D\u0635\u0648\u0644: ' + crops[selectedCrop].name + "</small>";
+  farmActionPanel.innerHTML = '<div class="farm-selection-heading"><b>\u0627\u0644\u062D\u0642\u0644 \u0627\u0644\u0632\u0631\u0627\u0639\u064A \u0627\u0644\u0643\u0627\u0645\u0644</b><span id="farmSelectionCount">\u0645\u0633\u0627\u062D\u0629 \u0648\u0627\u062D\u062F\u0629</span><button type="button" data-job="cancel" aria-label="\u0625\u063A\u0644\u0627\u0642">\xD7</button></div><div class="farm-selection-crops"><button type="button" data-field-crop="wheat">\u{1F33E} \u0642\u0645\u062D</button><button type="button" data-field-crop="carrot">\u{1F955} \u062C\u0632\u0631</button><button type="button" data-field-crop="pumpkin">\u{1F383} \u0642\u0631\u0639</button></div><div class="farm-selection-buttons"><button type="button" data-job="plow">\u{1F69C} \u062D\u0631\u062B \u0627\u0644\u062D\u0642\u0644</button><button type="button" data-job="plant">\u{1F331} \u0632\u0631\u0627\u0639\u0629 \u0627\u0644\u0645\u062D\u0635\u0648\u0644</button><button type="button" data-job="harvest">\u{1F33E} \u062D\u0635\u0627\u062F \u0627\u0644\u062D\u0642\u0644</button></div><small id="farmSelectionHint">\u0627\u062E\u062A\u0631 \u0645\u062D\u0635\u0648\u0644\u0627\u064B \u0648\u0627\u062D\u062F\u0627\u064B \u0644\u0644\u062D\u0642\u0644 \u0643\u0644\u0647.</small>';
   host.appendChild(farmActionPanel);
   var farmJobStatus = document.createElement("div");
   farmJobStatus.className = "farm-job-status";
@@ -33159,16 +33180,17 @@ void main() {
   controls.mouseButtons.LEFT = null;
   var selectionRaycaster = new Raycaster();
   function showFarmSelection() {
-    const indices = [...selectedPlots];
-    farmActionPanel.classList.toggle("visible", indices.length > 0);
-    farmActionPanel.querySelector("#farmSelectionCount").textContent = indices.length === 120 ? "\u0627\u0644\u0645\u0633\u0627\u062D\u0629 \u0643\u0627\u0645\u0644\u0629 \xB7 120 \u062D\u0648\u0636" : indices.length + " \u062D\u0648\u0636";
-    const hasUntilled = indices.some((i) => !game.plots[i].crop && !game.plots[i].tilled);
-    const hasTilled = indices.some((i) => game.plots[i].tilled && !game.plots[i].crop && !game.plots[i].weed);
-    const hasRipe = indices.some((i) => isRipe(game.plots[i]));
-    farmActionPanel.querySelector('[data-job="plow"]').hidden = !hasUntilled;
-    farmActionPanel.querySelector('[data-job="plant"]').hidden = !hasTilled;
-    farmActionPanel.querySelector('[data-job="harvest"]').hidden = !hasRipe;
-    farmActionPanel.querySelector("#farmSelectionHint").textContent = "\u0627\u0644\u0645\u0632\u0631\u0639\u0629 \u0643\u0644\u0647\u0627 \u0645\u062D\u062F\u062F\u0629 \xB7 \u0627\u0644\u0645\u062D\u0635\u0648\u0644 \u0627\u0644\u0645\u062E\u062A\u0627\u0631: " + crops[selectedCrop].name;
+    farmActionPanel.classList.toggle("visible", selectedPlots.size > 0);
+    const hasCrop = game.plots.some((p) => p.crop), allTilled = game.plots.every((p) => p.tilled), allRipe = game.plots.every(isRipe);
+    farmActionPanel.querySelector("#farmSelectionCount").textContent = "\u0642\u0637\u0639\u0629 \u0648\u0627\u062D\u062F\u0629 \u0645\u062A\u0635\u0644\u0629 \xB7 \u0645\u062D\u0635\u0648\u0644 \u0648\u0627\u062D\u062F";
+    farmActionPanel.querySelector('[data-job="plow"]').hidden = hasCrop || game.plots.every((p) => p.tilled);
+    farmActionPanel.querySelector('[data-job="plant"]').hidden = !allTilled || hasCrop;
+    farmActionPanel.querySelector('[data-job="harvest"]').hidden = !allRipe;
+    farmActionPanel.querySelectorAll("[data-field-crop]").forEach((b) => {
+      b.classList.toggle("active", b.dataset.fieldCrop === selectedCrop);
+      b.disabled = hasCrop;
+    });
+    farmActionPanel.querySelector("#farmSelectionHint").textContent = hasCrop ? "\u0627\u0644\u0645\u062D\u0635\u0648\u0644 \u0627\u0644\u062D\u0627\u0644\u064A: " + crops[game.fieldCrop || selectedCrop].name + " \xB7 \u0644\u0627 \u064A\u0645\u0643\u0646 \u062A\u063A\u064A\u064A\u0631\u0647 \u0642\u0628\u0644 \u0627\u0644\u062D\u0635\u0627\u062F." : "\u0627\u062E\u062A\u0631 \u0645\u062D\u0635\u0648\u0644\u0627\u064B \u0648\u0627\u062D\u062F\u0627\u064B \u0644\u0644\u062D\u0642\u0644 \u0643\u0644\u0647 \xB7 \u0627\u0644\u0632\u0631\u0627\u0639\u0629 \u0648\u0627\u0644\u062D\u0635\u0627\u062F \u062F\u0642\u064A\u0642\u062A\u0627\u0646 \u0644\u0643\u0644 \u0645\u0647\u0645\u0629.";
   }
   renderer.domElement.addEventListener("pointerup", (e) => {
     if (e.button !== 0) return;
@@ -33185,7 +33207,7 @@ void main() {
         return;
       }
     }
-    const hits = selectionRaycaster.intersectObjects(plotViews.map((p) => p.hit), false);
+    const hits = selectionRaycaster.intersectObject(fieldHit, false);
     if (hits.length) {
       selectedPlots.clear();
       for (let i = 0; i < 120; i++) selectedPlots.add(i);
@@ -33197,6 +33219,19 @@ void main() {
     }
   });
   farmActionPanel.addEventListener("click", (e) => {
+    const cropButton = e.target.closest("[data-field-crop]");
+    if (cropButton) {
+      if (game.plots.some((p) => p.crop)) {
+        say("\u0644\u0627 \u064A\u0645\u0643\u0646 \u062A\u063A\u064A\u064A\u0631 \u0627\u0644\u0645\u062D\u0635\u0648\u0644 \u0642\u0628\u0644 \u062D\u0635\u0627\u062F \u0627\u0644\u0645\u062D\u0635\u0648\u0644 \u0627\u0644\u062D\u0627\u0644\u064A.");
+        return;
+      }
+      selectedCrop = cropButton.dataset.fieldCrop;
+      game.activeCrop = selectedCrop;
+      showFarmSelection();
+      save();
+      say("\u062A\u0645 \u0627\u062E\u062A\u064A\u0627\u0631 " + crops[selectedCrop].name + " \u0644\u0644\u062D\u0642\u0644 \u0643\u0644\u0647.");
+      return;
+    }
     const type = e.target.closest("[data-job]")?.dataset.job;
     if (type === "cancel") {
       selectedPlots.clear();
@@ -33211,6 +33246,10 @@ void main() {
   }
   document.querySelectorAll("[data-mode]").forEach((b) => b.addEventListener("click", () => setMode(b.dataset.mode)));
   document.querySelectorAll("[data-crop]").forEach((b) => b.addEventListener("click", () => {
+    if (game.plots.some((p) => p.crop)) {
+      say("\u0644\u0627 \u064A\u0645\u0643\u0646 \u062A\u063A\u064A\u064A\u0631 \u0627\u0644\u0645\u062D\u0635\u0648\u0644 \u0642\u0628\u0644 \u062D\u0635\u0627\u062F \u0627\u0644\u0645\u062D\u0635\u0648\u0644 \u0627\u0644\u062D\u0627\u0644\u064A.");
+      return;
+    }
     selectedCrop = b.dataset.crop;
     game.activeCrop = selectedCrop;
     document.querySelectorAll("[data-crop]").forEach((x) => x.classList.toggle("active", x === b));
@@ -33436,7 +33475,7 @@ void main() {
   };
   var farmerHint = document.createElement("div");
   farmerHint.style.cssText = "position:absolute;left:14px;bottom:14px;z-index:8;padding:9px 12px;border:1px solid rgba(255,255,255,.22);border-radius:12px;background:rgba(24,34,25,.78);color:#fff;font:12px/1.7 system-ui,sans-serif;direction:rtl;pointer-events:none;backdrop-filter:blur(6px);box-shadow:0 4px 18px #0003";
-  farmerHint.innerHTML = '<b style="color:#f2d99b">\u0627\u0644\u062A\u062D\u0643\u0645 \u0628\u0627\u0644\u0645\u0632\u0627\u0631\u0639 \u0648\u0627\u0644\u0643\u0627\u0645\u064A\u0631\u0627</b><br>W A S D \xB7 \u062D\u0631\u0643\u0629 &nbsp; | &nbsp; Shift \xB7 \u062C\u0631\u064A<br>Space \xB7 \u0642\u0641\u0632 &nbsp; | &nbsp; E \xB7 \u062A\u0641\u0627\u0639\u0644<br>\u0627\u0633\u062D\u0628 \u0628\u0627\u0644\u0632\u0631 \u0627\u0644\u0623\u064A\u0633\u0631 \u0644\u062A\u062D\u062F\u064A\u062F \u0642\u0637\u0639 \u0627\u0644\u0623\u0631\u0636 \xB7 C \u0644\u0625\u0639\u0627\u062F\u0629 \u0627\u0644\u062A\u0645\u0631\u0643\u0632';
+  farmerHint.innerHTML = '<b style="color:#f2d99b">\u0627\u0644\u062A\u062D\u0643\u0645 \u0628\u0627\u0644\u0645\u0632\u0627\u0631\u0639 \u0648\u0627\u0644\u0643\u0627\u0645\u064A\u0631\u0627</b><br>W A S D \xB7 \u062D\u0631\u0643\u0629 &nbsp; | &nbsp; Shift \xB7 \u062C\u0631\u064A<br>Space \xB7 \u0642\u0641\u0632 &nbsp; | &nbsp; E \xB7 \u062A\u0641\u0627\u0639\u0644<br>\u0627\u0636\u063A\u0637 \u0639\u0644\u0649 \u0627\u0644\u062D\u0642\u0644 \u0644\u0627\u062E\u062A\u064A\u0627\u0631\u0647 \u0643\u0627\u0645\u0644\u0627\u064B \xB7 C \u0644\u0625\u0639\u0627\u062F\u0629 \u0627\u0644\u062A\u0645\u0631\u0643\u0632';
   if (getComputedStyle(host).position === "static") host.style.position = "relative";
   host.appendChild(farmerHint);
   var cameraTools = document.createElement("div");
