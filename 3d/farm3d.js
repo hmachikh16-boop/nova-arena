@@ -50,13 +50,13 @@ const isRipe=p=>!!p.crop&&p.age>=(crops[p.kind]||crops.wheat).days;
 const mat=(color,roughness=.92)=>new THREE.MeshStandardMaterial({color,roughness});
 const ISLAND_WIDTH=2969,ISLAND_DEPTH=2544;
 const ISLAND_HALF_WIDTH=ISLAND_WIDTH/2,ISLAND_HALF_DEPTH=ISLAND_DEPTH/2;
-const scene=new THREE.Scene();scene.background=new THREE.Color('#c5d8b4');scene.fog=new THREE.Fog('#c5d8b4',2850,5600);
-const camera=new THREE.OrthographicCamera(-16,16,12,-12,.1,420);camera.position.set(18,22,20);camera.lookAt(0,0,0);
+const scene=new THREE.Scene();scene.background=new THREE.Color('#c5d8b4');scene.fog=new THREE.Fog('#c5d8b4',6500,11000);
+const camera=new THREE.OrthographicCamera(-16,16,12,-12,.1,20000);camera.position.set(18,22,20);camera.lookAt(0,0,0);
 let renderer;
 let adaptiveRenderScale=1,renderCostAverage=16,lastScaleAdjustment=0;
 try{
- renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance',alpha:false});
- const initialRenderScale=(host.clientWidth>=2560||host.clientHeight>=1440)?(navigator.hardwareConcurrency<=4?.68:.82):1;
+ renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance',alpha:false});
+ const initialRenderScale=(host.clientWidth>=2560||host.clientHeight>=1440)?(navigator.hardwareConcurrency<=4?.78:.9):1;
  adaptiveRenderScale=initialRenderScale;
  renderer.setPixelRatio(adaptiveRenderScale);renderer.setSize(host.clientWidth,host.clientHeight);
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
@@ -64,7 +64,7 @@ try{
  host.appendChild(renderer.domElement);
 }catch(error){host.innerHTML='<div class="webgl-error"><b>تعذر تشغيل الرسوم ثلاثية الأبعاد</b><p>تأكد من تفعيل تسريع الرسوميات في Windows وتحديث تعريف بطاقة العرض.</p><small>'+String(error.message||error)+'</small></div>';throw error}
 const controls=new OrbitControls(camera,renderer.domElement);controls.target.set(0,0,0);controls.enableDamping=true;controls.dampingFactor=.085;controls.panSpeed=.9;controls.screenSpacePanning=true;controls.enablePan=true;controls.mouseButtons={LEFT:THREE.MOUSE.PAN,MIDDLE:THREE.MOUSE.DOLLY,RIGHT:THREE.MOUSE.ROTATE};controls.minPolarAngle=.35;controls.maxPolarAngle=1.48;controls.minZoom=.0001;controls.maxZoom=2.4;controls.rotateSpeed=.8;controls.zoomSpeed=1;controls.enableRotate=true;camera.far=10000;camera.updateProjectionMatrix();controls.update();
-const CAMERA_STORAGE_KEY='terra-verde-camera-v1';
+const CAMERA_STORAGE_KEY='terra-verde-camera-v2';
 let savedCamera=null;
 try{
  const rawCamera=JSON.parse(localStorage.getItem(CAMERA_STORAGE_KEY)||'null');
@@ -110,7 +110,7 @@ renderer.domElement.addEventListener('pointermove',e=>{
 renderer.domElement.addEventListener('pointercancel',e=>{if(farmPointerGesture?.id===e.pointerId)farmPointerGesture=null});
 scene.add(new THREE.HemisphereLight(0xf2f6df,0x596b45,1.55));
 scene.add(new THREE.AmbientLight(0xffffff,.22));
-const sun=new THREE.DirectionalLight(0xffe8c7,2.55);sun.position.set(-12,22,10);sun.castShadow=true;sun.shadow.mapSize.set(512,512);sun.shadow.camera.left=-150;sun.shadow.camera.right=150;sun.shadow.camera.top=132;sun.shadow.camera.bottom=-132;sun.shadow.bias=-.00025;scene.add(sun);
+const sun=new THREE.DirectionalLight(0xffe8c7,2.55);sun.position.set(-12,22,10);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-150;sun.shadow.camera.right=150;sun.shadow.camera.top=132;sun.shadow.camera.bottom=-132;sun.shadow.bias=-.00025;scene.add(sun);
 function makeFarmTexture(base,tones,seed,style='speckle'){
  const canvas=document.createElement('canvas');canvas.width=256;canvas.height=256;
  const ctx=canvas.getContext('2d');ctx.fillStyle=base;ctx.fillRect(0,0,256,256);
@@ -233,8 +233,8 @@ function addFarmWheelTracks(parent,x,z,length,spacing=.68){
  }
  treads.instanceMatrix.needsUpdate=true;treads.castShadow=false;treads.receiveShadow=false;parent.add(treads);
 }
-grassTexture.repeat.set(160,140);
-const ground=new THREE.Mesh(new THREE.BoxGeometry(ISLAND_WIDTH*1.5,.65,ISLAND_DEPTH*1.5),grass);ground.position.y=-.36;ground.receiveShadow=true;scene.add(ground);
+grassTexture.repeat.set(240,210);
+const ground=new THREE.Mesh(new THREE.BoxGeometry(ISLAND_WIDTH*1.01,.65,ISLAND_DEPTH*1.01),grass);ground.position.y=-.36;ground.receiveShadow=true;scene.add(ground);
 
 
 
@@ -2336,9 +2336,9 @@ pebbleMesh.count=pebbleCount;pebbleMesh.instanceMatrix.needsUpdate=true;scene.ad
 const outerMeadow=new THREE.Group();scene.add(outerMeadow);
 let outerSeed=20261230;
 const outerRand=()=>{outerSeed=(outerSeed*1664525+1013904223)>>>0;return outerSeed/4294967296};
-const outerGrass=new THREE.InstancedMesh(new THREE.ConeGeometry(.055,.42,5),grassLight,4800);
+const outerGrass=new THREE.InstancedMesh(new THREE.ConeGeometry(.055,.42,5),grassLight,8500);
 const outerGrassDummy=new THREE.Object3D();let outerGrassCount=0;
-for(let i=0;i<4800;i++){
+for(let i=0;i<8500;i++){
  const x=-1460+outerRand()*2920,z=-1250+outerRand()*2500;
  if(Math.abs(x)<22&&Math.abs(z)<18)continue;
  outerGrassDummy.position.set(x,.2,z);
@@ -2349,9 +2349,9 @@ for(let i=0;i<4800;i++){
 }
 outerGrass.count=outerGrassCount;outerGrass.instanceMatrix.needsUpdate=true;outerMeadow.add(outerGrass);
 const outerFlowerMaterials=[mat('#e8d6a0'),mat('#d99a91'),mat('#d7c5e8')];
-const outerFlowers=new THREE.InstancedMesh(new THREE.SphereGeometry(.085,6,5),outerFlowerMaterials[0],520);
+const outerFlowers=new THREE.InstancedMesh(new THREE.SphereGeometry(.085,6,5),outerFlowerMaterials[0],760);
 let outerFlowerCount=0;
-for(let i=0;i<520;i++){
+for(let i=0;i<760;i++){
  const x=-1450+outerRand()*2900,z=-1240+outerRand()*2480;
  if(Math.abs(x)<23&&Math.abs(z)<19)continue;
  outerGrassDummy.position.set(x,.16,z);outerGrassDummy.rotation.set(0,outerRand()*Math.PI*2,0);
@@ -3112,6 +3112,7 @@ cameraTools.addEventListener('click',event=>{
  else if(action==='left'){rotateFarmView(1);say('تم تدوير المنظور لليسار.')}
  else if(action==='right'){rotateFarmView(-1);say('تم تدوير المنظور لليمين.')}
 });
+fitWholeIsland();
 const farmerKeyName=e=>({ArrowUp:'w',ArrowLeft:'a',ArrowDown:'s',ArrowRight:'d',' ':'space'}[e.key]||e.key.toLowerCase());
 function recenterFarmCamera(){const next=new THREE.Vector3(farmerActor.group.position.x,.45,farmerActor.group.position.z),shift=next.clone().sub(controls.target);camera.position.add(shift);controls.target.copy(next);cameraFollowEnabled=false;cameraFitOnResize=false;controls.update()}
 window.addEventListener('keydown',e=>{
@@ -3375,7 +3376,7 @@ function animate(now=0){requestAnimationFrame(animate);if(now-lastRenderTime<FRA
  const renderStart=performance.now();renderer.render(scene,camera);
  const renderCost=performance.now()-renderStart;renderCostAverage=renderCostAverage*.9+renderCost*.1;
  if(now-lastScaleAdjustment>1800){
-  const nextScale=renderCostAverage>25?Math.max(.5,adaptiveRenderScale-.07):renderCostAverage<13?Math.min(1,adaptiveRenderScale+.035):adaptiveRenderScale;
+  const nextScale=renderCostAverage>25?Math.max(.68,adaptiveRenderScale-.05):renderCostAverage<13?Math.min(1,adaptiveRenderScale+.035):adaptiveRenderScale;
   if(Math.abs(nextScale-adaptiveRenderScale)>.005){
    adaptiveRenderScale=nextScale;renderer.setPixelRatio(adaptiveRenderScale);
    renderer.setSize(host.clientWidth,host.clientHeight,false);lastScaleAdjustment=now;
