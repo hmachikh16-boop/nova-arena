@@ -35122,6 +35122,86 @@ function advanceTerraStoryMission(state, action) {
 })();
 
 
+/* Terra Verde phase two: persistent customer market orders. */
+(function installTerraMarketOrders() {
+  if (window.__terraMarketOrdersInstalled || !host || !game) return;
+  window.__terraMarketOrdersInstalled = true;
+  const customers = [
+    { name: 'مخبز القرية', icon: '🥖', note: 'يحتاج إلى محصول طازج لمخبوزه.' },
+    { name: 'مطعم الوادي', icon: '🍲', note: 'يبحث عن دفعة جديدة من محاصيل المزرعة.' },
+    { name: 'متجر السوق', icon: '🏪', note: 'يريد شراء صندوق من إنتاجك.' },
+    { name: 'أمينة الطاهية', icon: '👩‍🍳', note: 'تجهز وليمة وتحتاج إلى محصولك.' }
+  ];
+  let orderState = game.marketOrders && game.marketOrders.version === 1 ? game.marketOrders : { version: 1, completed: 0 };
+  orderState.completed = Number.isInteger(orderState.completed) ? Math.max(0, orderState.completed) : 0;
+  function currentOrder() {
+    const index = orderState.completed % customers.length;
+    return { ...customers[index], quantity: 3 + (orderState.completed % 3), reward: 45 + Math.min(orderState.completed, 20) * 12 };
+  }
+  function syncHeaderSafeArea() {
+    const bar = document.querySelector('.topbar');
+    const bottom = bar ? Math.ceil(bar.getBoundingClientRect().bottom + 12) : 88;
+    document.documentElement.style.setProperty('--terra-overlay-top', Math.max(72, bottom) + 'px');
+  }
+  syncHeaderSafeArea();
+  const header = document.querySelector('.topbar');
+  if (header && typeof ResizeObserver !== 'undefined') {
+    const headerObserver = new ResizeObserver(syncHeaderSafeArea);
+    headerObserver.observe(header);
+  }
+  window.addEventListener('resize', syncHeaderSafeArea, { passive: true });
+  const style = document.createElement('style');
+  style.id = 'terra-market-orders-style';
+  style.textContent = '.terra-market-button{position:absolute;z-index:26;top:var(--terra-overlay-top,88px);right:14px;border:2px solid #d7e7a5;border-radius:13px;padding:10px 14px;background:linear-gradient(#e7f5c6,#a8d477);color:#35552b;font:800 12px Tahoma,sans-serif;box-shadow:0 3px 0 #56783d,0 8px 20px #17241455;cursor:pointer;pointer-events:auto}.terra-market-panel{position:absolute;z-index:27;top:calc(var(--terra-overlay-top,88px) + 48px);right:14px;width:min(330px,calc(100% - 28px));padding:15px;border:2px solid #c6db91;border-radius:18px;background:linear-gradient(155deg,#fbffe9,#e2efc5);color:#4d5f37;box-shadow:0 12px 38px #17241488;direction:rtl;text-align:right;pointer-events:auto;font-family:Tahoma,Arial,sans-serif}.terra-market-panel[hidden]{display:none}.terra-market-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}.terra-market-head strong{font-size:14px;color:#426d31}.terra-market-close{width:30px;height:30px;border:1px solid #a8c47b;border-radius:9px;background:#f5ffdf;color:#526c39;font-size:19px;cursor:pointer}.terra-market-customer{display:flex;align-items:center;gap:10px;padding:10px;border-radius:12px;background:#d9e9b8}.terra-market-avatar{display:grid;place-items:center;flex:0 0 43px;width:43px;height:43px;border-radius:50%;background:#f8ffdf;font-size:25px}.terra-market-customer b{display:block;font-size:12px;color:#426d31}.terra-market-customer p{margin:4px 0 0;font-size:10px;line-height:1.7;color:#63764a}.terra-market-kicker{margin:13px 0 5px;color:#839b5d;font-size:10px;font-weight:800}.terra-market-order{margin:0;color:#4f6838;font-size:13px;font-weight:800;line-height:1.8}.terra-market-reward{display:flex;justify-content:space-between;gap:8px;margin:11px 0;padding:10px;border-radius:10px;background:#edf6d9;color:#58743c;font-size:11px;font-weight:800}.terra-market-deliver{width:100%;border:1px solid #6e9b4e;border-radius:11px;padding:11px;background:linear-gradient(#9fd16d,#69a94b);color:#fffdf0;font:800 12px Tahoma,sans-serif;box-shadow:0 3px 0 #477638;cursor:pointer}.terra-market-deliver:disabled{opacity:.48;cursor:not-allowed;box-shadow:none}.terra-market-foot{margin:9px 0 0;color:#75865b;font-size:9px;line-height:1.7}@media(max-width:600px){.terra-market-button{top:var(--terra-overlay-top,112px);right:8px;padding:8px 10px;font-size:10px}.terra-market-panel{top:calc(var(--terra-overlay-top,112px) + 44px);right:8px;width:min(300px,calc(100% - 16px));padding:12px}}';
+  document.head.appendChild(style);
+  const button = document.createElement('button');
+  button.type = 'button'; button.className = 'terra-market-button'; button.textContent = '📦 طلبات السوق';
+  button.setAttribute('aria-expanded', 'false'); button.setAttribute('aria-controls', 'terra-market-order-panel');
+  const panel = document.createElement('section');
+  panel.id = 'terra-market-order-panel'; panel.className = 'terra-market-panel'; panel.hidden = true;
+  panel.setAttribute('aria-label', 'طلبات زبائن السوق');
+  panel.innerHTML = '<div class="terra-market-head"><strong>📦 سوق وادي الخضرة</strong><button type="button" class="terra-market-close" aria-label="إغلاق">×</button></div><div class="terra-market-customer"><span class="terra-market-avatar" id="terraMarketAvatar"></span><div><b id="terraMarketCustomer"></b><p id="terraMarketNote"></p></div></div><div class="terra-market-kicker">طلب الزبون الحالي</div><p class="terra-market-order" id="terraMarketOrder"></p><div class="terra-market-reward"><span id="terraMarketStock"></span><b id="terraMarketReward"></b></div><button type="button" class="terra-market-deliver" id="terraMarketDeliver"></button><p class="terra-market-foot">تُخصم الكمية المطلوبة فقط من المخزن، وتُضاف المكافأة إلى رصيدك بعد تأكيد التسليم. الطلب يبقى محفوظاً حتى تنجزه.</p>';
+  host.append(button, panel);
+  const avatar = panel.querySelector('#terraMarketAvatar'), customer = panel.querySelector('#terraMarketCustomer');
+  const note = panel.querySelector('#terraMarketNote'), orderText = panel.querySelector('#terraMarketOrder');
+  const stockText = panel.querySelector('#terraMarketStock'), rewardText = panel.querySelector('#terraMarketReward');
+  const deliver = panel.querySelector('#terraMarketDeliver');
+  function renderOrder() {
+    const order = currentOrder(), enough = game.stock >= order.quantity;
+    avatar.textContent = order.icon; customer.textContent = order.name; note.textContent = order.note;
+    orderText.textContent = 'نحتاج إلى ' + order.quantity + ' وحدات من محاصيل مزرعتك.';
+    stockText.textContent = 'المخزن: ' + game.stock + ' / ' + order.quantity;
+    rewardText.textContent = '🎁 ' + order.reward + ' ذهب';
+    deliver.disabled = !enough;
+    deliver.textContent = enough ? 'تسليم الطلب واستلام المكافأة' : 'المخزون غير كافٍ — واصل الحصاد';
+    button.textContent = '📦 طلبات السوق · ' + orderState.completed;
+  }
+  function deliverOrder() {
+    const order = currentOrder();
+    if (game.stock < order.quantity) { renderOrder(); return; }
+    const unitValue = game.stock > 0 && game.stockValue > 0 ? game.stockValue / game.stock : 8;
+    game.stock -= order.quantity;
+    game.stockValue = Math.max(0, Math.round(game.stockValue - unitValue * order.quantity));
+    game.money += order.reward;
+    orderState.completed += 1; game.marketOrders = orderState;
+    updateHud(); renderOrder(); save();
+    say('تم تسليم طلب ' + order.name + ' بنجاح! حصلت على ' + order.reward + ' ذهب.');
+  }
+  button.addEventListener('click', function (event) {
+    event.stopPropagation(); panel.hidden = !panel.hidden;
+    button.setAttribute('aria-expanded', String(!panel.hidden)); if (!panel.hidden) renderOrder();
+  });
+  panel.querySelector('.terra-market-close').addEventListener('click', function (event) {
+    event.stopPropagation(); panel.hidden = true; button.setAttribute('aria-expanded', 'false');
+  });
+  deliver.addEventListener('click', function (event) { event.stopPropagation(); deliverOrder(); });
+  panel.addEventListener('pointerdown', function (event) { event.stopPropagation(); });
+  panel.addEventListener('click', function (event) { event.stopPropagation(); });
+  const originalHud = updateHud;
+  updateHud = function () { originalHud(); if (!panel.hidden) renderOrder(); };
+  renderOrder();
+})();
+
 })();
 /*! Bundled license information:
 
