@@ -43,7 +43,7 @@ jobs:
             dist/*.exe
             dist/latest.yml
             dist/*.blockmap
-      - name: Publish update release
+      - name: Publish and verify update release
         env:
           GH_TOKEN: ${{ github.token }}
         shell: pwsh
@@ -51,7 +51,32 @@ jobs:
           $version = node -p "require('./package.json').version"
           $tag = "v$version"
           gh release view $tag *> $null
-          if ($LASTEXITCODE -ne 0) { gh release create $tag --title "Terra Verde $version" --notes "Custom illustrated game icon, refreshed Windows installer, and desktop shortcuts." --target $env:GITHUB_SHA }
-          if ($LASTEXITCODE -ne 0) { throw "Release creation failed" }
-          gh release upload $tag dist/*.exe dist/latest.yml dist/*.blockmap --clobber
-          if ($LASTEXITCODE -ne 0) { throw "Release upload failed" }
+          if ($LASTEXITCODE -ne 0) {
+            gh release create $tag --title "Terra Verde $version" --notes "Windows installer with verified updater metadata." --target $env:GITHUB_SHA
+            if ($LASTEXITCODE -ne 0) { throw "Release creation failed" }
+          }
+
+          $required = @("latest.yml", "Terra-Verde-Setup-$version.exe", "Terra-Verde-Setup.exe")
+          $published = $false
+          for ($attempt = 1; $attempt -le 3; $attempt++) {
+            Write-Host "Publishing release assets (attempt $attempt/3)..."
+            gh release upload $tag dist/*.exe dist/latest.yml dist/*.blockmap --clobber
+            $uploadExit = $LASTEXITCODE
+            if ($uploadExit -eq 0) {
+              $assetNames = gh release view $tag --json assets --jq '.assets[].name'
+              if ($LASTEXITCODE -eq 0) {
+                $missing = @($required | Where-Object { $_ -notin $assetNames })
+                if ($missing.Count -eq 0) {
+                  $published = $true
+                  break
+                }
+                Write-Host "Release is missing required assets: $($missing -join ', ')"
+              }
+            } else {
+              Write-Host "Release upload command failed with exit code $uploadExit"
+            }
+            if ($attempt -lt 3) { Start-Sleep -Seconds 12 }
+          }
+          if (-not $published) { throw "Release assets were not verified after 3 upload attempts. Do not distribute this release." }
+          Write-Host "Verified release assets:"
+          $assetNames
