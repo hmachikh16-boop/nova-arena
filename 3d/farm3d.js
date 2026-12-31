@@ -2453,6 +2453,20 @@ for(let i=0;i<5;i++){
  const body=new THREE.Mesh(butterflyBodyGeometry,butterflyBodyMat);body.scale.set(.7,1.5,.7);group.add(body);
  scene.add(group);butterflies.push({group,wings,phase:i*1.71,centerX:Math.cos(i*2.4)*8.8,centerZ:Math.sin(i*2.4)*6.8});
 }
+/* Phase nine: lightweight animated bird flock adds depth and life above the island. */
+const birdBodyGeometry=new THREE.SphereGeometry(.12,7,5);
+const birdWingGeometry=new THREE.SphereGeometry(.105,7,5);
+const birdMaterial=new THREE.MeshStandardMaterial({color:'#554b3d',roughness:.92});
+const birds=[];
+for(let i=0;i<7;i++){
+ const group=new THREE.Group(),wings=[];
+ const body=new THREE.Mesh(birdBodyGeometry,birdMaterial);body.scale.set(1.55,.58,.72);group.add(body);
+ for(const side of [-1,1]){
+  const wing=new THREE.Mesh(birdWingGeometry,birdMaterial);wing.scale.set(1.45,.16,.62);wing.position.set(side*.12,.025,0);group.add(wing);wings.push({mesh:wing,side});
+ }
+ scene.add(group);birds.push({group,wings,phase:i*1.37,centerX:(i-3)*2.6,centerZ:Math.sin(i*1.9)*5.5});
+}
+
 /* Small natural stones around the outer meadow; instancing keeps the scene light. */
 const pebbleMesh=new THREE.InstancedMesh(new THREE.DodecahedronGeometry(.13,0),stone,76);
 const pebbleDummy=new THREE.Object3D();let pebbleCount=0;
@@ -3362,7 +3376,7 @@ function animate(now=0){requestAnimationFrame(animate);if(now-lastRenderTime<FRA
  });
  const oldTarget=controls.target.clone();cameraTarget.set(farmerActor.group.position.x,.45,farmerActor.group.position.z);
  updateFarmJob(delta,t);
- if(cameraFollowEnabled){controls.target.lerp(cameraTarget,Math.min(1,delta*3.8));camera.position.add(controls.target.clone().sub(oldTarget));}bladeMesh.rotation.z=Math.sin(t*.55)*.018;flowerMesh.rotation.y=Math.sin(t*.22)*.025;butterflies.forEach((b,i)=>{const p=t*.42+b.phase;b.group.position.set(b.centerX+Math.sin(p)*1.15,.72+Math.sin(t*2.4+b.phase)*.18,b.centerZ+Math.cos(p*.83)*.78);b.group.rotation.y=-p*.65;b.group.rotation.z=Math.sin(p*1.6)*.12;const flap=Math.sin(t*13+b.phase)*.72;b.wings.forEach(w=>{w.mesh.rotation.z=w.side*flap})});cropViews.forEach((crop,i)=>{if(crop)crop.rotation.z=Math.sin(t*1.45+i*.63)*.025});pondPlants.forEach(p=>{p.group.rotation.z=Math.sin(t*1.15+p.phase)*.055});pondRipples.forEach((ring,i)=>{const pulse=(t*.22+i/3)%1;ring.scale.setScalar(.65+pulse*1.5);ring.material.opacity=.32*(1-pulse)});moteBase.forEach((m,i)=>{motePositions[i*3]=m.x+Math.sin(t*.32+m.phase)*.16;motePositions[i*3+1]=.8+((m.y-.8+t*.12+i*.037)%3.1);motePositions[i*3+2]=m.z+Math.cos(t*.27+m.phase)*.13});moteGeometry.attributes.position.needsUpdate=true;sun.position.x=-12+Math.sin(t*.035)*2.5;sun.intensity=(game.seasonIndex===3?1.72:2.05)+Math.sin(t*.09)*.16;
+ if(cameraFollowEnabled){controls.target.lerp(cameraTarget,Math.min(1,delta*3.8));camera.position.add(controls.target.clone().sub(oldTarget));}bladeMesh.rotation.z=Math.sin(t*.55)*.018;flowerMesh.rotation.y=Math.sin(t*.22)*.025;butterflies.forEach((b,i)=>{const p=t*.42+b.phase;b.group.position.set(b.centerX+Math.sin(p)*1.15,.72+Math.sin(t*2.4+b.phase)*.18,b.centerZ+Math.cos(p*.83)*.78);b.group.rotation.y=-p*.65;b.group.rotation.z=Math.sin(p*1.6)*.12;const flap=Math.sin(t*13+b.phase)*.72;b.wings.forEach(w=>{w.mesh.rotation.z=w.side*flap})});birds.forEach((b)=>{const p=t*.16+b.phase;b.group.position.set(b.centerX+Math.sin(p)*15,5.2+Math.sin(p*2.1)*.48,b.centerZ+Math.cos(p*.82)*10);b.group.rotation.y=Math.atan2(Math.cos(p)*15,-Math.sin(p*.82)*8.2);const flap=Math.sin(t*9+b.phase)*.58;b.wings.forEach(w=>{w.mesh.rotation.z=w.side*flap})});cropViews.forEach((crop,i)=>{if(crop)crop.rotation.z=Math.sin(t*1.45+i*.63)*.025});pondPlants.forEach(p=>{p.group.rotation.z=Math.sin(t*1.15+p.phase)*.055});pondRipples.forEach((ring,i)=>{const pulse=(t*.22+i/3)%1;ring.scale.setScalar(.65+pulse*1.5);ring.material.opacity=.32*(1-pulse)});moteBase.forEach((m,i)=>{motePositions[i*3]=m.x+Math.sin(t*.32+m.phase)*.16;motePositions[i*3+1]=.8+((m.y-.8+t*.12+i*.037)%3.1);motePositions[i*3+2]=m.z+Math.cos(t*.27+m.phase)*.13});moteGeometry.attributes.position.needsUpdate=true;sun.position.x=-12+Math.sin(t*.035)*2.5;sun.intensity=(game.seasonIndex===3?1.72:2.05)+Math.sin(t*.09)*.16;
  const weather=currentWeather(),isRain=weather.key==='rainy',isWind=weather.key==='windy',isSnow=game.seasonIndex===3;
  weatherPoints.visible=isRain||isSnow;
  weatherPoints.material.color.set(isSnow?'#f4f7ff':'#c7e4ef');
