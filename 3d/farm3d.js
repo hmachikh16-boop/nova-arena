@@ -148,14 +148,14 @@ try{
  renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;
  host.appendChild(renderer.domElement);
 }catch(error){host.innerHTML='<div class="webgl-error"><b>تعذر تشغيل الرسوم ثلاثية الأبعاد</b><p>تأكد من تفعيل تسريع الرسوميات في Windows وتحديث تعريف بطاقة العرض.</p><small>'+String(error.message||error)+'</small></div>';throw error}
-const controls=new OrbitControls(camera,renderer.domElement);controls.target.set(0,0,0);controls.enableDamping=true;controls.dampingFactor=.085;controls.panSpeed=.9;controls.screenSpacePanning=true;controls.enablePan=true;controls.mouseButtons={LEFT:THREE.MOUSE.PAN,MIDDLE:THREE.MOUSE.DOLLY,RIGHT:THREE.MOUSE.ROTATE};controls.minPolarAngle=.35;controls.maxPolarAngle=1.48;controls.minZoom=.0001;controls.maxZoom=2.4;controls.rotateSpeed=.8;controls.zoomSpeed=1;controls.enableRotate=true;camera.far=10000;camera.updateProjectionMatrix();controls.update();
-const CAMERA_STORAGE_KEY='terra-verde-camera-v5';
+const controls=new OrbitControls(camera,renderer.domElement);controls.target.set(0,0,0);controls.enableDamping=true;controls.dampingFactor=.085;controls.panSpeed=.9;controls.screenSpacePanning=true;controls.enablePan=true;controls.mouseButtons={LEFT:THREE.MOUSE.PAN,MIDDLE:THREE.MOUSE.DOLLY,RIGHT:THREE.MOUSE.ROTATE};controls.minPolarAngle=.35;controls.maxPolarAngle=1.48;controls.minZoom=.04;controls.maxZoom=2.4;controls.rotateSpeed=.8;controls.zoomSpeed=1;controls.enableRotate=true;camera.far=10000;camera.updateProjectionMatrix();controls.update();
+const CAMERA_STORAGE_KEY='terra-verde-camera-v6';
 let savedCamera=null;
 try{
  const rawCamera=JSON.parse(localStorage.getItem(CAMERA_STORAGE_KEY)||'null');
  if(rawCamera&&Array.isArray(rawCamera.position)&&rawCamera.position.length===3&&rawCamera.position.every(Number.isFinite)&&
     Array.isArray(rawCamera.target)&&rawCamera.target.length===3&&rawCamera.target.every(Number.isFinite)&&
-    Number.isFinite(rawCamera.zoom)&&rawCamera.zoom>=.0001&&rawCamera.zoom<=2.4&&
+    Number.isFinite(rawCamera.zoom)&&rawCamera.zoom>=.04&&rawCamera.zoom<=2.4&&
     Math.hypot(...rawCamera.position)<500&&Math.hypot(...rawCamera.target)<180)savedCamera=rawCamera;
  // Versioned storage prevents legacy farm-only framing from hiding the expanded island.
  if(!savedCamera&&rawCamera){
