@@ -30238,6 +30238,24 @@ void main() {
   } catch (error) {
     console.warn("Could not migrate farm save:", error);
   }
+  game.irrigationLevel = Number.isInteger(game.irrigationLevel) ? Math.max(0, Math.min(2, game.irrigationLevel)) : 0;
+  game.toolUpgrades = { fertilizer: 0, ...game.toolUpgrades && typeof game.toolUpgrades === "object" ? game.toolUpgrades : {} };
+  game.toolUpgrades.fertilizer = Number.isInteger(game.toolUpgrades.fertilizer) ? Math.max(0, Math.min(2, game.toolUpgrades.fertilizer)) : 0;
+  function applyTerraIrrigation(plots, level, isReady) {
+    const limit = level >= 2 ? 120 : level === 1 ? 12 : 0;
+    let watered = 0;
+    for (const plot of plots || []) {
+      if (watered >= limit) break;
+      if (plot && plot.crop && !(isReady && isReady(plot))) {
+        plot.water = 1;
+        watered++;
+      }
+    }
+    return watered;
+  }
+  function terraCompostAmount(level) {
+    return 35 + Math.max(0, Math.min(2, Number.isInteger(level) ? level : 0)) * 15;
+  }
   while (game.plots.length < 120) game.plots.push({ tilled: false, crop: false, water: 0, age: 0, kind: "wheat", fertility: 100, weed: false });
   var cropCounts = game.plots.filter((p) => p.crop).reduce((a, p) => (a[p.kind] = (a[p.kind] || 0) + 1, a), {});
   var dominantCrop = Object.keys(cropCounts).sort((a, b) => cropCounts[b] - cropCounts[a])[0] || null;
@@ -34710,6 +34728,7 @@ void main() {
       say("\u0627\u0632\u0631\u0639 \u0623\u0648 \u0627\u0634\u062A\u0631\u0650 \u062D\u064A\u0648\u0627\u0646\u0627\u064B \u0642\u0628\u0644 \u0627\u0644\u0627\u0646\u062A\u0642\u0627\u0644 \u0625\u0644\u0649 \u064A\u0648\u0645 \u062C\u062F\u064A\u062F.");
       return;
     }
+    const irrigationWatered = applyTerraIrrigation(game.plots, game.irrigationLevel, isRipe);
     let grown = 0, produced = 0, weakened = 0, newWeeds = 0, fed = game.animals.filter((a) => a.fedToday).length;
     game.plots.forEach((p) => {
       if (p.crop && p.water && !isRipe(p)) {
@@ -34762,6 +34781,7 @@ void main() {
     syncAnimals();
     refreshPlots();
     let message = "\u0628\u062F\u0623 \u0627\u0644\u064A\u0648\u0645 " + game.day + ". \u0646\u0645\u062A " + grown + " \u0646\u0628\u062A\u0629 \u0648\u062D\u0635\u0644\u062A \u0639\u0644\u0649 " + produced + " \u0645\u0646\u062A\u062C \u062D\u064A\u0648\u0627\u0646\u064A.";
+    if (irrigationWatered) message += " \u0639\u0645\u0644 \u0646\u0638\u0627\u0645 \u0627\u0644\u0631\u064A \u0627\u0644\u0622\u0644\u064A \u0639\u0644\u0649 \u0633\u0642\u064A " + irrigationWatered + " \u0645\u062D\u0635\u0648\u0644\u0627\u064B.";
     if (weakened) message += " " + weakened + " \u0646\u0628\u062A\u0629 \u062A\u0648\u0642\u0651\u0641 \u0646\u0645\u0648\u0647\u0627 \u0628\u0633\u0628\u0628 \u0636\u0639\u0641 \u0627\u0644\u062A\u0631\u0628\u0629.";
     if (newWeeds) message += " \u0638\u0647\u0631\u062A " + newWeeds + " \u0628\u0642\u0639\u0629 \u0623\u0639\u0634\u0627\u0628.";
     say(message);
@@ -35841,6 +35861,55 @@ void main() {
     };
     render();
     save();
+  })();
+  (function installTerraToolsAndIrrigation() {
+    if (window.__terraToolsAndIrrigationInstalled || !host || !game) return;
+    const aside = document.querySelector("aside");
+    if (!aside) return;
+    window.__terraToolsAndIrrigationInstalled = true;
+    const section = document.createElement("section");
+    section.className = "panel terra-tools-panel";
+    section.setAttribute("aria-label", "\u062A\u0637\u0648\u064A\u0631 \u0627\u0644\u0623\u062F\u0648\u0627\u062A \u0648\u0627\u0644\u0631\u064A \u0627\u0644\u0622\u0644\u064A");
+    section.innerHTML = '<small class="eyebrow">\u0627\u0644\u0645\u0631\u062D\u0644\u0629 \u0627\u0644\u0631\u0627\u0628\u0639\u0629 \xB7 \u062A\u0637\u0648\u064A\u0631 \u0627\u0644\u0645\u0632\u0631\u0639\u0629</small><h3>\u{1F6E0}\uFE0F \u0627\u0644\u0623\u062F\u0648\u0627\u062A \u0648\u0627\u0644\u0631\u064A \u0627\u0644\u0622\u0644\u064A</h3><p class="terra-tools-intro">\u0627\u0633\u062A\u062B\u0645\u0631 \u0623\u0631\u0628\u0627\u062D\u0643 \u0644\u062A\u0642\u0644\u064A\u0644 \u0627\u0644\u0639\u0645\u0644 \u0627\u0644\u064A\u062F\u0648\u064A \u0648\u062A\u0633\u0631\u064A\u0639 \u062A\u062C\u0647\u064A\u0632 \u0627\u0644\u062A\u0631\u0628\u0629.</p><article class="terra-upgrade-card"><div><b>\u{1F4A7} \u0646\u0638\u0627\u0645 \u0627\u0644\u0631\u064A \u0627\u0644\u0622\u0644\u064A</b><small id="terraIrrigationInfo"></small></div><button type="button" data-terra-upgrade="irrigation"></button></article><article class="terra-upgrade-card"><div><b>\u267B\uFE0F \u0627\u0644\u0633\u0645\u0627\u062F \u0627\u0644\u0645\u062D\u0633\u0651\u0646</b><small id="terraFertilizerInfo"></small></div><button type="button" data-terra-upgrade="fertilizer"></button></article>';
+    const style = document.createElement("style");
+    style.textContent = ".terra-tools-panel{margin-top:12px}.terra-tools-intro{margin:6px 0 10px;color:#b7c6ad;font-size:10px;line-height:1.7}.terra-upgrade-card{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;padding:10px;border:1px solid #ffffff1c;border-radius:11px;background:#101b14}.terra-upgrade-card>div{display:grid;gap:4px;min-width:0}.terra-upgrade-card b{font-size:11px;color:#f0e4c6}.terra-upgrade-card small{font-size:9px;color:#b4c3aa;line-height:1.6}.terra-upgrade-card button{flex:0 0 auto;border:1px solid #a9c77b;border-radius:8px;padding:7px 9px;background:linear-gradient(#dcebb5,#a8c77c);color:#253a24;font:800 10px Tahoma,sans-serif;cursor:pointer}.terra-upgrade-card button:disabled{opacity:.65;cursor:default}";
+    document.head.appendChild(style);
+    aside.appendChild(section);
+    const costs = { irrigation: [250, 650], fertilizer: [180, 450] };
+    const limits = { irrigation: 2, fertilizer: 2 };
+    function level(key) {
+      return key === "irrigation" ? game.irrigationLevel : game.toolUpgrades.fertilizer;
+    }
+    function render() {
+      const irrigation = level("irrigation"), fertilizer = level("fertilizer");
+      section.querySelector("#terraIrrigationInfo").textContent = irrigation === 0 ? "\u0627\u0644\u0645\u0633\u062A\u0648\u0649 0: \u0631\u064A \u064A\u062F\u0648\u064A \u0641\u0642\u0637." : irrigation === 1 ? "\u0627\u0644\u0645\u0633\u062A\u0648\u0649 1: \u064A\u0633\u0642\u064A \u062D\u062A\u0649 12 \u0645\u062D\u0635\u0648\u0644\u0627\u064B \u062A\u0644\u0642\u0627\u0626\u064A\u0627\u064B \u0643\u0644 \u064A\u0648\u0645." : "\u0627\u0644\u0645\u0633\u062A\u0648\u0649 2: \u064A\u0633\u0642\u064A \u062C\u0645\u064A\u0639 \u0627\u0644\u0645\u062D\u0627\u0635\u064A\u0644 \u062A\u0644\u0642\u0627\u0626\u064A\u0627\u064B \u0643\u0644 \u064A\u0648\u0645.";
+      section.querySelector("#terraFertilizerInfo").textContent = "\u0627\u0644\u0645\u0633\u062A\u0648\u0649 " + fertilizer + ": \u0627\u0644\u0633\u0645\u0627\u062F \u064A\u0632\u064A\u062F \u0627\u0644\u062E\u0635\u0648\u0628\u0629 \u0628\u0645\u0642\u062F\u0627\u0631 " + terraCompostAmount(fertilizer) + " \u0646\u0642\u0637\u0629 \u0644\u0643\u0644 \u0627\u0633\u062A\u062E\u062F\u0627\u0645.";
+      for (const key of Object.keys(costs)) {
+        const button = section.querySelector('[data-terra-upgrade="' + key + '"]'), current = level(key), max = current >= limits[key];
+        button.disabled = max;
+        button.textContent = max ? "\u0645\u0643\u062A\u0645\u0644" : "\u062A\u0637\u0648\u064A\u0631 \xB7 " + costs[key][current] + " \u0630\u0647\u0628";
+      }
+    }
+    section.addEventListener("click", function(event) {
+      const button = event.target.closest("[data-terra-upgrade]");
+      if (!button) return;
+      const key = button.dataset.terraUpgrade, current = level(key);
+      if (!costs[key] || current >= limits[key]) return;
+      const cost = costs[key][current];
+      if (game.money < cost) {
+        say("\u062A\u062D\u062A\u0627\u062C \u0625\u0644\u0649 " + (cost - game.money) + " \u0630\u0647\u0628 \u0625\u0636\u0627\u0641\u064A \u0644\u0647\u0630\u0627 \u0627\u0644\u062A\u0637\u0648\u064A\u0631.");
+        return;
+      }
+      game.money -= cost;
+      if (key === "irrigation") game.irrigationLevel = current + 1;
+      else game.toolUpgrades.fertilizer = current + 1;
+      window.dispatchEvent(new CustomEvent("terra-farm-progression-action", { detail: { type: "tool_upgrade", upgrade: key, level: current + 1 } }));
+      save();
+      updateHud();
+      render();
+      say(key === "irrigation" ? "\u062A\u0645 \u062A\u0637\u0648\u064A\u0631 \u0646\u0638\u0627\u0645 \u0627\u0644\u0631\u064A \u0627\u0644\u0622\u0644\u064A. \u0633\u064A\u0639\u0645\u0644 \u0639\u0646\u062F \u0625\u0646\u0647\u0627\u0621 \u0643\u0644 \u064A\u0648\u0645." : "\u062A\u0645 \u062A\u062D\u0633\u064A\u0646 \u0627\u0644\u0633\u0645\u0627\u062F. \u0643\u0644 \u0627\u0633\u062A\u062E\u062F\u0627\u0645 \u0633\u064A\u0639\u064A\u062F \u062E\u0635\u0648\u0628\u0629 \u0623\u0643\u0628\u0631 \u0644\u0644\u062A\u0631\u0628\u0629.");
+    });
+    render();
   })();
 })();
 /*! Bundled license information:
