@@ -44,7 +44,7 @@ const animalTypes={
 };
 const seasons=[{name:'الربيع',icon:'🌷'},{name:'الصيف',icon:'☀️'},{name:'الخريف',icon:'🍂'},{name:'الشتاء',icon:'❄️'}];
 const weatherTypes=[{key:'sunny',name:'مشمس',icon:'☀️',temp:24},{key:'cloudy',name:'غائم',icon:'⛅',temp:19},{key:'rainy',name:'ممطر',icon:'🌧️',temp:16},{key:'windy',name:'عاصف',icon:'🌬️',temp:21}];
-const fresh=()=>({money:100,seeds:10,stock:0,stockValue:0,activeCrop:'wheat',fieldCrop:null,day:1,seasonIndex:0,weather:'sunny',animals:[],feed:0,compost:2,animalGoods:{eggs:0,milk:0,wool:0},cropInventory:{wheat:0,carrot:0,pumpkin:0},legacyStock:0,pomegranateOrchardOwned:false,cattleFarmOwned:false,buildingLevels:{farmhouse:1,barn:1,coop:1,orchard:0,cattle:0},cattleStatus:[],plots:Array.from({length:120},()=>({tilled:false,crop:false,water:0,age:0,kind:'wheat',fertility:100,weed:false}))});
+const fresh=()=>({money:100,seeds:10,stock:0,stockValue:0,activeCrop:'wheat',fieldCrop:null,day:1,seasonIndex:0,weather:'sunny',animals:[],feed:0,compost:2,animalGoods:{eggs:0,milk:0,wool:0},cropInventory:{wheat:0,carrot:0,pumpkin:0},legacyStock:0,pomegranateOrchardOwned:false,cattleFarmOwned:false,millOwned:false,bakeryOwned:false,flour:0,bread:0,buildingLevels:{farmhouse:1,barn:1,coop:1,orchard:0,cattle:0,mill:0,bakery:0},cattleStatus:[],plots:Array.from({length:120},()=>({tilled:false,crop:false,water:0,age:0,kind:'wheat',fertility:100,weed:false}))});
 let game=fresh();
 try{
  const saved=JSON.parse(localStorage.getItem('terra-verde-save')||'null');
@@ -61,21 +61,28 @@ const normalizedCropInventory=normalizeTerraCropInventory(game.cropInventory,gam
 game.animals=Array.isArray(game.animals)?game.animals.filter(a=>animalTypes[a.type]).map(a=>({...a,fedToday:!!a.fedToday})):[];
 game.pomegranateOrchardOwned=!!game.pomegranateOrchardOwned;
 game.cattleFarmOwned=!!game.cattleFarmOwned;
+game.millOwned=!!game.millOwned;
+game.bakeryOwned=!!game.bakeryOwned;
+game.flour=Number.isSafeInteger(game.flour)?Math.max(0,game.flour):0;
+game.bread=Number.isSafeInteger(game.bread)?Math.max(0,game.bread):0;
 const savedBuildingLevels=game.buildingLevels&&typeof game.buildingLevels==='object'?game.buildingLevels:{};
-game.buildingLevels={farmhouse:1,barn:1,coop:1,orchard:game.pomegranateOrchardOwned?1:0,cattle:game.cattleFarmOwned?1:0};
-for(const key of Object.keys(game.buildingLevels)){const level=Number(savedBuildingLevels[key]);if(Number.isInteger(level))game.buildingLevels[key]=Math.max((key==='orchard'&&!game.pomegranateOrchardOwned)||(key==='cattle'&&!game.cattleFarmOwned)?0:1,Math.min(5,level));}
+game.buildingLevels={farmhouse:1,barn:1,coop:1,orchard:game.pomegranateOrchardOwned?1:0,cattle:game.cattleFarmOwned?1:0,mill:game.millOwned?1:0,bakery:game.bakeryOwned?1:0};
+for(const key of Object.keys(game.buildingLevels)){const level=Number(savedBuildingLevels[key]);if(Number.isInteger(level)){const minimum=(key==='orchard'&&!game.pomegranateOrchardOwned)||(key==='cattle'&&!game.cattleFarmOwned)||(key==='mill'&&!game.millOwned)||(key==='bakery'&&!game.bakeryOwned)?0:1;game.buildingLevels[key]=Math.max(minimum,Math.min(5,level));}}
 game.day=Number.isInteger(game.day)&&game.day>0?game.day:1;
 game.seasonIndex=Number.isInteger(game.seasonIndex)?((game.seasonIndex%4)+4)%4:0;
 game.compost=Number.isFinite(game.compost)?Math.max(0,game.compost):2;
 game.feed=Number.isFinite(game.feed)?Math.max(0,game.feed):0;
 let mode='hoe',toastTimer=0,selectedCrop=crops[game.fieldCrop||game.activeCrop]?game.fieldCrop||game.activeCrop:'wheat';
 const farmBuildings=[];
-const FARM_BUILDING_DEFS={farmhouse:{label:'منزل المزارع',effect:'دخل يومي إضافي',baseCost:120},barn:{label:'الحظيرة',effect:'زيادة قيمة المحاصيل المباعة',baseCost:140},coop:{label:'بيت الدجاج',effect:'زيادة إنتاج البيض',baseCost:130},orchard:{label:'بستان الرمان',effect:'مكافآت أفضل من طلبات السوق',baseCost:180},cattle:{label:'حضيرة الأبقار',effect:'زيادة كمية الحليب المجموعة',baseCost:190}};
-function farmBuildingKey(name){if(name.includes('بستان'))return 'orchard';if(name.includes('أبقار'))return 'cattle';if(name.includes('الدجاج'))return 'coop';if(name.includes('الحظيرة'))return 'barn';return 'farmhouse'}
+const FARM_BUILDING_DEFS={farmhouse:{label:'منزل المزارع',effect:'دخل يومي إضافي',baseCost:120},barn:{label:'الحظيرة',effect:'زيادة قيمة المحاصيل المباعة',baseCost:140},coop:{label:'بيت الدجاج',effect:'زيادة إنتاج البيض',baseCost:130},orchard:{label:'بستان الرمان',effect:'مكافآت أفضل من طلبات السوق',baseCost:180},cattle:{label:'حضيرة الأبقار',effect:'زيادة كمية الحليب المجموعة',baseCost:190},mill:{label:'مطحنة الحبوب',effect:'تحويل 3 وحدات قمح إلى دقيق',baseCost:420},bakery:{label:'المخبز الريفي',effect:'تحويل الدقيق والبيض إلى خبز قابل للبيع',baseCost:560}};
+function farmBuildingKey(name){if(name.includes('مطحنة'))return 'mill';if(name.includes('مخبز'))return 'bakery';if(name.includes('بستان'))return 'orchard';if(name.includes('أبقار'))return 'cattle';if(name.includes('الدجاج'))return 'coop';if(name.includes('الحظيرة'))return 'barn';return 'farmhouse'}
 function registerFarmBuilding(group,name,subtitle,icon){const key=farmBuildingKey(name);group.userData.farmBuilding={key,name,subtitle,icon};farmBuildings.push(group)}
 function farmBuildingLevel(key){return Math.max(0,Math.min(5,Number(game.buildingLevels?.[key])||0))}
-function farmBuildingOwned(key){return key==='orchard'?game.pomegranateOrchardOwned:key==='cattle'?game.cattleFarmOwned:true}
+function farmBuildingOwned(key){return key==='orchard'?game.pomegranateOrchardOwned:key==='cattle'?game.cattleFarmOwned:key==='mill'?game.millOwned:key==='bakery'?game.bakeryOwned:true}
 function farmBuildingUpgradeCost(key){const level=farmBuildingLevel(key);return (FARM_BUILDING_DEFS[key]?.baseCost||150)+Math.max(0,level-1)*110}
+function buyFarmBuilding(key){const def=FARM_BUILDING_DEFS[key];if(!def||farmBuildingOwned(key))return;const cost=def.baseCost;if(game.money<cost){say('تحتاج إلى '+(cost-game.money)+' ذهب لشراء '+def.label+'.');return}game.money-=cost;if(key==='mill')game.millOwned=true;if(key==='bakery')game.bakeryOwned=true;game.buildingLevels[key]=1;updateHud();save();if(currentBuildingRoot)showBuilding(currentBuildingRoot);say('تم شراء '+def.label+'! أصبح جاهزاً للعمل.');}
+function useProductionBuilding(key){if(!farmBuildingOwned(key))return;if(key==='mill'){if(game.cropInventory.wheat<3){say('تحتاج إلى 3 وحدات قمح في المخزن لتشغيل المطحنة.');return}game.cropInventory.wheat-=3;game.stock=Math.max(0,game.stock-3);game.stockValue=Math.max(0,game.stockValue-24);game.flour+=1;say('تم طحن 3 وحدات قمح وإنتاج كيس دقيق واحد.')}else if(key==='bakery'){if(game.flour<2||game.animalGoods.eggs<1){say('لخبز دفعة تحتاج إلى كيسي دقيق وبيضة واحدة.');return}game.flour-=2;game.animalGoods.eggs-=1;game.bread+=2;say('تم خبز رغيفين طازجين.')}updateHud();save();if(currentBuildingRoot)showBuilding(currentBuildingRoot)}
+function sellBakeryBread(){if(!game.bread){say('لا يوجد خبز جاهز للبيع.');return}const quantity=game.bread,value=quantity*35;game.bread=0;game.money+=value;updateHud();save();if(currentBuildingRoot)showBuilding(currentBuildingRoot);say('بعت '+quantity+' رغيف خبز مقابل '+value+' ذهباً.')}
 function upgradeFarmBuilding(key){const def=FARM_BUILDING_DEFS[key],level=farmBuildingLevel(key);if(!def||!farmBuildingOwned(key)){say('يجب امتلاك المبنى أولاً قبل تطويره.');return}if(level>=5){say('وصل المبنى إلى أعلى مستوى تطوير.');return}const cost=farmBuildingUpgradeCost(key);if(game.money<cost){say('تحتاج إلى '+(cost-game.money)+' ذهب إضافي لتطوير '+def.label+'.');return}game.money-=cost;game.buildingLevels[key]=level+1;window.dispatchEvent(new CustomEvent('terra-farm-progression-action',{detail:{type:'building_upgrade',building:key,level:level+1}}));updateHud();save();if(currentBuildingRoot)showBuilding(currentBuildingRoot);say('تم تطوير '+def.label+' إلى المستوى '+(level+1)+'!');}
 const save=()=>{if(farmJob)return;if(typeof cattleActors!=='undefined')game.cattleStatus=cattleActors.map(c=>({fedDay:c.fedDay,milkReady:c.milkReady}));try{localStorage.setItem('terra-verde-save',JSON.stringify(game))}catch(e){console.warn('Save failed',e)}};
 const say=message=>{const el=$('#toast');if(!el)return;el.textContent=message;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),3400)};
@@ -1848,6 +1855,40 @@ function addCattleFarm(){
  return {ranch,sale};
 }
 
+/* Two additional production buildings: complete 3D structures with real saved production loops. */
+function addGrainMill(x,z){
+ const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);registerFarmBuilding(g,'مطحنة الحبوب','تشتريها لتحويل القمح المخزّن إلى دقيق يُستخدم في المخبز','🌾');
+ const plaster=mat('#d9c18c'),trim=mat('#75513a'),roof=mat('#9c5140'),metal=mat('#555b55');
+ box(g,4.35,.22,3.7,stone,0,.11,0);box(g,4.05,2.65,3.35,plaster,0,1.48,0);
+ for(const side of [-1,1]){const panel=box(g,4.35,.16,2.35,roof,0,3.15,side*.7);panel.rotation.x=side*.52;box(g,4.42,.12,.13,trim,0,2.48,side*1.58)}
+ box(g,.95,1.75,.09,trim,0,.98,1.7);box(g,.72,1.52,.05,woodLight,0,.93,1.76);
+ for(const side of [-1,1]){box(g,.82,.78,.08,trim,side*1.28,1.58,1.72);box(g,.64,.6,.035,mat('#a9c4b8'),side*1.28,1.58,1.77);box(g,.06,.68,.045,woodLight,side*1.28,1.58,1.8)}
+ /* Large mill wheel and eight spokes are unmistakable from the farm camera. */
+ const wheel=new THREE.Group();wheel.position.set(2.12,2.45,.25);wheel.rotation.y=Math.PI/2;g.add(wheel);
+ const rim=new THREE.Mesh(new THREE.TorusGeometry(.92,.105,8,32),trim);wheel.add(rim);
+ const hub=new THREE.Mesh(new THREE.CylinderGeometry(.22,.22,.28,12),metal);hub.rotation.x=Math.PI/2;wheel.add(hub);
+ for(let i=0;i<8;i++){const a=i*Math.PI/4;const spoke=box(wheel,.1,1.78,.12,woodLight,Math.cos(a)*.0,0,0);spoke.position.set(Math.cos(a)*.43,Math.sin(a)*.43,0);spoke.rotation.z=-a}
+ const chimney=box(g,.52,1.55,.52,mat('#8b715d'),-1.42,3.15,-.9);box(g,.72,.13,.72,stone,-1.42,3.96,-.9);
+ box(g,1.15,.12,.8,woodLight,0,.18,2.02);
+ return g;
+}
+function addCountryBakery(x,z){
+ const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);registerFarmBuilding(g,'المخبز الريفي','تستخدم الدقيق والبيض لصناعة الخبز وبيعه مقابل الذهب','🍞');
+ const wall=mat('#e9c995'),trim=mat('#744a32'),roof=mat('#a94f3c'),brick=mat('#a85c45');
+ box(g,4.55,.22,3.75,stone,0,.11,0);box(g,4.25,2.55,3.4,wall,0,1.42,0);
+ for(const side of [-1,1]){const slope=box(g,4.5,.17,2.3,roof,0,3.08,side*.72);slope.rotation.x=side*.5}
+ box(g,4.48,.12,.14,trim,0,2.43,1.62);box(g,.95,1.72,.09,trim,0,.98,1.73);box(g,.72,1.5,.05,woodLight,0,.95,1.79);
+ /* Working oven façade, stone counter, display shelf and baked loaves. */
+ box(g,1.48,1.12,.28,brick,1.28,.82,1.78);box(g,1.05,.72,.12,mat('#3e3028'),1.28,.82,1.96);
+ const ovenArch=new THREE.Mesh(new THREE.TorusGeometry(.48,.09,8,20,Math.PI),trim);ovenArch.position.set(1.28,1.22,2.02);g.add(ovenArch);
+ box(g,1.45,.16,.55,stone,-1.18,.92,1.88);box(g,1.42,.12,.5,woodLight,-1.18,1.08,1.88);
+ for(let i=0;i<3;i++){const loaf=sphere(g,.18,mat('#bd7b3f'),-.65+i*.48,1.28,1.88,1.35,.58,.72);loaf.rotation.z=(i-1)*.08}
+ const chimney=box(g,.62,1.9,.62,brick,1.38,3.18,-.88);box(g,.78,.14,.78,stone,1.38,4.16,-.88);
+ for(const side of [-1,1]){box(g,.12,1.8,.12,trim,side*1.9,.98,1.58);box(g,.15,.12,.22,woodLight,side*1.9,.12,1.58)}
+ const awning=box(g,2.15,.16,.95,roof,-.1,2.22,2.08);awning.rotation.x=-.12;
+ for(let i=0;i<5;i++)box(g,.06,.18,.08,i%2?mat('#f1dfb7'):trim,-1+i*.45,2.08,2.5);
+ return g;
+}
 /* A lived-in farmhouse with a porch, pitched roof, chimney and garden details. */
 /* Farmhouse yard: a stone well, stacked firewood, wheelbarrow and kitchen garden. */
 function addFarmhouseYard(){
@@ -2220,6 +2261,7 @@ function addFarmhouse(x,z){
 /* Keep the crop field clear: move the farmhouse and chicken facilities to the outer edge. */
 addChickenRun(22,-9.0);addFarmSupplies();addCoop(22,-12.8);
 addFarmhouse(-27,2.8);
+addGrainMill(-27,-8.8);addCountryBakery(-19.2,-8.8);
 const farmerActor=addFarmer();
 for(const [x,z,s,k] of [[-12,6,1.2,'oak'],[-11,2,.9,'golden'],[11,5,1.1,'pine'],[12,-1,.8,'oak'],[-8,8,.7,'pine'],[8,8,.8,'golden'],[-13,-4,.8,'oak'],[13,-6,.7,'pine'],[-15,11,1.15,'golden'],[15,11,1.05,'oak'],[-15,-9,.9,'pine'],[15,-9,1.1,'oak']])addTree(x,z,s,k);
 addFruitOrchard();
@@ -2980,13 +3022,16 @@ function action(index){const p=game.plots[index];if(!p)return;
 const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();let pointerDown=false,lastPlot=-1;
 const buildingCard=document.createElement('div');
 buildingCard.className='farm-building-card';buildingCard.setAttribute('role','dialog');buildingCard.setAttribute('aria-label','إدارة مبنى المزرعة');
-buildingCard.innerHTML='<span class="farm-building-icon">🏡</span><span class="farm-building-copy"><small>إدارة المبنى</small><strong></strong><em></em><span class="farm-building-level"></span><span class="farm-building-effect"></span><button type="button" class="farm-building-upgrade">ترقية المبنى</button></span><button type="button" class="farm-building-close" aria-label="إغلاق">×</button>';
+buildingCard.innerHTML='<span class="farm-building-icon">🏡</span><span class="farm-building-copy"><small>إدارة المبنى</small><strong></strong><em></em><span class="farm-building-level"></span><span class="farm-building-effect"></span><button type="button" class="farm-building-buy">شراء المبنى</button><button type="button" class="farm-building-action">تشغيل</button><button type="button" class="farm-building-sell">بيع الإنتاج</button><button type="button" class="farm-building-upgrade">ترقية المبنى</button></span><button type="button" class="farm-building-close" aria-label="إغلاق">×</button>';
 host.appendChild(buildingCard);
-const buildingStyle=document.createElement('style');buildingStyle.textContent='.farm-building-card{display:flex;align-items:flex-start;gap:12px;max-width:min(390px,calc(100vw - 24px));padding:15px 16px;border:2px solid #dfc27e;border-radius:17px;background:linear-gradient(145deg,#fff4d8,#ead3a1);box-shadow:0 12px 32px #0007;color:#5b472d;direction:rtl}.farm-building-copy{display:grid;gap:7px;min-width:0}.farm-building-copy strong{font-size:15px}.farm-building-copy em,.farm-building-effect{font-size:11px;line-height:1.6;font-style:normal;color:#80633d}.farm-building-level{font-weight:900;color:#477638}.farm-building-upgrade{padding:9px 12px;border:1px solid #638f43;border-radius:10px;background:linear-gradient(#a9d86f,#6ca84b);color:#fffced;font-weight:800;cursor:pointer}.farm-building-upgrade:disabled{opacity:.55;cursor:default}.farm-building-close{width:28px;height:28px;border:1px solid #c79a4e;border-radius:8px;background:#f7e5bd;color:#704d2b;cursor:pointer}';document.head.appendChild(buildingStyle);
+const buildingStyle=document.createElement('style');buildingStyle.textContent='.farm-building-card{display:flex;align-items:flex-start;gap:12px;max-width:min(390px,calc(100vw - 24px));padding:15px 16px;border:2px solid #dfc27e;border-radius:17px;background:linear-gradient(145deg,#fff4d8,#ead3a1);box-shadow:0 12px 32px #0007;color:#5b472d;direction:rtl}.farm-building-copy{display:grid;gap:7px;min-width:0}.farm-building-copy strong{font-size:15px}.farm-building-copy em,.farm-building-effect{font-size:11px;line-height:1.6;font-style:normal;color:#80633d}.farm-building-level{font-weight:900;color:#477638}.farm-building-upgrade,.farm-building-buy,.farm-building-action,.farm-building-sell{padding:9px 12px;border:1px solid #638f43;border-radius:10px;background:linear-gradient(#a9d86f,#6ca84b);color:#fffced;font-weight:800;cursor:pointer}.farm-building-buy{background:linear-gradient(#e9bd69,#b77b32);border-color:#9a672e}.farm-building-sell{background:linear-gradient(#8bb9d1,#4c839f);border-color:#3e708a}.farm-building-upgrade:disabled{opacity:.55;cursor:default}.farm-building-close{width:28px;height:28px;border:1px solid #c79a4e;border-radius:8px;background:#f7e5bd;color:#704d2b;cursor:pointer}';document.head.appendChild(buildingStyle);
 let currentBuildingRoot=null;
 buildingCard.querySelector('.farm-building-close').addEventListener('click',()=>buildingCard.classList.remove('visible'));
 buildingCard.querySelector('.farm-building-upgrade').addEventListener('click',()=>{if(currentBuildingRoot?.userData?.farmBuilding)upgradeFarmBuilding(currentBuildingRoot.userData.farmBuilding.key)});
-function showBuilding(building){const data=building.userData.farmBuilding;if(!data)return;currentBuildingRoot=building;const key=data.key||farmBuildingKey(data.name),def=FARM_BUILDING_DEFS[key],level=farmBuildingLevel(key),owned=farmBuildingOwned(key);buildingCard.querySelector('.farm-building-icon').textContent=data.icon;buildingCard.querySelector('strong').textContent=data.name;buildingCard.querySelector('em').textContent=data.subtitle;buildingCard.querySelector('.farm-building-level').textContent=owned?'المستوى '+level+' / 5':'مبنى غير مملوك';buildingCard.querySelector('.farm-building-effect').textContent=owned?'ميزة التطوير: '+def.effect+' · '+(key==='farmhouse'?(level-1)*8+' ذهب/يوم':key==='barn'?(level-1)*6+'% قيمة إضافية':key==='coop'?'إنتاج بيض إضافي كل مستويين':key==='orchard'?(level-1)*5+'% مكافأة سوق إضافية':(level-1)*10+'% حليب إضافي'):'اشترِ العقار أولاً لفتح التطويرات.';const button=buildingCard.querySelector('.farm-building-upgrade');button.hidden=!owned;button.disabled=level>=5;button.textContent=level>=5?'اكتمل التطوير':'ترقية إلى المستوى '+(level+1)+' · '+farmBuildingUpgradeCost(key)+' ذهب';buildingCard.classList.add('visible')}
+buildingCard.querySelector('.farm-building-buy').addEventListener('click',()=>{if(currentBuildingRoot?.userData?.farmBuilding)buyFarmBuilding(currentBuildingRoot.userData.farmBuilding.key)});
+buildingCard.querySelector('.farm-building-action').addEventListener('click',()=>{if(currentBuildingRoot?.userData?.farmBuilding)useProductionBuilding(currentBuildingRoot.userData.farmBuilding.key)});
+buildingCard.querySelector('.farm-building-sell').addEventListener('click',sellBakeryBread);
+function showBuilding(building){const data=building.userData.farmBuilding;if(!data)return;currentBuildingRoot=building;const key=data.key||farmBuildingKey(data.name),def=FARM_BUILDING_DEFS[key],level=farmBuildingLevel(key),owned=farmBuildingOwned(key);buildingCard.querySelector('.farm-building-icon').textContent=data.icon;buildingCard.querySelector('strong').textContent=data.name;buildingCard.querySelector('em').textContent=data.subtitle;buildingCard.querySelector('.farm-building-level').textContent=owned?'المستوى '+level+' / 5':'غير مملوك · السعر '+def.baseCost+' ذهب';let details=owned?'ميزة المبنى: '+def.effect:'اشترِ المبنى لفتح وظيفته الفعلية.';if(key==='mill'&&owned)details+=' · القمح: '+game.cropInventory.wheat+' · الدقيق: '+game.flour;if(key==='bakery'&&owned)details+=' · الدقيق: '+game.flour+' · البيض: '+game.animalGoods.eggs+' · الخبز: '+game.bread;buildingCard.querySelector('.farm-building-effect').textContent=details;const buy=buildingCard.querySelector('.farm-building-buy'),action=buildingCard.querySelector('.farm-building-action'),sell=buildingCard.querySelector('.farm-building-sell'),upgrade=buildingCard.querySelector('.farm-building-upgrade');buy.hidden=owned;buy.textContent='شراء مقابل '+def.baseCost+' ذهب';action.hidden=!owned||!['mill','bakery'].includes(key);action.textContent=key==='mill'?'طحن 3 قمح ← كيس دقيق':'خبز دفعة (2 دقيق + بيضة)';sell.hidden=!owned||key!=='bakery'||game.bread===0;sell.textContent='بيع '+game.bread+' رغيف · '+(game.bread*35)+' ذهب';upgrade.hidden=!owned||['mill','bakery'].includes(key);upgrade.disabled=level>=5;upgrade.textContent=level>=5?'اكتمل التطوير':'ترقية إلى المستوى '+(level+1)+' · '+farmBuildingUpgradeCost(key)+' ذهب';buildingCard.classList.add('visible')}
 /* One-click whole-field interaction: the entire square farm is one work area. */
 const selectedPlots=new Set(),selectionVisuals=[];
 const farmActionPanel=document.createElement('div');
