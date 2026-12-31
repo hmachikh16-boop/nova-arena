@@ -77,3 +77,13 @@ assert.doesNotMatch(engine, /applyRuntimeUpdate|window\.location\.reload/, 'farm
 assert.match(main, /ستُفعّل تلقائيًا عند فتح اللعبة القادم/, 'the updater must explain automatic next-launch activation');
 assert.match(main, /current-runtime\.json/, 'the verified runtime pointer must remain the activation source');
 console.log('Farm runtime automatic activation regression checks passed');
+
+
+// 3D gameplay-only changes must publish the live runtime, not rebuild the Windows installer.
+const runtimeWorkflow = fs.readFileSync('.github/workflows/publish-runtime.yml','utf8');
+assert.match(runtimeWorkflow,/paths:[\s\S]*- '3d\/farm3d\.js'[\s\S]*- '3d\/farm3d\.css'/,'3D gameplay changes must trigger live runtime publishing');
+assert.doesNotMatch(workflow,/      - '3d\/farm3d\.js'/,'3D gameplay changes must not trigger a Windows installer rebuild');
+assert.doesNotMatch(workflow,/      - '3d\/farm3d\.css'/,'3D style changes must not trigger a Windows installer rebuild');
+assert.match(packageJsonVersion(),'0.4.11','desktop installer version must be incremented for auto-updater clients');
+function packageJsonVersion(){return JSON.parse(fs.readFileSync('package.json','utf8')).version;}
+console.log('Runtime-only deployment and installer version regression checks passed');
