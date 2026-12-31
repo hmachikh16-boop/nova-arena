@@ -4111,7 +4111,7 @@ function createTerraLandPlots(existing,count){
   const level=game.landExpansion.level,button=panel.querySelector('#terraLandUnlock');
   panel.querySelector('#terraLandLevel').textContent=level+'/2';
   panel.querySelector('#terraLandPlots').textContent=game.plots.length;
-  panel.querySelector('#terraLandDescription').textContent=level===0?'افتح القطعة الشرقية الأولى لتحصل على 60 حوضاً زراعياً جديداً ومساراً حجرياً يصل إليها.':level===1?'القطعة الأولى مفتوحة. افتح القطعة الثانية لتحصل على 60 حوضاً إضافياً.':'تم فتح كامل الأراضي الإضافية: 120 حوضاً جديداً.';
+  panel.querySelector('#terraLandDescription').textContent=level===0?'افتح قطعة الأرض الأولى لتحصل على 60 حوضاً زراعياً جديداً ومساراً حجرياً يصل إليها.':level===1?'القطعة الأولى مفتوحة. افتح القطعة الثانية لتحصل على 60 حوضاً إضافياً.':'تم فتح كامل الأراضي الإضافية: 120 حوضاً جديداً.';
   button.disabled=level>=2;
   button.textContent=level>=2?'كل الأراضي مفتوحة':'فتح قطعة أرض · '+(level===0?'1,500':'4,000')+' ذهب';
  }
