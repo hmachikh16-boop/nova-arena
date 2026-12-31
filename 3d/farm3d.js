@@ -4096,8 +4096,9 @@ function createTerraLandPlots(existing,count){
    for(const x of [x0-.45,x0+12.25]){box(parcelGroup,.12,.78,.12,postMat,x,.39,z);if(i<7)box(parcelGroup,.08,.09,1.22,fenceMat,x,.52,z)}
   }
   // A walkable stepping-stone lane physically connects the new fields to the original farm.
-  const stone=mat('#b5ad91');
-  for(let i=0;i<12;i++){const t=i/11,x=-8.4-t*16.1,z=7.2+t*7.2;const slab=box(parcelGroup,.78,.11,.62,stone,x,.075,z);slab.rotation.y=-.38}
+  if(level===1){const stone=mat('#b5ad91');
+   for(let i=0;i<12;i++){const t=i/11,x=-8.4-t*16.1,z=7.2+t*7.2;const slab=box(parcelGroup,.78,.11,.62,stone,x,.075,z);slab.rotation.y=-.38}
+  }
   for(let index=first;index<last;index++){
    const local=index-first,col=(local%10),row=Math.floor(local/10);
    const group=new THREE.Group();group.position.set(x0+.72+col*1.18,0,z0+.68+row*1.35);parcelGroup.add(group);
