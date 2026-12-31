@@ -70,11 +70,11 @@ function harvestTerraFruitOrchard(raw){
  state.fruit={apple:0,olive:0};
  return {state,harvested,total:harvested.apple+harvested.olive};
 }
-const fresh=()=>({money:100,seeds:10,stock:0,stockValue:0,activeCrop:'wheat',fieldCrop:null,day:1,seasonIndex:0,weather:'sunny',animals:[],feed:0,compost:2,animalGoods:{eggs:0,milk:0,wool:0},cropInventory:{wheat:0,carrot:0,pumpkin:0},legacyStock:0,pomegranateOrchardOwned:false,cattleFarmOwned:false,millOwned:false,bakeryOwned:false,dairyOwned:false,oilPressOwned:false,jamKitchenOwned:false,pomegranates:0,products:{cheese:0,pumpkinOil:0,jam:0},flour:0,bread:0,buildingLevels:{farmhouse:1,barn:1,coop:1,orchard:0,cattle:0,mill:0,bakery:0,dairy:0,oilPress:0,jamKitchen:0},cattleStatus:[],plots:Array.from({length:120},()=>({tilled:false,crop:false,water:0,age:0,kind:'wheat',fertility:100,weed:false}))});
+const fresh=()=>({money:100,seeds:10,stock:0,stockValue:0,activeCrop:'wheat',fieldCrop:null,day:1,seasonIndex:0,weather:'sunny',animals:[],feed:0,compost:2,animalGoods:{eggs:0,milk:0,wool:0},cropInventory:{wheat:0,carrot:0,pumpkin:0},legacyStock:0,pomegranateOrchardOwned:false,cattleFarmOwned:false,millOwned:false,bakeryOwned:false,dairyOwned:false,oilPressOwned:false,jamKitchenOwned:false,pomegranates:0,products:{cheese:0,pumpkinOil:0,jam:0},flour:0,bread:0,buildingLevels:{farmhouse:1,barn:1,coop:1,orchard:0,cattle:0,mill:0,bakery:0,dairy:0,oilPress:0,jamKitchen:0},cattleStatus:[],landExpansion:{level:0},plots:Array.from({length:120},()=>({tilled:false,crop:false,water:0,age:0,kind:'wheat',fertility:100,weed:false}))});
 let game=fresh();
 try{
  const saved=JSON.parse(localStorage.getItem('terra-verde-save')||'null');
- if(saved&&Array.isArray(saved.plots)&&(saved.plots.length===80||saved.plots.length===120)){
+ if(saved&&Array.isArray(saved.plots)&&saved.plots.length>=80&&saved.plots.length<=240){
   game={...fresh(),...saved,animalGoods:{eggs:0,milk:0,wool:0,...(saved.animalGoods||{})},
    plots:saved.plots.map(p=>({...{tilled:false,crop:false,water:0,age:0,kind:'wheat',fertility:100,weed:false},...p,
     crop:!!p.crop,water:p.water?1:0,age:Number.isFinite(p.age)?p.age:0,kind:crops[p.kind]?p.kind:'wheat',
@@ -110,6 +110,10 @@ game.seasonIndex=Number.isInteger(game.seasonIndex)?((game.seasonIndex%4)+4)%4:0
 game.compost=Number.isFinite(game.compost)?Math.max(0,game.compost):2;
 game.feed=Number.isFinite(game.feed)?Math.max(0,game.feed):0;
 const normalizedFruitOrchard=normalizeTerraFruitOrchard(game.fruitOrchard);game.fruitOrchard=normalizedFruitOrchard;
+game.landExpansion=normalizeTerraLandExpansion(game.landExpansion);
+const expectedFarmPlots=120+game.landExpansion.level*60;
+while(game.plots.length<expectedFarmPlots)game.plots.push({tilled:false,crop:false,water:0,age:0,kind:'wheat',fertility:100,weed:false});
+game.plots=game.plots.slice(0,expectedFarmPlots);
 let mode='hoe',toastTimer=0,selectedCrop=crops[game.fieldCrop||game.activeCrop]?game.fieldCrop||game.activeCrop:'wheat';
 const farmBuildings=[];
 const FARM_BUILDING_DEFS={farmhouse:{label:'منزل المزارع',effect:'دخل يومي إضافي',baseCost:120},barn:{label:'الحظيرة',effect:'زيادة قيمة المحاصيل المباعة',baseCost:140},coop:{label:'بيت الدجاج',effect:'زيادة إنتاج البيض',baseCost:130},orchard:{label:'بستان الرمان',effect:'إنتاج رمان يومي لمطبخ المربى',baseCost:180},cattle:{label:'حضيرة الأبقار',effect:'زيادة كمية الحليب المجموعة',baseCost:190},mill:{label:'مطحنة الحبوب',effect:'تحويل 3 وحدات قمح إلى دقيق',baseCost:420},bakery:{label:'المخبز الريفي',effect:'تحويل الدقيق والبيض إلى خبز قابل للبيع',baseCost:560},dairy:{label:'معمل الألبان',effect:'تحويل الحليب إلى جبن قابل للبيع',baseCost:480},oilPress:{label:'معصرة الزيوت',effect:'استخراج زيت بذور القرع من المحصول',baseCost:460},jamKitchen:{label:'مطبخ المربى',effect:'تحويل الرمان إلى مربى قابل للبيع',baseCost:440}};
@@ -4060,3 +4064,73 @@ function deliverTerraTradeContract(raw,contract,inventory){
  render();
 })();
 
+
+/* Terra Verde phase seven: unlockable land parcels with persistent new farm plots. */
+function normalizeTerraLandExpansion(raw){
+ const level=raw&&Number.isInteger(raw.level)?Math.max(0,Math.min(2,raw.level)):0;
+ return {level};
+}
+function createTerraLandPlots(existing,count){
+ const base=Array.isArray(existing)?existing.length:0,total=Math.max(0,Math.min(120,Number.isInteger(count)?count:0));
+ return Array.from({length:total},(_,i)=>({id:base+i,tilled:false,crop:false,water:0,age:0,kind:'wheat',fertility:100,weed:false}));
+}
+(function installTerraLandExpansion(){
+ if(window.__terraLandExpansionInstalled||!host||!game)return;
+ const aside=document.querySelector('aside');if(!aside)return;
+ window.__terraLandExpansionInstalled=true;
+ const parcelGroup=new THREE.Group();parcelGroup.name='terra-unlocked-farmland';grid.add(parcelGroup);
+ const cellWidth=(FIELD_HALF_SIZE*2)/12,cellDepth=(FIELD_HALF_SIZE*2)/10;
+ const startIndex=120;
+ function addParcelVisuals(level){
+  const first=startIndex+(level-1)*60,last=startIndex+level*60;
+  const x0=-25.5,z0=14.2;
+  const groundPatch=new THREE.Mesh(new THREE.BoxGeometry(13.4,.12,9.7),soil);
+  groundPatch.position.set(x0+6.05,.018,z0+3.85);groundPatch.receiveShadow=true;parcelGroup.add(groundPatch);
+  const fenceMat=mat('#795638'),postMat=mat('#a67b4c');
+  for(let i=0;i<11;i++){
+   const x=x0+i*1.22;
+   for(const z of [z0-.45,z0+9.25]){box(parcelGroup,.12,.78,.12,postMat,x,.39,z);if(i<10)box(parcelGroup,1.22,.09,.08,fenceMat,x+.61,.52,z)}
+  }
+  for(let i=0;i<8;i++){
+   const z=z0+i*1.22;
+   for(const x of [x0-.45,x0+12.25]){box(parcelGroup,.12,.78,.12,postMat,x,.39,z);if(i<7)box(parcelGroup,.08,.09,1.22,fenceMat,x,.52,z)}
+  }
+  // A walkable stepping-stone lane physically connects the new fields to the original farm.
+  const stone=mat('#b5ad91');
+  for(let i=0;i<12;i++){const t=i/11,x=-8.4-t*16.1,z=7.2+t*7.2;const slab=box(parcelGroup,.78,.11,.62,stone,x,.075,z);slab.rotation.y=-.38}
+  for(let index=first;index<last;index++){
+   const local=index-startIndex,col=(local%10),row=Math.floor(local/10);
+   const group=new THREE.Group();group.position.set(x0+.72+col*1.18,0,z0+.68+row*1.35);parcelGroup.add(group);
+   const tile=new THREE.Mesh(new THREE.BoxGeometry(1.12,.045,1.28),soil);tile.position.y=.075;tile.receiveShadow=true;group.add(tile);
+   const edge=new THREE.Mesh(new THREE.BoxGeometry(1.14,.025,1.30),mat('#806044'));edge.position.y=.045;group.add(edge);
+   plotViews[index]={group,row:-1};cropViews[index]=null;waterViews[index]=null;
+  }
+ }
+ function render(){
+  const level=game.landExpansion.level,button=panel.querySelector('#terraLandUnlock');
+  panel.querySelector('#terraLandLevel').textContent=level+'/2';
+  panel.querySelector('#terraLandPlots').textContent=game.plots.length;
+  panel.querySelector('#terraLandDescription').textContent=level===0?'افتح القطعة الشرقية الأولى لتحصل على 60 حوضاً زراعياً جديداً ومساراً حجرياً يصل إليها.':level===1?'القطعة الأولى مفتوحة. افتح القطعة الثانية لتحصل على 60 حوضاً إضافياً.':'تم فتح كامل الأراضي الإضافية: 120 حوضاً جديداً.';
+  button.disabled=level>=2;
+  button.textContent=level>=2?'كل الأراضي مفتوحة':'فتح قطعة أرض · '+(level===0?'1,500':'4,000')+' ذهب';
+ }
+ const panel=document.createElement('section');panel.className='panel terra-land-expansion-panel';
+ panel.setAttribute('aria-label','توسيع الأراضي الزراعية');
+ panel.innerHTML='<small class="eyebrow">المرحلة السابعة · توسيع الجزيرة</small><h3>🗺️ الأراضي الجديدة</h3><div class="terra-land-stats"><span>مستوى التوسع <b id="terraLandLevel">0/2</b></span><span>الأحواض المتاحة <b id="terraLandPlots">120</b></span></div><p id="terraLandDescription"></p><button id="terraLandUnlock" type="button">فتح قطعة أرض · 1,500 ذهب</button><small>كل قطعة تضيف 60 حوضاً زراعياً فعلياً إلى الحقل، وتحفظ حالة كل حوض مع تقدمك.</small>';
+ const style=document.createElement('style');style.textContent='.terra-land-expansion-panel{margin-top:12px}.terra-land-expansion-panel p,.terra-land-expansion-panel small{font-size:10px;line-height:1.8;color:#b8c5ac}.terra-land-stats{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0}.terra-land-stats span{padding:9px;border-radius:8px;background:#142219;color:#eee4c9;font-size:10px}.terra-land-stats b{display:block;color:#c6df9d;font-size:15px}.terra-land-expansion-panel button{width:100%;min-height:36px;margin:6px 0;padding:7px;border:1px solid #a8bd80;border-radius:8px;background:#dce9c2;color:#30452a;font:700 11px Tahoma,Arial,sans-serif;cursor:pointer}.terra-land-expansion-panel button:disabled{opacity:.5;cursor:default}';
+ document.head.appendChild(style);aside.appendChild(panel);
+ if(game.landExpansion.level)addParcelVisuals(game.landExpansion.level);
+ panel.addEventListener('click',event=>{
+  if(!event.target.closest('#terraLandUnlock'))return;
+  const level=game.landExpansion.level;if(level>=2)return;
+  const cost=level===0?1500:4000;
+  if(game.money<cost){say('تحتاج إلى '+(cost-game.money)+' ذهب لفتح قطعة الأرض.');return}
+  game.money-=cost;game.landExpansion.level=level+1;
+  const newPlots=createTerraLandPlots(game.plots,60);game.plots.push(...newPlots);
+  addParcelVisuals(game.landExpansion.level);
+  window.dispatchEvent(new CustomEvent('terra-farm-progression-action',{detail:{type:'land_expansion',level:game.landExpansion.level,plots:60}}));
+  refreshPlots();updateHud();save();render();
+  say('تم فتح قطعة أرض جديدة! أضيف 60 حوضاً زراعياً إلى مزرعتك.');
+ });
+ render();
+})();
