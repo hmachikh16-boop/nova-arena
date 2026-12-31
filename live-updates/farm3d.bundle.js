@@ -30246,11 +30246,11 @@ void main() {
     state.fruit = { apple: 0, olive: 0 };
     return { state, harvested, total: harvested.apple + harvested.olive };
   }
-  var fresh = () => ({ money: 100, seeds: 10, stock: 0, stockValue: 0, activeCrop: "wheat", fieldCrop: null, day: 1, seasonIndex: 0, weather: "sunny", animals: [], feed: 0, compost: 2, animalGoods: { eggs: 0, milk: 0, wool: 0 }, cropInventory: { wheat: 0, carrot: 0, pumpkin: 0 }, legacyStock: 0, pomegranateOrchardOwned: false, cattleFarmOwned: false, millOwned: false, bakeryOwned: false, dairyOwned: false, oilPressOwned: false, jamKitchenOwned: false, pomegranates: 0, products: { cheese: 0, pumpkinOil: 0, jam: 0 }, flour: 0, bread: 0, buildingLevels: { farmhouse: 1, barn: 1, coop: 1, orchard: 0, cattle: 0, mill: 0, bakery: 0, dairy: 0, oilPress: 0, jamKitchen: 0 }, cattleStatus: [], plots: Array.from({ length: 120 }, () => ({ tilled: false, crop: false, water: 0, age: 0, kind: "wheat", fertility: 100, weed: false })) });
+  var fresh = () => ({ money: 100, seeds: 10, stock: 0, stockValue: 0, activeCrop: "wheat", fieldCrop: null, day: 1, seasonIndex: 0, weather: "sunny", animals: [], feed: 0, compost: 2, animalGoods: { eggs: 0, milk: 0, wool: 0 }, cropInventory: { wheat: 0, carrot: 0, pumpkin: 0 }, legacyStock: 0, pomegranateOrchardOwned: false, cattleFarmOwned: false, millOwned: false, bakeryOwned: false, dairyOwned: false, oilPressOwned: false, jamKitchenOwned: false, pomegranates: 0, products: { cheese: 0, pumpkinOil: 0, jam: 0 }, flour: 0, bread: 0, buildingLevels: { farmhouse: 1, barn: 1, coop: 1, orchard: 0, cattle: 0, mill: 0, bakery: 0, dairy: 0, oilPress: 0, jamKitchen: 0 }, cattleStatus: [], landExpansion: { level: 0 }, plots: Array.from({ length: 120 }, () => ({ tilled: false, crop: false, water: 0, age: 0, kind: "wheat", fertility: 100, weed: false })) });
   var game = fresh();
   try {
     const saved = JSON.parse(localStorage.getItem("terra-verde-save") || "null");
-    if (saved && Array.isArray(saved.plots) && (saved.plots.length === 80 || saved.plots.length === 120)) {
+    if (saved && Array.isArray(saved.plots) && saved.plots.length >= 80 && saved.plots.length <= 240) {
       game = {
         ...fresh(),
         ...saved,
@@ -30326,6 +30326,10 @@ void main() {
   game.feed = Number.isFinite(game.feed) ? Math.max(0, game.feed) : 0;
   var normalizedFruitOrchard = normalizeTerraFruitOrchard(game.fruitOrchard);
   game.fruitOrchard = normalizedFruitOrchard;
+  game.landExpansion = normalizeTerraLandExpansion(game.landExpansion);
+  var expectedFarmPlots = 120 + game.landExpansion.level * 60;
+  while (game.plots.length < expectedFarmPlots) game.plots.push({ tilled: false, crop: false, water: 0, age: 0, kind: "wheat", fertility: 100, weed: false });
+  game.plots = game.plots.slice(0, expectedFarmPlots);
   var mode = "hoe";
   var toastTimer = 0;
   var selectedCrop = crops[game.fieldCrop || game.activeCrop] ? game.fieldCrop || game.activeCrop : "wheat";
@@ -36068,6 +36072,243 @@ void main() {
       oldHud();
       render();
     };
+    render();
+  })();
+  function normalizeTerraLogistics(raw) {
+    const source = raw && typeof raw === "object" ? raw : {};
+    const count = (value) => Number.isSafeInteger(value) ? Math.max(0, Math.min(9999, value)) : 0;
+    const job = source.job && typeof source.job === "object" && ["premiumCrate", "honeyCrate"].includes(source.job.recipe) ? { recipe: source.job.recipe, daysLeft: Math.max(0, Math.min(2, count(source.job.daysLeft))) } : null;
+    return { version: 1, completed: count(source.completed), premiumCrates: count(source.premiumCrates), honeyCrates: count(source.honeyCrates), job };
+  }
+  function startTerraPackingJob(raw, recipe, inventory) {
+    const state = normalizeTerraLogistics(raw), goods = inventory && typeof inventory === "object" ? inventory : {};
+    if (state.job) return { ok: false, reason: "busy", state };
+    const recipes = {
+      premiumCrate: { inputs: { bread: 2, cheese: 1 }, days: 2, output: "premiumCrates" },
+      honeyCrate: { inputs: { jam: 1, honey: 2 }, days: 1, output: "honeyCrates" }
+    };
+    const selected = recipes[recipe];
+    if (!selected) return { ok: false, reason: "recipe", state };
+    for (const key of Object.keys(selected.inputs)) if (!Number.isSafeInteger(goods[key]) || goods[key] < selected.inputs[key]) return { ok: false, reason: "ingredients", state };
+    for (const key of Object.keys(selected.inputs)) goods[key] -= selected.inputs[key];
+    state.job = { recipe, daysLeft: selected.days };
+    return { ok: true, state, consumed: selected.inputs };
+  }
+  function advanceTerraPackingJob(raw) {
+    const state = normalizeTerraLogistics(raw);
+    if (!state.job) return { state, finished: null };
+    state.job.daysLeft = Math.max(0, state.job.daysLeft - 1);
+    if (state.job.daysLeft > 0) return { state, finished: null };
+    const recipe = state.job.recipe, output = recipe === "premiumCrate" ? "premiumCrates" : "honeyCrates";
+    state[output] = Math.min(9999, state[output] + 1);
+    state.job = null;
+    return { state, finished: recipe };
+  }
+  function deliverTerraTradeContract(raw, contract, inventory) {
+    const state = normalizeTerraLogistics(raw), goods = inventory && typeof inventory === "object" ? inventory : {};
+    if (!contract || !["premiumCrates", "honeyCrates"].includes(contract.item) || !Number.isSafeInteger(contract.quantity) || contract.quantity < 1) return { ok: false, reason: "contract", state };
+    if (!Number.isSafeInteger(goods[contract.item]) || goods[contract.item] < contract.quantity) return { ok: false, reason: "shortage", state };
+    if (!Number.isSafeInteger(contract.reward) || contract.reward < 0) return { ok: false, reason: "reward", state };
+    goods[contract.item] -= contract.quantity;
+    state.completed = Math.min(9999, state.completed + 1);
+    return { ok: true, state, reward: contract.reward, delivered: contract.quantity };
+  }
+  (function installTerraTradeLogistics() {
+    if (window.__terraTradeLogisticsInstalled || !host || !game) return;
+    const aside = document.querySelector("aside");
+    if (!aside) return;
+    window.__terraTradeLogisticsInstalled = true;
+    game.tradeLogistics = normalizeTerraLogistics(game.tradeLogistics);
+    const state = () => game.tradeLogistics;
+    const panel = document.createElement("section");
+    panel.className = "panel terra-logistics-panel";
+    panel.setAttribute("aria-label", "\u0627\u0644\u0645\u0635\u0646\u0639 \u0648\u0627\u0644\u0639\u0642\u0648\u062F \u0648\u0627\u0644\u0634\u062D\u0646");
+    panel.innerHTML = '<small class="eyebrow">\u0627\u0644\u0645\u0631\u062D\u0644\u0629 \u0627\u0644\u0633\u0627\u062F\u0633\u0629 \xB7 \u0627\u0644\u062A\u0635\u0646\u064A\u0639 \u0648\u0627\u0644\u062A\u062C\u0627\u0631\u0629</small><h3>\u{1F3ED} \u0648\u0631\u0634\u0629 \u0627\u0644\u062A\u0639\u0628\u0626\u0629 \u0648\u0627\u0644\u0634\u062D\u0646</h3><p class="terra-logistics-intro">\u062D\u0648\u0651\u0644 \u0627\u0644\u0645\u0646\u062A\u062C\u0627\u062A \u0627\u0644\u062C\u0627\u0647\u0632\u0629 \u0625\u0644\u0649 \u0635\u0646\u0627\u062F\u064A\u0642 \u062A\u062C\u0627\u0631\u064A\u0629\u060C \u0627\u0646\u062A\u0638\u0631 \u0627\u0643\u062A\u0645\u0627\u0644 \u0627\u0644\u062A\u0635\u0646\u064A\u0639\u060C \u062B\u0645 \u0633\u0644\u0651\u0645 \u0627\u0644\u0639\u0642\u0648\u062F \u0644\u062A\u062D\u0635\u0644 \u0639\u0644\u0649 \u0645\u0643\u0627\u0641\u0622\u062A \u0623\u0643\u0628\u0631.</p><div class="terra-logistics-stats"><span>\u{1F4E6} \u0635\u0646\u0627\u062F\u064A\u0642 \u0641\u0627\u062E\u0631\u0629 <b id="terraPremiumCrates">0</b></span><span>\u{1F36F} \u0635\u0646\u0627\u062F\u064A\u0642 \u0627\u0644\u0639\u0633\u0644 <b id="terraHoneyCrates">0</b></span><span>\u{1F69A} \u0639\u0642\u0648\u062F \u0645\u0643\u062A\u0645\u0644\u0629 <b id="terraContractsDone">0</b></span></div><div class="terra-logistics-job" id="terraPackingStatus"></div><div class="terra-logistics-actions"><button type="button" data-terra-pack="premiumCrate">\u062A\u0635\u0646\u064A\u0639 \u0635\u0646\u062F\u0648\u0642 \u0641\u0627\u062E\u0631 \xB7 2 \u062E\u0628\u0632 + \u062C\u0628\u0646</button><button type="button" data-terra-pack="honeyCrate">\u062A\u0635\u0646\u064A\u0639 \u0635\u0646\u062F\u0648\u0642 \u0639\u0633\u0644 \xB7 \u0645\u0631\u0628\u0649 + 2 \u0639\u0633\u0644</button></div><div class="terra-contract-card"><b id="terraContractName"></b><p id="terraContractDetails"></p><button type="button" id="terraContractDeliver">\u{1F69A} \u062A\u0633\u0644\u064A\u0645 \u0627\u0644\u0634\u062D\u0646\u0629</button></div><p class="terra-logistics-foot">\u0627\u0644\u062A\u0635\u0646\u064A\u0639 \u064A\u0633\u062A\u0647\u0644\u0643 \u0627\u0644\u0645\u0648\u0627\u062F \u0639\u0646\u062F \u0628\u062F\u0621 \u0627\u0644\u0639\u0645\u0644\u060C \u0648\u064A\u062D\u062A\u0627\u062C \u0625\u0644\u0649 \u0623\u064A\u0627\u0645 \u062F\u0627\u062E\u0644 \u0627\u0644\u0644\u0639\u0628\u0629. \u0644\u0627 \u064A\u0645\u0643\u0646 \u062A\u0633\u0644\u064A\u0645 \u0639\u0642\u062F \u0642\u0628\u0644 \u062A\u0648\u0641\u0631 \u0643\u0627\u0645\u0644 \u0627\u0644\u0643\u0645\u064A\u0629.</p>';
+    const style = document.createElement("style");
+    style.textContent = ".terra-logistics-panel{margin-top:12px}.terra-logistics-intro,.terra-logistics-foot{font-size:10px;line-height:1.8;color:#b8c5ac}.terra-logistics-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:9px 0}.terra-logistics-stats span{display:grid;gap:4px;padding:8px 3px;text-align:center;border:1px solid #ffffff20;border-radius:9px;background:#142219;color:#e9e1c9;font-size:9px}.terra-logistics-stats b{font-size:15px;color:#c6df9d}.terra-logistics-job{padding:9px;margin:8px 0;border-radius:9px;background:#18271c;color:#e7dfc8;font-size:10px;line-height:1.7}.terra-logistics-actions{display:grid;gap:6px}.terra-logistics-actions button,.terra-contract-card button{min-height:34px;padding:7px;border:1px solid #a8bd80;border-radius:8px;background:#dce9c2;color:#30452a;font:700 10px Tahoma,Arial,sans-serif;cursor:pointer}.terra-logistics-actions button:disabled,.terra-contract-card button:disabled{opacity:.45;cursor:default}.terra-contract-card{margin-top:10px;padding:10px;border:1px solid #b8a77a;border-radius:10px;background:#263326;color:#f2e8cf}.terra-contract-card b{font-size:11px}.terra-contract-card p{font-size:10px;line-height:1.7;color:#c9d1bd}.terra-contract-card button{width:100%}";
+    document.head.appendChild(style);
+    aside.appendChild(panel);
+    const contracts = [
+      { id: "premium", name: "\u0639\u0642\u062F \u0645\u062A\u062C\u0631 \u0627\u0644\u0645\u062F\u064A\u0646\u0629", item: "premiumCrates", quantity: 2, reward: 420, description: "\u0646\u062D\u062A\u0627\u062C \u0635\u0646\u062F\u0648\u0642\u064A\u0646 \u0641\u0627\u062E\u0631\u064A\u0646 \u0645\u0646 \u0627\u0644\u062E\u0628\u0632 \u0648\u0627\u0644\u062C\u0628\u0646. \u0627\u0644\u0645\u0643\u0627\u0641\u0623\u0629: 420 \u0630\u0647\u0628." },
+      { id: "honey", name: "\u0639\u0642\u062F \u0628\u064A\u062A \u0627\u0644\u0636\u064A\u0627\u0641\u0629", item: "honeyCrates", quantity: 2, reward: 360, description: "\u0646\u062D\u062A\u0627\u062C \u0635\u0646\u062F\u0648\u0642\u064A\u0646 \u0645\u0646 \u0645\u0646\u062A\u062C\u0627\u062A \u0627\u0644\u0639\u0633\u0644 \u0648\u0627\u0644\u0645\u0631\u0628\u0649. \u0627\u0644\u0645\u0643\u0627\u0641\u0623\u0629: 360 \u0630\u0647\u0628." }
+    ];
+    function currentContract() {
+      return contracts[state().completed % contracts.length];
+    }
+    function render() {
+      const s = state(), contract = currentContract(), job = s.job;
+      panel.querySelector("#terraPremiumCrates").textContent = s.premiumCrates;
+      panel.querySelector("#terraHoneyCrates").textContent = s.honeyCrates;
+      panel.querySelector("#terraContractsDone").textContent = s.completed;
+      panel.querySelector("#terraPackingStatus").textContent = job ? "\u23F3 \u0627\u0644\u062A\u0635\u0646\u064A\u0639 \u062C\u0627\u0631\u064D: " + (job.recipe === "premiumCrate" ? "\u0635\u0646\u062F\u0648\u0642 \u0641\u0627\u062E\u0631" : "\u0635\u0646\u062F\u0648\u0642 \u0639\u0633\u0644") + " \xB7 \u0627\u0644\u0623\u064A\u0627\u0645 \u0627\u0644\u0645\u062A\u0628\u0642\u064A\u0629: " + job.daysLeft : "\u0644\u0627 \u064A\u0648\u062C\u062F \u062A\u0635\u0646\u064A\u0639 \u062C\u0627\u0631\u064D. \u0627\u062E\u062A\u0631 \u0648\u0635\u0641\u0629 \u0644\u0628\u062F\u0621 \u062F\u0648\u0631\u0629 \u0625\u0646\u062A\u0627\u062C \u062C\u062F\u064A\u062F\u0629.";
+      panel.querySelectorAll("[data-terra-pack]").forEach((button) => button.disabled = !!job);
+      panel.querySelector("#terraContractName").textContent = contract.name;
+      panel.querySelector("#terraContractDetails").textContent = contract.description + " \u0627\u0644\u0645\u062E\u0632\u0648\u0646 \u0627\u0644\u062D\u0627\u0644\u064A: " + (s[contract.item] || 0) + " / " + contract.quantity;
+      panel.querySelector("#terraContractDeliver").disabled = s[contract.item] < contract.quantity;
+    }
+    function start(recipe) {
+      if (state().job) {
+        say("\u0647\u0646\u0627\u0643 \u062F\u0648\u0631\u0629 \u062A\u0635\u0646\u064A\u0639 \u062C\u0627\u0631\u064A\u0629 \u0628\u0627\u0644\u0641\u0639\u0644.");
+        return;
+      }
+      const inventory = { bread: game.bread, cheese: game.products.cheese, jam: game.products.jam, honey: game.fruitOrchard.honey };
+      const result = startTerraPackingJob(state(), recipe, inventory);
+      if (!result.ok) {
+        say(result.reason === "busy" ? "\u0627\u0646\u062A\u0638\u0631 \u0627\u0646\u062A\u0647\u0627\u0621 \u0627\u0644\u062A\u0635\u0646\u064A\u0639 \u0627\u0644\u062D\u0627\u0644\u064A." : "\u0627\u0644\u0645\u0648\u0627\u062F \u0627\u0644\u062E\u0627\u0645 \u063A\u064A\u0631 \u0643\u0627\u0641\u064A\u0629 \u0644\u0647\u0630\u0647 \u0627\u0644\u0648\u0635\u0641\u0629.");
+        return;
+      }
+      game.bread = inventory.bread;
+      game.products.cheese = inventory.cheese;
+      game.products.jam = inventory.jam;
+      game.fruitOrchard.honey = inventory.honey;
+      game.tradeLogistics = result.state;
+      save();
+      updateHud();
+      render();
+      say("\u0628\u062F\u0623 \u0627\u0644\u062A\u0635\u0646\u064A\u0639. \u0633\u062A\u0635\u0628\u062D \u0627\u0644\u0634\u062D\u0646\u0629 \u062C\u0627\u0647\u0632\u0629 \u0628\u0639\u062F " + result.state.job.daysLeft + " \u064A\u0648\u0645 \u062F\u0627\u062E\u0644 \u0627\u0644\u0644\u0639\u0628\u0629.");
+    }
+    panel.addEventListener("click", function(event) {
+      const pack = event.target.closest("[data-terra-pack]");
+      if (pack) {
+        start(pack.dataset.terraPack);
+        return;
+      }
+      if (event.target.closest("#terraContractDeliver")) {
+        const contract = currentContract(), inventory = { premiumCrates: state().premiumCrates, honeyCrates: state().honeyCrates };
+        const result = deliverTerraTradeContract(state(), contract, inventory);
+        if (!result.ok) {
+          say("\u0644\u0627 \u064A\u0645\u0643\u0646 \u062A\u0633\u0644\u064A\u0645 \u0627\u0644\u0639\u0642\u062F: \u0643\u0645\u064A\u0629 \u0627\u0644\u0635\u0646\u0627\u062F\u064A\u0642 \u063A\u064A\u0631 \u0643\u0627\u0641\u064A\u0629.");
+          render();
+          return;
+        }
+        game.tradeLogistics = result.state;
+        game.money += result.reward;
+        window.dispatchEvent(new CustomEvent("terra-farm-progression-action", { detail: { type: "market", completed: 1, quantity: result.delivered } }));
+        save();
+        updateHud();
+        render();
+        say("\u062A\u0645 \u062A\u0633\u0644\u064A\u0645 \u0627\u0644\u0639\u0642\u062F \u0648\u0627\u0633\u062A\u0644\u0627\u0645 " + result.reward + " \u0630\u0647\u0628.");
+      }
+    });
+    let lastDay = game.day;
+    const nextDay = document.querySelector("#nextDay");
+    if (nextDay) nextDay.addEventListener("click", function() {
+      if (game.day <= lastDay) return;
+      lastDay = game.day;
+      const result = advanceTerraPackingJob(state());
+      game.tradeLogistics = result.state;
+      if (result.finished) say("\u0627\u0643\u062A\u0645\u0644 \u062A\u0635\u0646\u064A\u0639 \u0627\u0644\u0634\u062D\u0646\u0629 \u0648\u0623\u0635\u0628\u062D\u062A \u062C\u0627\u0647\u0632\u0629 \u0644\u0644\u062A\u0633\u0644\u064A\u0645.");
+      save();
+      render();
+    });
+    const previousHud = updateHud;
+    updateHud = function() {
+      previousHud();
+      render();
+    };
+    render();
+  })();
+  function normalizeTerraLandExpansion(raw) {
+    const level = raw && Number.isInteger(raw.level) ? Math.max(0, Math.min(2, raw.level)) : 0;
+    return { level };
+  }
+  function createTerraLandPlots(existing, count) {
+    const base = Array.isArray(existing) ? existing.length : 0, total = Math.max(0, Math.min(120, Number.isInteger(count) ? count : 0));
+    return Array.from({ length: total }, (_, i) => ({ id: base + i, tilled: false, crop: false, water: 0, age: 0, kind: "wheat", fertility: 100, weed: false }));
+  }
+  (function installTerraLandExpansion() {
+    if (window.__terraLandExpansionInstalled || !host || !game) return;
+    const aside = document.querySelector("aside");
+    if (!aside) return;
+    window.__terraLandExpansionInstalled = true;
+    const parcelGroup = new Group();
+    parcelGroup.name = "terra-unlocked-farmland";
+    grid.add(parcelGroup);
+    const cellWidth = FIELD_HALF_SIZE * 2 / 12, cellDepth = FIELD_HALF_SIZE * 2 / 10;
+    const startIndex = 120;
+    function addParcelVisuals(level) {
+      const first = startIndex + (level - 1) * 60, last = startIndex + level * 60;
+      const x0 = -25.5, z0 = 14.2;
+      const groundPatch = new Mesh(new BoxGeometry(13.4, 0.12, 9.7), soil);
+      groundPatch.position.set(x0 + 6.05, 0.018, z0 + 3.85);
+      groundPatch.receiveShadow = true;
+      parcelGroup.add(groundPatch);
+      const fenceMat = mat("#795638"), postMat = mat("#a67b4c");
+      for (let i = 0; i < 11; i++) {
+        const x = x0 + i * 1.22;
+        for (const z of [z0 - 0.45, z0 + 9.25]) {
+          box(parcelGroup, 0.12, 0.78, 0.12, postMat, x, 0.39, z);
+          if (i < 10) box(parcelGroup, 1.22, 0.09, 0.08, fenceMat, x + 0.61, 0.52, z);
+        }
+      }
+      for (let i = 0; i < 8; i++) {
+        const z = z0 + i * 1.22;
+        for (const x of [x0 - 0.45, x0 + 12.25]) {
+          box(parcelGroup, 0.12, 0.78, 0.12, postMat, x, 0.39, z);
+          if (i < 7) box(parcelGroup, 0.08, 0.09, 1.22, fenceMat, x, 0.52, z);
+        }
+      }
+      const stone2 = mat("#b5ad91");
+      for (let i = 0; i < 12; i++) {
+        const t = i / 11, x = -8.4 - t * 16.1, z = 7.2 + t * 7.2;
+        const slab = box(parcelGroup, 0.78, 0.11, 0.62, stone2, x, 0.075, z);
+        slab.rotation.y = -0.38;
+      }
+      for (let index = first; index < last; index++) {
+        const local = index - startIndex, col = local % 10, row = Math.floor(local / 10);
+        const group = new Group();
+        group.position.set(x0 + 0.72 + col * 1.18, 0, z0 + 0.68 + row * 1.35);
+        parcelGroup.add(group);
+        const tile = new Mesh(new BoxGeometry(1.12, 0.045, 1.28), soil);
+        tile.position.y = 0.075;
+        tile.receiveShadow = true;
+        group.add(tile);
+        const edge = new Mesh(new BoxGeometry(1.14, 0.025, 1.3), mat("#806044"));
+        edge.position.y = 0.045;
+        group.add(edge);
+        plotViews[index] = { group, row: -1 };
+        cropViews[index] = null;
+        waterViews[index] = null;
+      }
+    }
+    function render() {
+      const level = game.landExpansion.level, button = panel.querySelector("#terraLandUnlock");
+      panel.querySelector("#terraLandLevel").textContent = level + "/2";
+      panel.querySelector("#terraLandPlots").textContent = game.plots.length;
+      panel.querySelector("#terraLandDescription").textContent = level === 0 ? "\u0627\u0641\u062A\u062D \u0627\u0644\u0642\u0637\u0639\u0629 \u0627\u0644\u0634\u0631\u0642\u064A\u0629 \u0627\u0644\u0623\u0648\u0644\u0649 \u0644\u062A\u062D\u0635\u0644 \u0639\u0644\u0649 60 \u062D\u0648\u0636\u0627\u064B \u0632\u0631\u0627\u0639\u064A\u0627\u064B \u062C\u062F\u064A\u062F\u0627\u064B \u0648\u0645\u0633\u0627\u0631\u0627\u064B \u062D\u062C\u0631\u064A\u0627\u064B \u064A\u0635\u0644 \u0625\u0644\u064A\u0647\u0627." : level === 1 ? "\u0627\u0644\u0642\u0637\u0639\u0629 \u0627\u0644\u0623\u0648\u0644\u0649 \u0645\u0641\u062A\u0648\u062D\u0629. \u0627\u0641\u062A\u062D \u0627\u0644\u0642\u0637\u0639\u0629 \u0627\u0644\u062B\u0627\u0646\u064A\u0629 \u0644\u062A\u062D\u0635\u0644 \u0639\u0644\u0649 60 \u062D\u0648\u0636\u0627\u064B \u0625\u0636\u0627\u0641\u064A\u0627\u064B." : "\u062A\u0645 \u0641\u062A\u062D \u0643\u0627\u0645\u0644 \u0627\u0644\u0623\u0631\u0627\u0636\u064A \u0627\u0644\u0625\u0636\u0627\u0641\u064A\u0629: 120 \u062D\u0648\u0636\u0627\u064B \u062C\u062F\u064A\u062F\u0627\u064B.";
+      button.disabled = level >= 2;
+      button.textContent = level >= 2 ? "\u0643\u0644 \u0627\u0644\u0623\u0631\u0627\u0636\u064A \u0645\u0641\u062A\u0648\u062D\u0629" : "\u0641\u062A\u062D \u0642\u0637\u0639\u0629 \u0623\u0631\u0636 \xB7 " + (level === 0 ? "1,500" : "4,000") + " \u0630\u0647\u0628";
+    }
+    const panel = document.createElement("section");
+    panel.className = "panel terra-land-expansion-panel";
+    panel.setAttribute("aria-label", "\u062A\u0648\u0633\u064A\u0639 \u0627\u0644\u0623\u0631\u0627\u0636\u064A \u0627\u0644\u0632\u0631\u0627\u0639\u064A\u0629");
+    panel.innerHTML = '<small class="eyebrow">\u0627\u0644\u0645\u0631\u062D\u0644\u0629 \u0627\u0644\u0633\u0627\u0628\u0639\u0629 \xB7 \u062A\u0648\u0633\u064A\u0639 \u0627\u0644\u062C\u0632\u064A\u0631\u0629</small><h3>\u{1F5FA}\uFE0F \u0627\u0644\u0623\u0631\u0627\u0636\u064A \u0627\u0644\u062C\u062F\u064A\u062F\u0629</h3><div class="terra-land-stats"><span>\u0645\u0633\u062A\u0648\u0649 \u0627\u0644\u062A\u0648\u0633\u0639 <b id="terraLandLevel">0/2</b></span><span>\u0627\u0644\u0623\u062D\u0648\u0627\u0636 \u0627\u0644\u0645\u062A\u0627\u062D\u0629 <b id="terraLandPlots">120</b></span></div><p id="terraLandDescription"></p><button id="terraLandUnlock" type="button">\u0641\u062A\u062D \u0642\u0637\u0639\u0629 \u0623\u0631\u0636 \xB7 1,500 \u0630\u0647\u0628</button><small>\u0643\u0644 \u0642\u0637\u0639\u0629 \u062A\u0636\u064A\u0641 60 \u062D\u0648\u0636\u0627\u064B \u0632\u0631\u0627\u0639\u064A\u0627\u064B \u0641\u0639\u0644\u064A\u0627\u064B \u0625\u0644\u0649 \u0627\u0644\u062D\u0642\u0644\u060C \u0648\u062A\u062D\u0641\u0638 \u062D\u0627\u0644\u0629 \u0643\u0644 \u062D\u0648\u0636 \u0645\u0639 \u062A\u0642\u062F\u0645\u0643.</small>';
+    const style = document.createElement("style");
+    style.textContent = ".terra-land-expansion-panel{margin-top:12px}.terra-land-expansion-panel p,.terra-land-expansion-panel small{font-size:10px;line-height:1.8;color:#b8c5ac}.terra-land-stats{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0}.terra-land-stats span{padding:9px;border-radius:8px;background:#142219;color:#eee4c9;font-size:10px}.terra-land-stats b{display:block;color:#c6df9d;font-size:15px}.terra-land-expansion-panel button{width:100%;min-height:36px;margin:6px 0;padding:7px;border:1px solid #a8bd80;border-radius:8px;background:#dce9c2;color:#30452a;font:700 11px Tahoma,Arial,sans-serif;cursor:pointer}.terra-land-expansion-panel button:disabled{opacity:.5;cursor:default}";
+    document.head.appendChild(style);
+    aside.appendChild(panel);
+    if (game.landExpansion.level) addParcelVisuals(game.landExpansion.level);
+    panel.addEventListener("click", (event) => {
+      if (!event.target.closest("#terraLandUnlock")) return;
+      const level = game.landExpansion.level;
+      if (level >= 2) return;
+      const cost = level === 0 ? 1500 : 4e3;
+      if (game.money < cost) {
+        say("\u062A\u062D\u062A\u0627\u062C \u0625\u0644\u0649 " + (cost - game.money) + " \u0630\u0647\u0628 \u0644\u0641\u062A\u062D \u0642\u0637\u0639\u0629 \u0627\u0644\u0623\u0631\u0636.");
+        return;
+      }
+      game.money -= cost;
+      game.landExpansion.level = level + 1;
+      const newPlots = createTerraLandPlots(game.plots, 60);
+      game.plots.push(...newPlots);
+      addParcelVisuals(game.landExpansion.level);
+      window.dispatchEvent(new CustomEvent("terra-farm-progression-action", { detail: { type: "land_expansion", level: game.landExpansion.level, plots: 60 } }));
+      refreshPlots();
+      updateHud();
+      save();
+      render();
+      say("\u062A\u0645 \u0641\u062A\u062D \u0642\u0637\u0639\u0629 \u0623\u0631\u0636 \u062C\u062F\u064A\u062F\u0629! \u0623\u0636\u064A\u0641 60 \u062D\u0648\u0636\u0627\u064B \u0632\u0631\u0627\u0639\u064A\u0627\u064B \u0625\u0644\u0649 \u0645\u0632\u0631\u0639\u062A\u0643.");
+    });
     render();
   })();
 })();
