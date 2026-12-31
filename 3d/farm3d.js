@@ -44,7 +44,11 @@ const animalTypes={
 };
 const seasons=[{name:'الربيع',icon:'🌷'},{name:'الصيف',icon:'☀️'},{name:'الخريف',icon:'🍂'},{name:'الشتاء',icon:'❄️'}];
 const weatherTypes=[{key:'sunny',name:'مشمس',icon:'☀️',temp:24},{key:'cloudy',name:'غائم',icon:'⛅',temp:19},{key:'rainy',name:'ممطر',icon:'🌧️',temp:16},{key:'windy',name:'عاصف',icon:'🌬️',temp:21}];
-function normalizeTerraProductionState(raw){const source=raw&&typeof raw==='object'?raw:{},products=source.products&&typeof source.products==='object'?source.products:{};const count=value=>Number.isSafeInteger(value)?Math.max(0,value):0;return {pomegranates:count(source.pomegranates),products:{cheese:count(products.cheese),pumpkinOil:count(products.pumpkinOil),jam:count(products.jam)}}}
+function normalizeTerraProductionState(raw){
+ const source=raw&&typeof raw==='object'?raw:{},products=source.products&&typeof source.products==='object'?source.products:{};
+ const count=value=>Number.isSafeInteger(value)?Math.max(0,value):0;
+ return {pomegranates:count(source.pomegranates),products:{cheese:count(products.cheese),pumpkinOil:count(products.pumpkinOil),jam:count(products.jam)}};
+}
 const fresh=()=>({money:100,seeds:10,stock:0,stockValue:0,activeCrop:'wheat',fieldCrop:null,day:1,seasonIndex:0,weather:'sunny',animals:[],feed:0,compost:2,animalGoods:{eggs:0,milk:0,wool:0},cropInventory:{wheat:0,carrot:0,pumpkin:0},legacyStock:0,pomegranateOrchardOwned:false,cattleFarmOwned:false,millOwned:false,bakeryOwned:false,dairyOwned:false,oilPressOwned:false,jamKitchenOwned:false,pomegranates:0,products:{cheese:0,pumpkinOil:0,jam:0},flour:0,bread:0,buildingLevels:{farmhouse:1,barn:1,coop:1,orchard:0,cattle:0,mill:0,bakery:0,dairy:0,oilPress:0,jamKitchen:0},cattleStatus:[],plots:Array.from({length:120},()=>({tilled:false,crop:false,water:0,age:0,kind:'wheat',fertility:100,weed:false}))});
 let game=fresh();
 try{
