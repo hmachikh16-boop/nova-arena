@@ -3958,3 +3958,105 @@ function advanceTerraStoryMission(state, action) {
  const oldHud=updateHud;updateHud=function(){oldHud();render()};
  render();
 })();
+
+
+
+/* Terra Verde phase six: timed packing workshop, persistent trade contracts and shipment delivery. */
+function normalizeTerraLogistics(raw){
+ const source=raw&&typeof raw==='object'?raw:{};
+ const count=value=>Number.isSafeInteger(value)?Math.max(0,Math.min(9999,value)):0;
+ const job=source.job&&typeof source.job==='object'&&['premiumCrate','honeyCrate'].includes(source.job.recipe)
+  ?{recipe:source.job.recipe,daysLeft:Math.max(0,Math.min(2,count(source.job.daysLeft)))}:null;
+ return {version:1,completed:count(source.completed),premiumCrates:count(source.premiumCrates),honeyCrates:count(source.honeyCrates),job};
+}
+function startTerraPackingJob(raw,recipe,inventory){
+ const state=normalizeTerraLogistics(raw),goods=inventory&&typeof inventory==='object'?inventory:{};
+ if(state.job)return {ok:false,reason:'busy',state};
+ const recipes={
+  premiumCrate:{inputs:{bread:2,cheese:1},days:2,output:'premiumCrates'},
+  honeyCrate:{inputs:{jam:1,honey:2},days:1,output:'honeyCrates'}
+ };
+ const selected=recipes[recipe];if(!selected)return {ok:false,reason:'recipe',state};
+ for(const key of Object.keys(selected.inputs))if(!Number.isSafeInteger(goods[key])||goods[key]<selected.inputs[key])return {ok:false,reason:'ingredients',state};
+ for(const key of Object.keys(selected.inputs))goods[key]-=selected.inputs[key];
+ state.job={recipe,daysLeft:selected.days};
+ return {ok:true,state,consumed:selected.inputs};
+}
+function advanceTerraPackingJob(raw){
+ const state=normalizeTerraLogistics(raw);if(!state.job)return {state,finished:null};
+ state.job.daysLeft=Math.max(0,state.job.daysLeft-1);
+ if(state.job.daysLeft>0)return {state,finished:null};
+ const recipe=state.job.recipe,output=recipe==='premiumCrate'?'premiumCrates':'honeyCrates';
+ state[output]=Math.min(9999,state[output]+1);state.job=null;
+ return {state,finished:recipe};
+}
+function deliverTerraTradeContract(raw,contract,inventory){
+ const state=normalizeTerraLogistics(raw),goods=inventory&&typeof inventory==='object'?inventory:{};
+ if(!contract||!['premiumCrates','honeyCrates'].includes(contract.item)||!Number.isSafeInteger(contract.quantity)||contract.quantity<1)return {ok:false,reason:'contract',state};
+ if(!Number.isSafeInteger(goods[contract.item])||goods[contract.item]<contract.quantity)return {ok:false,reason:'shortage',state};
+ if(!Number.isSafeInteger(contract.reward)||contract.reward<0)return {ok:false,reason:'reward',state};
+ goods[contract.item]-=contract.quantity;state.completed=Math.min(9999,state.completed+1);
+ return {ok:true,state,reward:contract.reward,delivered:contract.quantity};
+}
+
+
+(function installTerraTradeLogistics(){
+ if(window.__terraTradeLogisticsInstalled||!host||!game)return;
+ const aside=document.querySelector('aside');if(!aside)return;
+ window.__terraTradeLogisticsInstalled=true;
+ game.tradeLogistics=normalizeTerraLogistics(game.tradeLogistics);
+ const state=()=>game.tradeLogistics;
+ const panel=document.createElement('section');panel.className='panel terra-logistics-panel';
+ panel.setAttribute('aria-label','المصنع والعقود والشحن');
+ panel.innerHTML='<small class="eyebrow">المرحلة السادسة · التصنيع والتجارة</small><h3>🏭 ورشة التعبئة والشحن</h3><p class="terra-logistics-intro">حوّل المنتجات الجاهزة إلى صناديق تجارية، انتظر اكتمال التصنيع، ثم سلّم العقود لتحصل على مكافآت أكبر.</p><div class="terra-logistics-stats"><span>📦 صناديق فاخرة <b id="terraPremiumCrates">0</b></span><span>🍯 صناديق العسل <b id="terraHoneyCrates">0</b></span><span>🚚 عقود مكتملة <b id="terraContractsDone">0</b></span></div><div class="terra-logistics-job" id="terraPackingStatus"></div><div class="terra-logistics-actions"><button type="button" data-terra-pack="premiumCrate">تصنيع صندوق فاخر · 2 خبز + جبن</button><button type="button" data-terra-pack="honeyCrate">تصنيع صندوق عسل · مربى + 2 عسل</button></div><div class="terra-contract-card"><b id="terraContractName"></b><p id="terraContractDetails"></p><button type="button" id="terraContractDeliver">🚚 تسليم الشحنة</button></div><p class="terra-logistics-foot">التصنيع يستهلك المواد عند بدء العمل، ويحتاج إلى أيام داخل اللعبة. لا يمكن تسليم عقد قبل توفر كامل الكمية.</p>';
+ const style=document.createElement('style');style.textContent='.terra-logistics-panel{margin-top:12px}.terra-logistics-intro,.terra-logistics-foot{font-size:10px;line-height:1.8;color:#b8c5ac}.terra-logistics-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:9px 0}.terra-logistics-stats span{display:grid;gap:4px;padding:8px 3px;text-align:center;border:1px solid #ffffff20;border-radius:9px;background:#142219;color:#e9e1c9;font-size:9px}.terra-logistics-stats b{font-size:15px;color:#c6df9d}.terra-logistics-job{padding:9px;margin:8px 0;border-radius:9px;background:#18271c;color:#e7dfc8;font-size:10px;line-height:1.7}.terra-logistics-actions{display:grid;gap:6px}.terra-logistics-actions button,.terra-contract-card button{min-height:34px;padding:7px;border:1px solid #a8bd80;border-radius:8px;background:#dce9c2;color:#30452a;font:700 10px Tahoma,Arial,sans-serif;cursor:pointer}.terra-logistics-actions button:disabled,.terra-contract-card button:disabled{opacity:.45;cursor:default}.terra-contract-card{margin-top:10px;padding:10px;border:1px solid #b8a77a;border-radius:10px;background:#263326;color:#f2e8cf}.terra-contract-card b{font-size:11px}.terra-contract-card p{font-size:10px;line-height:1.7;color:#c9d1bd}.terra-contract-card button{width:100%}';
+ document.head.appendChild(style);aside.appendChild(panel);
+ const contracts=[
+  {id:'premium',name:'عقد متجر المدينة',item:'premiumCrates',quantity:2,reward:420,description:'نحتاج صندوقين فاخرين من الخبز والجبن. المكافأة: 420 ذهب.'},
+  {id:'honey',name:'عقد بيت الضيافة',item:'honeyCrates',quantity:2,reward:360,description:'نحتاج صندوقين من منتجات العسل والمربى. المكافأة: 360 ذهب.'}
+ ];
+ function currentContract(){return contracts[state().completed%contracts.length]}
+ function render(){
+  const s=state(),contract=currentContract(),job=s.job;
+  panel.querySelector('#terraPremiumCrates').textContent=s.premiumCrates;
+  panel.querySelector('#terraHoneyCrates').textContent=s.honeyCrates;
+  panel.querySelector('#terraContractsDone').textContent=s.completed;
+  panel.querySelector('#terraPackingStatus').textContent=job?'⏳ التصنيع جارٍ: '+(job.recipe==='premiumCrate'?'صندوق فاخر':'صندوق عسل')+' · الأيام المتبقية: '+job.daysLeft:'لا يوجد تصنيع جارٍ. اختر وصفة لبدء دورة إنتاج جديدة.';
+  panel.querySelectorAll('[data-terra-pack]').forEach(button=>button.disabled=!!job);
+  panel.querySelector('#terraContractName').textContent=contract.name;
+  panel.querySelector('#terraContractDetails').textContent=contract.description+' المخزون الحالي: '+(s[contract.item]||0)+' / '+contract.quantity;
+  panel.querySelector('#terraContractDeliver').disabled=s[contract.item]<contract.quantity;
+ }
+ function start(recipe){
+  if(state().job){say('هناك دورة تصنيع جارية بالفعل.');return}
+  const inventory={bread:game.bread,cheese:game.products.cheese,jam:game.products.jam,honey:game.fruitOrchard.honey};
+  const result=startTerraPackingJob(state(),recipe,inventory);
+  if(!result.ok){say(result.reason==='busy'?'انتظر انتهاء التصنيع الحالي.':'المواد الخام غير كافية لهذه الوصفة.');return}
+  game.bread=inventory.bread;game.products.cheese=inventory.cheese;game.products.jam=inventory.jam;game.fruitOrchard.honey=inventory.honey;
+  game.tradeLogistics=result.state;save();updateHud();render();
+  say('بدأ التصنيع. ستصبح الشحنة جاهزة بعد '+result.state.job.daysLeft+' يوم داخل اللعبة.');
+ }
+ panel.addEventListener('click',function(event){
+  const pack=event.target.closest('[data-terra-pack]');
+  if(pack){start(pack.dataset.terraPack);return}
+  if(event.target.closest('#terraContractDeliver')){
+   const contract=currentContract(),inventory={premiumCrates:state().premiumCrates,honeyCrates:state().honeyCrates};
+   const result=deliverTerraTradeContract(state(),contract,inventory);
+   if(!result.ok){say('لا يمكن تسليم العقد: كمية الصناديق غير كافية.');render();return}
+   game.tradeLogistics=result.state;game.money+=result.reward;
+   window.dispatchEvent(new CustomEvent('terra-farm-progression-action',{detail:{type:'market',completed:1,quantity:result.delivered}}));
+   save();updateHud();render();say('تم تسليم العقد واستلام '+result.reward+' ذهب.');
+  }
+ });
+ let lastDay=game.day;
+ const nextDay=document.querySelector('#nextDay');
+ if(nextDay)nextDay.addEventListener('click',function(){
+  if(game.day<=lastDay)return;lastDay=game.day;
+  const result=advanceTerraPackingJob(state());game.tradeLogistics=result.state;
+  if(result.finished)say('اكتمل تصنيع الشحنة وأصبحت جاهزة للتسليم.');
+  save();render();
+ });
+ const previousHud=updateHud;updateHud=function(){previousHud();render()};
+ render();
+})();
+
