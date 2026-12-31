@@ -63,7 +63,7 @@ jobs:
                 sha256: crypto.createHash('sha256').update(bytes).digest('hex')
               };
             }
-            fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\\n');
+            fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\n');
             console.log('Published runtime version:', manifest.version);
             NODE
             git add live-updates/farm3d.bundle.js live-updates/farm3d.css live-updates/manifest.json
