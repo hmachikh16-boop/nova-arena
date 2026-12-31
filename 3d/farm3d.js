@@ -89,7 +89,9 @@ function applyTerraIrrigation(plots,level,isReady){
  for(const plot of plots||[]){if(watered>=limit)break;if(plot&&plot.crop&&!(isReady&&isReady(plot))){plot.water=1;watered++}}
  return watered;
 }
-function terraCompostAmount(level){return 35+Math.max(0,Math.min(2,Number.isInteger(level)?level:0))*15}
+function terraCompostAmount(level){
+ return 35+Math.max(0,Math.min(2,Number.isInteger(level)?level:0))*15;
+}
 while(game.plots.length<120)game.plots.push({tilled:false,crop:false,water:0,age:0,kind:'wheat',fertility:100,weed:false});
 const cropCounts=game.plots.filter(p=>p.crop).reduce((a,p)=>(a[p.kind]=(a[p.kind]||0)+1,a),{});const dominantCrop=Object.keys(cropCounts).sort((a,b)=>cropCounts[b]-cropCounts[a])[0]||null;game.fieldCrop=crops[game.fieldCrop]?game.fieldCrop:dominantCrop;if(game.fieldCrop)game.plots.forEach(p=>{if(p.crop)p.kind=game.fieldCrop});
 const normalizedCropInventory=normalizeTerraCropInventory(game.cropInventory,game.stock);game.cropInventory=normalizedCropInventory.items;game.legacyStock=normalizedCropInventory.legacy;
