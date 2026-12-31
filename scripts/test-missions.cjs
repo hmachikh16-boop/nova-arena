@@ -146,3 +146,29 @@ assert.match(source, /oilPress:\{count:game\.products\.pumpkinOil,price:58/, 'oi
 assert.match(source, /jamKitchen:\{count:game\.products\.jam,price:48/, 'jam must have a defined sale value');
 assert.match(source, /const productionKeys=\['mill','bakery','dairy','oilPress','jamKitchen'\]/, 'new production workshops must expose working action controls');
 console.log('Phase 1 production building and economy regression checks passed.');
+
+
+// Phase four: persistent tool upgrades and working automatic irrigation.
+const irrigationHelper = source.match(/function applyTerraIrrigation\(plots,level,isReady\)\{[\s\S]*?\n\}/);
+const compostHelper = source.match(/function terraCompostAmount\(level\)\{[\s\S]*?\n\}/);
+assert.ok(irrigationHelper && compostHelper, 'phase four gameplay helpers must exist');
+const toolsSandbox = {};
+vm.createContext(toolsSandbox);
+vm.runInContext(irrigationHelper[0] + '\\n' + compostHelper[0] + '\\nthis.irrigate=applyTerraIrrigation;this.compost=terraCompostAmount;', toolsSandbox);
+const plots = Array.from({length:20}, (_,i)=>({crop:true,water:0,ripe:i===2}));
+assert.equal(toolsSandbox.irrigate(plots,0,p=>p.ripe),0,'level zero must not auto-water');
+assert.equal(toolsSandbox.irrigate(plots,1,p=>p.ripe),12,'level one must water at most twelve unripe crops');
+assert.equal(plots.filter(p=>p.water===1).length,12,'level one must actually mark watered crops');
+assert.equal(plots[2].water,0,'ripe crops must not consume irrigation capacity');
+assert.equal(toolsSandbox.irrigate(plots,2,p=>p.ripe),7,'level two must water every remaining unripe crop');
+assert.equal(toolsSandbox.compost(0),35,'base compost must restore 35 fertility');
+assert.equal(toolsSandbox.compost(1),50,'first fertilizer upgrade must restore 50 fertility');
+assert.equal(toolsSandbox.compost(2),65,'second fertilizer upgrade must restore 65 fertility');
+assert.match(source, /game\.irrigationLevel=Number\.isInteger\(game\.irrigationLevel\)/, 'irrigation level must migrate safely into existing saves');
+assert.match(source, /game\.toolUpgrades=\{fertilizer:0/, 'tool upgrade levels must have backward-compatible save defaults');
+assert.match(source, /applyTerraIrrigation\(game\.plots,game\.irrigationLevel,isRipe\)/, 'automatic irrigation must run before daily crop growth');
+assert.match(source, /p\.fertility=Math\.min\(100,p\.fertility\+terraCompostAmount\(game\.toolUpgrades\.fertilizer\)\)/, 'fertilizer upgrade must affect actual soil restoration');
+assert.match(source, /installTerraToolsAndIrrigation/, 'phase four upgrade interface must be installed');
+assert.match(source, /game\.money-=cost/, 'tool upgrades must charge the player');
+assert.match(source, /save\(\);updateHud\(\);render\(\)/, 'tool purchases must save and refresh the game');
+console.log('Phase four tool and irrigation regression checks passed.');
