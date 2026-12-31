@@ -47,6 +47,14 @@ assert.match(engine,/tailStem=part\(new THREE\.CylinderGeometry\([^\n]+tailMater
 assert.match(engine,/tailTuft=part\(new THREE\.SphereGeometry\([^\n]+tailMaterial/,'cow tail tuft must use the locally defined tail material');
 console.log('Cow material scope regression checks passed');
 
+// The top HUD must be moved into a real settings drawer, not merely styled for one.
+assert.match(engine,/settingsOpen\.className = 'terra-settings-toggle'/,'the settings toggle must be created for existing installations');
+assert.match(engine,/settingsPanel\.className = 'terra-settings-panel'/,'the settings drawer must be created when absent');
+assert.match(engine,/settingsPanel\.appendChild\(header\)/,'the full top HUD, including the update button, must move inside settings');
+assert.match(engine,/settingsOpen\.textContent = '⚙ الإعدادات'/,'the visible replacement control must be the settings button');
+assert.match(engine,/settingsPanel\.hidden = true/,'the settings drawer must start hidden');
+console.log('Settings drawer migration regression checks passed');
+
 const workflow = fs.readFileSync('.github/workflows/windows-build.yml','utf8');
 assert.match(workflow,/for \(\$attempt = 1; \$attempt -le 3; \$attempt\+\+\)/,'release upload must retry transient failures');
 assert.match(workflow,/gh release view \$tag --json assets/,'release assets must be checked on GitHub after upload');
