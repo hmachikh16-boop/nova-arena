@@ -291,3 +291,15 @@ body.management-open aside{border:3px solid #d9b66b;border-radius:23px;backgroun
 .update-toast{display:none!important}
 @media(max-width:760px){.settings-details{grid-column:span 2}}
 @media(max-width:480px){.settings-details{grid-column:auto}}
+
+/* Phase 10: working fishing minigame and readable inventory controls. */
+.terra-fishing-panel{border-color:#76b6ad;background:linear-gradient(145deg,#183e3b,#142b2b);box-shadow:inset 0 1px #b6e5d533,0 7px 18px #0003}
+.terra-fishing-panel h3{color:#d8f2df}
+.fishing-description{margin:0 0 10px;color:#c3d8d0;font-size:10px;line-height:1.8}
+.fishing-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.fishing-stats span{display:grid;gap:4px;padding:8px 4px;text-align:center;border:1px solid #ffffff20;border-radius:9px;background:#071e1d88;color:#d2e8de;font-size:10px}
+.fishing-stats b{font-size:16px;color:#f6e4ad;font-variant-numeric:tabular-nums}
+.fishing-status{min-height:42px;display:flex;align-items:center;justify-content:center;margin:9px 0;padding:8px;border-radius:9px;background:#071b1b;color:#d9f1df;text-align:center;font-size:11px;line-height:1.7}
+.fishing-hook{margin:8px 0;border:1px solid #f4d58c;background:linear-gradient(#ffe9a9,#dcae52);color:#46351d;font-weight:900}
+.fishing-hook[hidden]{display:none}
+.terra-fishing-panel button:disabled{opacity:.48;cursor:not-allowed}
