@@ -117,3 +117,32 @@ assert.match(source, /farm-building-buy/, 'building panel must expose purchase a
 assert.match(source, /farm-building-action/, 'building panel must expose production action');
 assert.match(source, /farm-building-sell/, 'building panel must expose product sale action');
 console.log('Real production-building gameplay regression checks passed.');
+
+
+// Phase 1 production economy: new workshops, recipes, safe legacy migration and sales.
+const productionStateHelper = source.match(/function normalizeTerraProductionState\(raw\)\{[\s\S]*?\n\}/);
+assert.ok(productionStateHelper, 'production inventory migration helper must exist');
+const productionSandbox = {};
+vm.createContext(productionSandbox);
+vm.runInContext(productionStateHelper[0] + '\nthis.normalize=normalizeTerraProductionState;', productionSandbox);
+assert.deepEqual(JSON.parse(JSON.stringify(productionSandbox.normalize({pomegranates:4,products:{cheese:2,pumpkinOil:3,jam:1}}))), {
+  pomegranates:4, products:{cheese:2,pumpkinOil:3,jam:1}
+}, 'production inventory must survive save loading');
+assert.deepEqual(JSON.parse(JSON.stringify(productionSandbox.normalize({pomegranates:-9,products:{cheese:-1,pumpkinOil:'bad',jam:2.5}}))), {
+  pomegranates:0, products:{cheese:0,pumpkinOil:0,jam:0}
+}, 'invalid or negative production inventory must normalize to zero');
+for (const [key,label] of [['dairy','معمل الألبان'],['oilPress','معصرة الزيوت'],['jamKitchen','مطبخ المربى']]) {
+  assert.match(source, new RegExp(key + ':\\{label:'), key + ' must have a real building definition');
+  assert.match(source, new RegExp("addProductionWorkshop\\([^;]+,'"+key+"'\\)"), key + ' must be placed in the 3D world');
+}
+assert.match(source, /function addProductionWorkshop\(x,z,key\)/, 'new production buildings must have actual 3D models');
+assert.match(source, /game\.animalGoods\.milk-=2;game\.products\.cheese\+=1/, 'dairy must consume milk and create cheese');
+assert.match(source, /game\.cropInventory\.pumpkin-=2;game\.stock=Math\.max\(0,game\.stock-2\);game\.products\.pumpkinOil\+=1/, 'oil press must consume pumpkin stock and create oil');
+assert.match(source, /game\.pomegranates-=2;game\.products\.jam\+=1/, 'jam kitchen must consume orchard fruit and create jam');
+assert.match(source, /game\.pomegranates\+=2\+Math\.max\(0,farmBuildingLevel\('orchard'\)-1\)/, 'owned pomegranate orchard must replenish fruit each game day');
+assert.match(source, /function sellProductionGoods\(key\)/, 'all finished goods must have a real selling transaction');
+assert.match(source, /dairy:\{count:game\.products\.cheese,price:65/, 'cheese must have a defined sale value');
+assert.match(source, /oilPress:\{count:game\.products\.pumpkinOil,price:58/, 'oil must have a defined sale value');
+assert.match(source, /jamKitchen:\{count:game\.products\.jam,price:48/, 'jam must have a defined sale value');
+assert.match(source, /const productionKeys=\['mill','bakery','dairy','oilPress','jamKitchen'\]/, 'new production workshops must expose working action controls');
+console.log('Phase 1 production building and economy regression checks passed.');
