@@ -4083,7 +4083,7 @@ function createTerraLandPlots(existing,count){
  const startIndex=120;
  function addParcelVisuals(level){
   const first=startIndex+(level-1)*60,last=startIndex+level*60;
-  const x0=-25.5,z0=14.2;
+  const x0=-25.5,z0=14.2+(level-1)*10.6;
   const groundPatch=new THREE.Mesh(new THREE.BoxGeometry(13.4,.12,9.7),soil);
   groundPatch.position.set(x0+6.05,.018,z0+3.85);groundPatch.receiveShadow=true;parcelGroup.add(groundPatch);
   const fenceMat=mat('#795638'),postMat=mat('#a67b4c');
@@ -4099,7 +4099,7 @@ function createTerraLandPlots(existing,count){
   const stone=mat('#b5ad91');
   for(let i=0;i<12;i++){const t=i/11,x=-8.4-t*16.1,z=7.2+t*7.2;const slab=box(parcelGroup,.78,.11,.62,stone,x,.075,z);slab.rotation.y=-.38}
   for(let index=first;index<last;index++){
-   const local=index-startIndex,col=(local%10),row=Math.floor(local/10);
+   const local=index-first,col=(local%10),row=Math.floor(local/10);
    const group=new THREE.Group();group.position.set(x0+.72+col*1.18,0,z0+.68+row*1.35);parcelGroup.add(group);
    const tile=new THREE.Mesh(new THREE.BoxGeometry(1.12,.045,1.28),soil);tile.position.y=.075;tile.receiveShadow=true;group.add(tile);
    const edge=new THREE.Mesh(new THREE.BoxGeometry(1.14,.025,1.30),mat('#806044'));edge.position.y=.045;group.add(edge);
