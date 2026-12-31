@@ -3519,16 +3519,32 @@ function advanceTerraStoryMission(state, action) {
     return { ...customers[index], quantity: 3 + (orderState.completed % 3), reward: 45 + Math.min(orderState.completed, 20) * 12 };
   }
   function syncHeaderSafeArea() {
-    const bar = document.querySelector('.topbar');
-    const bottom = bar ? Math.ceil(bar.getBoundingClientRect().bottom + 12) : 88;
+    const settingsButton = document.querySelector('.terra-settings-toggle');
+    const bottom = settingsButton ? Math.ceil(settingsButton.getBoundingClientRect().bottom + 12) : 72;
     document.documentElement.style.setProperty('--terra-overlay-top', Math.max(72, bottom) + 'px');
   }
   syncHeaderSafeArea();
-  const header = document.querySelector('.topbar');
-  if (header && typeof ResizeObserver !== 'undefined') {
+  const settingsButton = document.querySelector('.terra-settings-toggle');
+  if (settingsButton && typeof ResizeObserver !== 'undefined') {
     const headerObserver = new ResizeObserver(syncHeaderSafeArea);
-    headerObserver.observe(header);
+    headerObserver.observe(settingsButton);
   }
+  const settingsPanel = document.getElementById('settingsPanel');
+  const settingsOpen = document.getElementById('openSettings');
+  const settingsClose = document.getElementById('closeSettings');
+  function setSettingsOpen(open) {
+    settingsPanel.hidden = !open;
+    settingsOpen.setAttribute('aria-expanded', String(open));
+    if (open) settingsClose.focus(); else settingsOpen.focus();
+  }
+  settingsOpen.addEventListener('click', function () { setSettingsOpen(settingsPanel.hidden); });
+  settingsClose.addEventListener('click', function () { setSettingsOpen(false); });
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape' && !settingsPanel.hidden) setSettingsOpen(false);
+  });
+  document.addEventListener('pointerdown', function (event) {
+    if (!settingsPanel.hidden && !settingsPanel.contains(event.target) && !settingsOpen.contains(event.target)) setSettingsOpen(false);
+  });
   window.addEventListener('resize', syncHeaderSafeArea, { passive: true });
   const style = document.createElement('style');
   style.id = 'terra-market-orders-style';
