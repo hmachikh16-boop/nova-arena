@@ -49,6 +49,27 @@ function normalizeTerraProductionState(raw){
  const count=value=>Number.isSafeInteger(value)?Math.max(0,value):0;
  return {pomegranates:count(source.pomegranates),products:{cheese:count(products.cheese),pumpkinOil:count(products.pumpkinOil),jam:count(products.jam)}};
 }
+function normalizeTerraFruitOrchard(raw){
+ const source=raw&&typeof raw==='object'?raw:{};
+ const count=value=>Number.isSafeInteger(value)?Math.max(0,Math.min(9999,value)):0;
+ const trees=Array.isArray(source.trees)?source.trees.filter(t=>t&&['apple','olive'].includes(t.kind)).slice(0,6).map(t=>({kind:t.kind,age:count(t.age),fruit:count(t.fruit)})):[];
+ const fruit=source.fruit&&typeof source.fruit==='object'?source.fruit:{};
+ return {trees,fruit:{apple:count(fruit.apple),olive:count(fruit.olive)},honey:count(source.honey),apiaryOwned:source.apiaryOwned===true,apiaryLevel:Number.isInteger(source.apiaryLevel)?Math.max(1,Math.min(3,source.apiaryLevel)):1};
+}
+function advanceTerraFruitOrchard(raw){
+ const state=normalizeTerraFruitOrchard(raw);let produced={apple:0,olive:0};
+ for(const tree of state.trees){tree.age=Math.min(9999,tree.age+1);const maturity=tree.kind==='apple'?3:4;if(tree.age>=maturity){tree.fruit=Math.min(9999,tree.fruit+2);produced[tree.kind]+=2}}
+ const mature=state.trees.filter(tree=>tree.age>=(tree.kind==='apple'?3:4)).length;
+ const honeyProduced=state.apiaryOwned&&mature>=2?state.apiaryLevel:0;
+ state.honey=Math.min(9999,state.honey+honeyProduced);
+ return {state,produced,honeyProduced};
+}
+function harvestTerraFruitOrchard(raw){
+ const state=normalizeTerraFruitOrchard(raw),harvested={...state.fruit};
+ for(const tree of state.trees){harvested[tree.kind]+=tree.fruit;tree.fruit=0}
+ state.fruit={apple:0,olive:0};
+ return {state,harvested,total:harvested.apple+harvested.olive};
+}
 const fresh=()=>({money:100,seeds:10,stock:0,stockValue:0,activeCrop:'wheat',fieldCrop:null,day:1,seasonIndex:0,weather:'sunny',animals:[],feed:0,compost:2,animalGoods:{eggs:0,milk:0,wool:0},cropInventory:{wheat:0,carrot:0,pumpkin:0},legacyStock:0,pomegranateOrchardOwned:false,cattleFarmOwned:false,millOwned:false,bakeryOwned:false,dairyOwned:false,oilPressOwned:false,jamKitchenOwned:false,pomegranates:0,products:{cheese:0,pumpkinOil:0,jam:0},flour:0,bread:0,buildingLevels:{farmhouse:1,barn:1,coop:1,orchard:0,cattle:0,mill:0,bakery:0,dairy:0,oilPress:0,jamKitchen:0},cattleStatus:[],plots:Array.from({length:120},()=>({tilled:false,crop:false,water:0,age:0,kind:'wheat',fertility:100,weed:false}))});
 let game=fresh();
 try{
@@ -86,6 +107,7 @@ game.day=Number.isInteger(game.day)&&game.day>0?game.day:1;
 game.seasonIndex=Number.isInteger(game.seasonIndex)?((game.seasonIndex%4)+4)%4:0;
 game.compost=Number.isFinite(game.compost)?Math.max(0,game.compost):2;
 game.feed=Number.isFinite(game.feed)?Math.max(0,game.feed):0;
+const normalizedFruitOrchard=normalizeTerraFruitOrchard(game.fruitOrchard);game.fruitOrchard=normalizedFruitOrchard;
 let mode='hoe',toastTimer=0,selectedCrop=crops[game.fieldCrop||game.activeCrop]?game.fieldCrop||game.activeCrop:'wheat';
 const farmBuildings=[];
 const FARM_BUILDING_DEFS={farmhouse:{label:'منزل المزارع',effect:'دخل يومي إضافي',baseCost:120},barn:{label:'الحظيرة',effect:'زيادة قيمة المحاصيل المباعة',baseCost:140},coop:{label:'بيت الدجاج',effect:'زيادة إنتاج البيض',baseCost:130},orchard:{label:'بستان الرمان',effect:'إنتاج رمان يومي لمطبخ المربى',baseCost:180},cattle:{label:'حضيرة الأبقار',effect:'زيادة كمية الحليب المجموعة',baseCost:190},mill:{label:'مطحنة الحبوب',effect:'تحويل 3 وحدات قمح إلى دقيق',baseCost:420},bakery:{label:'المخبز الريفي',effect:'تحويل الدقيق والبيض إلى خبز قابل للبيع',baseCost:560},dairy:{label:'معمل الألبان',effect:'تحويل الحليب إلى جبن قابل للبيع',baseCost:480},oilPress:{label:'معصرة الزيوت',effect:'استخراج زيت بذور القرع من المحصول',baseCost:460},jamKitchen:{label:'مطبخ المربى',effect:'تحويل الرمان إلى مربى قابل للبيع',baseCost:440}};
@@ -3892,5 +3914,45 @@ function advanceTerraStoryMission(state, action) {
   save();updateHud();render();
   say(key==='irrigation'?'تم تطوير نظام الري الآلي. سيعمل عند إنهاء كل يوم.':'تم تحسين السماد. كل استخدام سيعيد خصوبة أكبر للتربة.');
  });
+ render();
+})();
+
+
+
+/* Terra Verde phase five: productive fruit orchard and apiary loop. */
+(function installTerraFruitOrchard(){
+ if(window.__terraFruitOrchardInstalled||!host||!game)return;
+ const aside=document.querySelector('aside');if(!aside)return;
+ window.__terraFruitOrchardInstalled=true;
+ const panel=document.createElement('section');panel.className='panel terra-fruit-orchard-panel';
+ panel.setAttribute('aria-label','البساتين والنحل والإنتاج');
+ panel.innerHTML='<small class="eyebrow">المرحلة الخامسة · البساتين والإنتاج</small><h3>🍎 بستان الفاكهة والمنحل</h3><p class="terra-fruit-intro">ازرع أشجار التفاح والزيتون، انتظر نضجها، اجمع الثمار، ثم افتح المنحل لإنتاج العسل.</p><div class="terra-fruit-stats"><span>🍎 التفاح <b id="terraFruitApple">0</b></span><span>🫒 الزيتون <b id="terraFruitOlive">0</b></span><span>🍯 العسل <b id="terraFruitHoney">0</b></span></div><div class="terra-fruit-actions"><button type="button" data-terra-tree="apple">غرس شجرة تفاح · 140 ذهب</button><button type="button" data-terra-tree="olive">غرس شجرة زيتون · 190 ذهب</button><button type="button" data-terra-fruit="harvest">جمع الثمار الناضجة</button><button type="button" data-terra-fruit="sell">بيع الفاكهة والعسل</button><button type="button" data-terra-fruit="apiary">بناء المنحل · 500 ذهب</button><button type="button" data-terra-fruit="upgrade">ترقية المنحل</button></div><div id="terraFruitTrees" class="terra-fruit-tree-list"></div><p id="terraApiaryInfo" class="terra-fruit-hint"></p>';
+ const style=document.createElement('style');style.textContent='.terra-fruit-orchard-panel{margin-top:12px}.terra-fruit-intro,.terra-fruit-hint{font-size:10px;line-height:1.8;color:#b8c5ac}.terra-fruit-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:9px 0}.terra-fruit-stats span{display:grid;gap:3px;padding:8px 4px;text-align:center;border:1px solid #ffffff20;border-radius:9px;background:#142219;color:#e9e1c9;font-size:10px}.terra-fruit-stats b{font-size:15px;color:#c6df9d}.terra-fruit-actions{display:grid;grid-template-columns:1fr 1fr;gap:6px}.terra-fruit-actions button{min-height:34px;padding:6px;border:1px solid #a8bd80;border-radius:8px;background:#dce9c2;color:#30452a;font:700 10px Tahoma,Arial,sans-serif;cursor:pointer}.terra-fruit-actions button:disabled{opacity:.45;cursor:default}.terra-fruit-tree-list{display:grid;gap:5px;margin-top:9px}.terra-fruit-tree{display:flex;justify-content:space-between;gap:8px;padding:7px;border-radius:8px;background:#17251b;color:#eee4c9;font-size:10px}.terra-fruit-tree small{color:#b6c6a8}.terra-fruit-hint{margin-bottom:0}';
+ document.head.appendChild(style);aside.appendChild(panel);
+ const orchard=()=>game.fruitOrchard;
+ function render(){
+  const state=orchard();panel.querySelector('#terraFruitApple').textContent=state.fruit.apple;panel.querySelector('#terraFruitOlive').textContent=state.fruit.olive;panel.querySelector('#terraFruitHoney').textContent=state.honey;
+  const mature=state.trees.filter(t=>t.age>=(t.kind==='apple'?3:4)).length;
+  panel.querySelector('#terraFruitTrees').innerHTML=state.trees.length?state.trees.map((t,i)=>'<div class="terra-fruit-tree"><b>'+(t.kind==='apple'?'🍎 شجرة تفاح #':'🫒 شجرة زيتون #')+(i+1)+'</b><small>'+(t.age>=(t.kind==='apple'?3:4)?'ناضجة · ثمار جاهزة: '+t.fruit:'تنمو · '+t.age+'/'+(t.kind==='apple'?3:4)+' أيام')+'</small></div>').join(''):'<p class="terra-fruit-hint">لم تغرس أي شجرة بعد. ابدأ بشجرة تفاح أو زيتون.</p>';
+  panel.querySelector('#terraApiaryInfo').textContent=state.apiaryOwned?'المنحل مستوى '+state.apiaryLevel+' · '+(mature>=2?'ينتج '+state.apiaryLevel+' عسل يومياً.':'يحتاج إلى شجرتين ناضجتين على الأقل.'):'المنحل يحتاج إلى شجرتين ناضجتين على الأقل قبل البناء.';
+  panel.querySelector('[data-terra-fruit="apiary"]').disabled=state.apiaryOwned||mature<2;
+  panel.querySelector('[data-terra-fruit="upgrade"]').disabled=!state.apiaryOwned||state.apiaryLevel>=3;
+  panel.querySelector('[data-terra-fruit="harvest"]').disabled=!state.trees.some(t=>t.fruit>0);
+  panel.querySelector('[data-terra-fruit="sell"]').disabled=!(state.fruit.apple+state.fruit.olive+state.honey>0);
+  panel.querySelectorAll('[data-terra-tree]').forEach(b=>b.disabled=state.trees.length>=6);
+ }
+ function plant(kind){const cost=kind==='apple'?140:190;if(orchard().trees.length>=6){say('وصل البستان إلى سعته القصوى: 6 أشجار.');return}if(game.money<cost){say('تحتاج إلى '+cost+' ذهب لغرس الشجرة.');return}game.money-=cost;orchard().trees.push({kind,age:0,fruit:0});window.dispatchEvent(new CustomEvent('terra-farm-progression-action',{detail:{type:'orchard_plant',completed:1,kind}}));updateHud();save();render();say('غُرست شجرة '+(kind==='apple'?'التفاح':'الزيتون')+'. ستبدأ بالإثمار بعد اكتمال نموها.')}
+ panel.addEventListener('click',function(event){
+  const tree=event.target.closest('[data-terra-tree]');if(tree){plant(tree.dataset.terraTree);return}
+  const button=event.target.closest('[data-terra-fruit]');if(!button)return;
+  const action=button.dataset.terraFruit,state=orchard();
+  if(action==='harvest'){const result=harvestTerraFruitOrchard(state);game.fruitOrchard=result.state;game.fruitOrchard.fruit.apple+=result.harvested.apple;game.fruitOrchard.fruit.olive+=result.harvested.olive;if(!result.total){say('لا توجد ثمار ناضجة للجمع.');return}window.dispatchEvent(new CustomEvent('terra-farm-progression-action',{detail:{type:'orchard_harvest',completed:result.total}}));say('جمعت '+result.harvested.apple+' تفاحة و'+result.harvested.olive+' زيتونة.');}
+  else if(action==='sell'){const total=state.fruit.apple*22+state.fruit.olive*30+state.honey*45;if(!total){say('لا توجد منتجات للبيع.');return}const sold={...state.fruit},honey=state.honey;state.fruit={apple:0,olive:0};state.honey=0;game.money+=total;window.dispatchEvent(new CustomEvent('terra-farm-progression-action',{detail:{type:'orchard_sale',completed:sold.apple+sold.olive+honey}}));say('بعت '+sold.apple+' تفاحة و'+sold.olive+' زيتونة و'+honey+' عسلاً مقابل '+total+' ذهب.');}
+  else if(action==='apiary'){const mature=state.trees.filter(t=>t.age>=(t.kind==='apple'?3:4)).length;if(state.apiaryOwned||mature<2){say('تحتاج إلى شجرتين ناضجتين لبناء المنحل.');return}if(game.money<500){say('تحتاج إلى 500 ذهب لبناء المنحل.');return}game.money-=500;state.apiaryOwned=true;state.apiaryLevel=1;say('بُني المنحل! سيبدأ إنتاج العسل مع الأيام القادمة.');}
+  else if(action==='upgrade'){if(!state.apiaryOwned||state.apiaryLevel>=3)return;const cost=state.apiaryLevel===1?700:1200;if(game.money<cost){say('تحتاج إلى '+cost+' ذهب لترقية المنحل.');return}game.money-=cost;state.apiaryLevel++;say('تمت ترقية المنحل إلى المستوى '+state.apiaryLevel+'.')}
+  updateHud();save();render();
+ });
+ const nextDay=document.querySelector('#nextDay');if(nextDay)nextDay.addEventListener('click',function(){const result=advanceTerraFruitOrchard(game.fruitOrchard);game.fruitOrchard=result.state;save();render();if(result.honeyProduced)say('أنتج المنحل '+result.honeyProduced+' وحدة عسل جديدة.');});
+ const oldHud=updateHud;updateHud=function(){oldHud();render()};
  render();
 })();
