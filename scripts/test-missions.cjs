@@ -199,3 +199,33 @@ assert.match(source, /data-terra-tree="apple"/, 'orchard must expose an actual a
 assert.match(source, /data-terra-fruit="apiary"/, 'orchard must expose an actual apiary construction action');
 assert.match(source, /nextDay\.addEventListener\('click',[\s\S]*advanceTerraFruitOrchard/, 'fruit trees and apiary must advance with in-game days');
 console.log('Fruit orchard and apiary regression checks passed.');
+
+
+// Phase six: persistent timed packing, ingredient consumption and shipment contracts.
+const logisticsNormalize=source.match(/function normalizeTerraLogistics\(raw\)\{[\s\S]*?\n\}/);
+const packingStart=source.match(/function startTerraPackingJob\(raw,recipe,inventory\)\{[\s\S]*?\n\}/);
+const packingAdvance=source.match(/function advanceTerraPackingJob\(raw\)\{[\s\S]*?\n\}/);
+const contractDeliver=source.match(/function deliverTerraTradeContract\(raw,contract,inventory\)\{[\s\S]*?\n\}/);
+assert.ok(logisticsNormalize&&packingStart&&packingAdvance&&contractDeliver,'phase six logistics helpers must exist');
+const logisticsSandbox={};vm.createContext(logisticsSandbox);
+vm.runInContext([logisticsNormalize[0],packingStart[0],packingAdvance[0],contractDeliver[0],
+ 'this.normalize=normalizeTerraLogistics;this.start=startTerraPackingJob;this.advance=advanceTerraPackingJob;this.deliver=deliverTerraTradeContract;'].join('\n'),logisticsSandbox);
+assert.deepEqual(JSON.parse(JSON.stringify(logisticsSandbox.normalize({completed:-2,premiumCrates:3,honeyCrates:1,job:{recipe:'premiumCrate',daysLeft:2}}))),{version:1,completed:0,premiumCrates:3,honeyCrates:1,job:{recipe:'premiumCrate',daysLeft:2}},'logistics save migration must sanitize counters and preserve a valid active job');
+const ingredients={bread:4,cheese:2,jam:1,honey:2};
+const started=logisticsSandbox.start({},'premiumCrate',ingredients);
+assert.equal(started.ok,true,'packing must start when all inputs exist');
+assert.deepEqual(JSON.parse(JSON.stringify(started.consumed)),{bread:2,cheese:1},'packing must consume exact recipe inputs');
+assert.equal(ingredients.bread,2);assert.equal(ingredients.cheese,1);
+assert.equal(logisticsSandbox.start(started.state,'honeyCrate',ingredients).reason,'busy','only one packing job may run at a time');
+const firstDay=logisticsSandbox.advance(started.state);
+assert.equal(firstDay.finished,null);assert.equal(firstDay.state.job.daysLeft,1,'premium packing must take two in-game days');
+const secondDay=logisticsSandbox.advance(firstDay.state);
+assert.equal(secondDay.finished,'premiumCrate');assert.equal(secondDay.state.premiumCrates,1);assert.equal(secondDay.state.job,null,'finished packing must clear the active job');
+const missing=logisticsSandbox.deliver(secondDay.state,{item:'premiumCrates',quantity:2,reward:420},{premiumCrates:1});
+assert.equal(missing.ok,false);assert.equal(missing.reason,'shortage','incomplete shipments must be rejected');
+const shipped=logisticsSandbox.deliver(secondDay.state,{item:'premiumCrates',quantity:1,reward:420},{premiumCrates:1});
+assert.equal(shipped.ok,true);assert.equal(shipped.reward,420);assert.equal(shipped.state.completed,1);
+assert.equal(source.includes('installTerraTradeLogistics'),true,'phase six logistics interface must be installed');
+assert.match(source,/data-terra-pack="premiumCrate"/,'premium packing must have a working UI action');
+assert.match(source,/terraContractDeliver/,'shipment delivery must be exposed in the UI');
+console.log('Phase six timed production and trade contract regression checks passed.');
