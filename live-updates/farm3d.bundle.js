@@ -36228,7 +36228,7 @@ void main() {
     const startIndex = 120;
     function addParcelVisuals(level) {
       const first = startIndex + (level - 1) * 60, last = startIndex + level * 60;
-      const x0 = -25.5, z0 = 14.2;
+      const x0 = -25.5, z0 = 14.2 + (level - 1) * 10.6;
       const groundPatch = new Mesh(new BoxGeometry(13.4, 0.12, 9.7), soil);
       groundPatch.position.set(x0 + 6.05, 0.018, z0 + 3.85);
       groundPatch.receiveShadow = true;
@@ -36248,14 +36248,16 @@ void main() {
           if (i < 7) box(parcelGroup, 0.08, 0.09, 1.22, fenceMat, x, 0.52, z);
         }
       }
-      const stone2 = mat("#b5ad91");
-      for (let i = 0; i < 12; i++) {
-        const t = i / 11, x = -8.4 - t * 16.1, z = 7.2 + t * 7.2;
-        const slab = box(parcelGroup, 0.78, 0.11, 0.62, stone2, x, 0.075, z);
-        slab.rotation.y = -0.38;
+      if (level === 1) {
+        const stone2 = mat("#b5ad91");
+        for (let i = 0; i < 12; i++) {
+          const t = i / 11, x = -8.4 - t * 16.1, z = 7.2 + t * 7.2;
+          const slab = box(parcelGroup, 0.78, 0.11, 0.62, stone2, x, 0.075, z);
+          slab.rotation.y = -0.38;
+        }
       }
       for (let index = first; index < last; index++) {
-        const local = index - startIndex, col = local % 10, row = Math.floor(local / 10);
+        const local = index - first, col = local % 10, row = Math.floor(local / 10);
         const group = new Group();
         group.position.set(x0 + 0.72 + col * 1.18, 0, z0 + 0.68 + row * 1.35);
         parcelGroup.add(group);
@@ -36275,7 +36277,7 @@ void main() {
       const level = game.landExpansion.level, button = panel.querySelector("#terraLandUnlock");
       panel.querySelector("#terraLandLevel").textContent = level + "/2";
       panel.querySelector("#terraLandPlots").textContent = game.plots.length;
-      panel.querySelector("#terraLandDescription").textContent = level === 0 ? "\u0627\u0641\u062A\u062D \u0627\u0644\u0642\u0637\u0639\u0629 \u0627\u0644\u0634\u0631\u0642\u064A\u0629 \u0627\u0644\u0623\u0648\u0644\u0649 \u0644\u062A\u062D\u0635\u0644 \u0639\u0644\u0649 60 \u062D\u0648\u0636\u0627\u064B \u0632\u0631\u0627\u0639\u064A\u0627\u064B \u062C\u062F\u064A\u062F\u0627\u064B \u0648\u0645\u0633\u0627\u0631\u0627\u064B \u062D\u062C\u0631\u064A\u0627\u064B \u064A\u0635\u0644 \u0625\u0644\u064A\u0647\u0627." : level === 1 ? "\u0627\u0644\u0642\u0637\u0639\u0629 \u0627\u0644\u0623\u0648\u0644\u0649 \u0645\u0641\u062A\u0648\u062D\u0629. \u0627\u0641\u062A\u062D \u0627\u0644\u0642\u0637\u0639\u0629 \u0627\u0644\u062B\u0627\u0646\u064A\u0629 \u0644\u062A\u062D\u0635\u0644 \u0639\u0644\u0649 60 \u062D\u0648\u0636\u0627\u064B \u0625\u0636\u0627\u0641\u064A\u0627\u064B." : "\u062A\u0645 \u0641\u062A\u062D \u0643\u0627\u0645\u0644 \u0627\u0644\u0623\u0631\u0627\u0636\u064A \u0627\u0644\u0625\u0636\u0627\u0641\u064A\u0629: 120 \u062D\u0648\u0636\u0627\u064B \u062C\u062F\u064A\u062F\u0627\u064B.";
+      panel.querySelector("#terraLandDescription").textContent = level === 0 ? "\u0627\u0641\u062A\u062D \u0642\u0637\u0639\u0629 \u0627\u0644\u0623\u0631\u0636 \u0627\u0644\u0623\u0648\u0644\u0649 \u0644\u062A\u062D\u0635\u0644 \u0639\u0644\u0649 60 \u062D\u0648\u0636\u0627\u064B \u0632\u0631\u0627\u0639\u064A\u0627\u064B \u062C\u062F\u064A\u062F\u0627\u064B \u0648\u0645\u0633\u0627\u0631\u0627\u064B \u062D\u062C\u0631\u064A\u0627\u064B \u064A\u0635\u0644 \u0625\u0644\u064A\u0647\u0627." : level === 1 ? "\u0627\u0644\u0642\u0637\u0639\u0629 \u0627\u0644\u0623\u0648\u0644\u0649 \u0645\u0641\u062A\u0648\u062D\u0629. \u0627\u0641\u062A\u062D \u0627\u0644\u0642\u0637\u0639\u0629 \u0627\u0644\u062B\u0627\u0646\u064A\u0629 \u0644\u062A\u062D\u0635\u0644 \u0639\u0644\u0649 60 \u062D\u0648\u0636\u0627\u064B \u0625\u0636\u0627\u0641\u064A\u0627\u064B." : "\u062A\u0645 \u0641\u062A\u062D \u0643\u0627\u0645\u0644 \u0627\u0644\u0623\u0631\u0627\u0636\u064A \u0627\u0644\u0625\u0636\u0627\u0641\u064A\u0629: 120 \u062D\u0648\u0636\u0627\u064B \u062C\u062F\u064A\u062F\u0627\u064B.";
       button.disabled = level >= 2;
       button.textContent = level >= 2 ? "\u0643\u0644 \u0627\u0644\u0623\u0631\u0627\u0636\u064A \u0645\u0641\u062A\u0648\u062D\u0629" : "\u0641\u062A\u062D \u0642\u0637\u0639\u0629 \u0623\u0631\u0636 \xB7 " + (level === 0 ? "1,500" : "4,000") + " \u0630\u0647\u0628";
     }
@@ -36287,7 +36289,7 @@ void main() {
     style.textContent = ".terra-land-expansion-panel{margin-top:12px}.terra-land-expansion-panel p,.terra-land-expansion-panel small{font-size:10px;line-height:1.8;color:#b8c5ac}.terra-land-stats{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0}.terra-land-stats span{padding:9px;border-radius:8px;background:#142219;color:#eee4c9;font-size:10px}.terra-land-stats b{display:block;color:#c6df9d;font-size:15px}.terra-land-expansion-panel button{width:100%;min-height:36px;margin:6px 0;padding:7px;border:1px solid #a8bd80;border-radius:8px;background:#dce9c2;color:#30452a;font:700 11px Tahoma,Arial,sans-serif;cursor:pointer}.terra-land-expansion-panel button:disabled{opacity:.5;cursor:default}";
     document.head.appendChild(style);
     aside.appendChild(panel);
-    if (game.landExpansion.level) addParcelVisuals(game.landExpansion.level);
+    for (let parcel = 1; parcel <= game.landExpansion.level; parcel++) addParcelVisuals(parcel);
     panel.addEventListener("click", (event) => {
       if (!event.target.closest("#terraLandUnlock")) return;
       const level = game.landExpansion.level;
