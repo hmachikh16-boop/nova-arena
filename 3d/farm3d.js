@@ -2921,7 +2921,7 @@ function makeCrop(kind,age){
 function clearGroup(group){group.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material&&!Array.isArray(o.material))o.material.dispose()})}
 function refreshPlots(){for(let row=0;row<10;row++){const rowPlots=game.plots.slice(row*12,row*12+12),tilled=rowPlots.every(p=>p.tilled);fieldRows[row].surface.material=tilled?(rowPlots.some(p=>p.water)?wetTilledSoil:tilledSoil):soil;fieldRows[row].furrows.visible=tilled}game.plots.forEach((p,i)=>{const v=plotViews[i];if(cropViews[i]){v.group.remove(cropViews[i]);clearGroup(cropViews[i]);cropViews[i]=null}if(waterViews[i]){v.group.remove(waterViews[i]);clearGroup(waterViews[i]);waterViews[i]=null}if(p.crop){const cg=makeCrop(p.kind,p.age);v.group.add(cg);cropViews[i]=cg}if(p.water){const wet=new THREE.Mesh(new THREE.CircleGeometry(.24,16),new THREE.MeshBasicMaterial({color:'#72bac6',transparent:true,opacity:.48,depthWrite:false}));wet.rotation.x=-Math.PI/2;wet.position.set(.35,.27,.3);v.group.add(wet);waterViews[i]=wet}});updateHud()}
 function averageFertility(){const beds=game.plots.filter(p=>p.tilled);return beds.length?Math.round(beds.reduce((a,p)=>a+p.fertility,0)/beds.length):100}
-function updateHud(){const weather=currentWeather(),season=seasons[game.seasonIndex];const dayElement=$('#day');if(dayElement)dayElement.textContent=game.day;$('#gold').textContent=game.money;$('#seeds').textContent=game.seeds;$('#stock').textContent=game.stock;$('#planted').textContent=game.plots.filter(p=>p.crop).length;$('#ready').textContent=game.plots.filter(isRipe).length;$('#fertility').textContent=averageFertility()+'%';$('#fertilityBar').style.width=averageFertility()+'%';$('#compost').textContent=game.compost;$('#weeds').textContent=game.plots.filter(p=>p.weed).length;$('#season').textContent=season.icon+' '+season.name;$('#weather').textContent=weather.icon+' '+weather.name+' '+weather.temp+'°';$('#animalCount').textContent=game.animals.length;$('#feedCount').textContent=game.feed;$('#eggs').textContent=game.animalGoods.eggs;$('#milk').textContent=game.animalGoods.milk;$('#wool').textContent=game.animalGoods.wool;$('#dayLabel').textContent='اليوم '+game.day+' · '+season.name;$('#sellCrops').disabled=!game.stock;$('#sellGoods').disabled=!(game.animalGoods.eggs+game.animalGoods.milk+game.animalGoods.wool);$('#saveStatus').textContent='حفظ تلقائي';renderAnimalList();save()}
+function updateHud(){const weather=currentWeather(),season=seasons[game.seasonIndex];const dayElement=$('#day');if(dayElement)dayElement.textContent=game.day;$('#gold').textContent=game.money;$('#seeds').textContent=game.seeds;$('#stock').textContent=game.stock;$('#planted').textContent=game.plots.filter(p=>p.crop).length;$('#ready').textContent=game.plots.filter(isRipe).length;$('#fertility').textContent=averageFertility()+'%';$('#fertilityBar').style.width=averageFertility()+'%';$('#compost').textContent=game.compost;$('#weeds').textContent=game.plots.filter(p=>p.weed).length;$('#season').textContent=season.icon+' '+season.name;$('#weather').textContent=weather.icon+' '+weather.name+' '+weather.temp+'°';$('#animalCount').textContent=game.animals.length;$('#feedCount').textContent=game.feed;$('#eggs').textContent=game.animalGoods.eggs;$('#milk').textContent=game.animalGoods.milk;$('#wool').textContent=game.animalGoods.wool;$('#dayLabel').textContent='اليوم '+game.day+' · '+season.name;$('#sellCrops').disabled=!game.stock;const sellButton=$('#sellCrops');if(sellButton)sellButton.textContent='🧺 بيع المخزون مباشرة';$('#sellGoods').disabled=!(game.animalGoods.eggs+game.animalGoods.milk+game.animalGoods.wool);$('#saveStatus').textContent='حفظ تلقائي';renderAnimalList();save()}
 function renderAnimalList(){const root=$('#animalList');root.replaceChildren();if(!game.animals.length){const p=document.createElement('p');p.className='empty';p.textContent='لا توجد حيوانات بعد. ابدأ بشراء دجاجة.';root.append(p);return}game.animals.forEach((a,i)=>{const row=document.createElement('div');row.className='animal-row';const icon=document.createElement('span');icon.textContent=animalTypes[a.type].icon;const info=document.createElement('div');const name=document.createElement('b');name.textContent=animalTypes[a.type].name+' #'+(i+1);const status=document.createElement('small');status.textContent=a.fedToday?'تم إطعامها اليوم ✓':'تحتاج إلى الطعام';info.append(name,status);row.append(icon,info);root.append(row)})}
 const actors=[];
 function makeLivestock(type,index){
@@ -3596,6 +3596,38 @@ function advanceTerraStoryMission(state, action) {
   const originalHud = updateHud;
   updateHud = function () { originalHud(); if (!panel.hidden) renderOrder(); };
   renderOrder();
+})();
+/* Terra Verde Phase 1 economy interface: live crop stock and clear market actions. */
+(function installTerraEconomyDock(){
+ if(window.__terraEconomyDockInstalled||!host||!game)return;
+ const aside=document.querySelector('aside');
+ if(!aside)return;
+ window.__terraEconomyDockInstalled=true;
+ const panel=document.createElement('section');
+ panel.className='panel terra-economy-panel';
+ panel.setAttribute('aria-label','مخزون المحاصيل والسوق');
+ panel.innerHTML='<small class="eyebrow">اقتصاد المزرعة</small><h3>المخزون والسوق</h3><div class="terra-crop-stock-grid"><div><span>🌾</span><b id="terraStockWheat">0</b><small>قمح</small></div><div><span>🥕</span><b id="terraStockCarrot">0</b><small>جزر</small></div><div><span>🎃</span><b id="terraStockPumpkin">0</b><small>قرع</small></div></div><div class="terra-stock-total"><span>إجمالي المخزون</span><b id="terraStockTotal">0</b></div><button type="button" class="terra-open-market" id="terraOpenMarket">📦 فتح طلبات السوق</button><p class="terra-economy-hint">احصد المحاصيل، راقب الكميات، ثم سلّم طلبات الزبائن لتحصل على المكافآت.</p>';
+ const legacy=aside.querySelector('#sellCrops')?.closest('.panel');
+ if(legacy){legacy.replaceWith(panel)}else aside.appendChild(panel);
+ const open=panel.querySelector('#terraOpenMarket');
+ open.addEventListener('click',function(){
+  const marketButton=host.querySelector('.terra-market-button');
+  if(marketButton){marketButton.click();return}
+  say('السوق قيد التجهيز، حاول بعد لحظة.');
+ });
+ const originalHud=updateHud;
+ updateHud=function(){
+  originalHud();
+  const inventory=game.cropInventory||{};
+  panel.querySelector('#terraStockWheat').textContent=inventory.wheat||0;
+  panel.querySelector('#terraStockCarrot').textContent=inventory.carrot||0;
+  panel.querySelector('#terraStockPumpkin').textContent=inventory.pumpkin||0;
+  panel.querySelector('#terraStockTotal').textContent=game.stock||0;
+  const enough=Number(game.stock)>0;
+  open.disabled=!host.querySelector('.terra-market-button');
+  open.setAttribute('aria-disabled',String(!enough));
+ };
+ updateHud();
 })();
 /* Terra Verde phase three: persistent farm progression and claimable achievements. */
 (function installTerraFarmProgression() {
