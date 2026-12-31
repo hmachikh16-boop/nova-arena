@@ -40,3 +40,21 @@ assert.match(source, /game\.storyMissionState = storyState/, 'mission progress m
 assert.match(source, /if \(storyState\.step === 4 && game\.stock === 0\)/, 'sale objective must only complete after stock is actually sold');
 assert.match(source, /window\.addEventListener\('terra-farm-job-finished'/, 'mission progress must listen to confirmed job completion');
 console.log('Story mission regression checks passed.');
+
+const economyHelpers = source.match(/function normalizeTerraCropInventory\(raw, stock\) \{[\s\S]*?\n\}/);
+const consumeHelper = source.match(/function consumeTerraCropInventory\(raw, legacy, quantity\) \{[\s\S]*?\n\}/);
+assert.ok(economyHelpers && consumeHelper, 'crop inventory migration and consumption helpers must exist');
+const economySandbox = {};
+vm.createContext(economySandbox);
+vm.runInContext(economyHelpers[0] + '\n' + consumeHelper[0] + '\nthis.normalize=normalizeTerraCropInventory;this.consume=consumeTerraCropInventory;', economySandbox);
+const migrated = economySandbox.normalize({ wheat: 2, carrot: 1, pumpkin: 9 }, 7);
+assert.deepEqual(JSON.parse(JSON.stringify(migrated)), { items: { wheat: 2, carrot: 1, pumpkin: 4 }, legacy: 0 }, 'legacy saves must preserve total stock without exceeding it');
+const oldSave = economySandbox.normalize(undefined, 6);
+assert.deepEqual(JSON.parse(JSON.stringify(oldSave)), { items: { wheat: 0, carrot: 0, pumpkin: 0 }, legacy: 6 }, 'pre-inventory stock must remain sellable');
+const consumed = economySandbox.consume({ wheat: 2, carrot: 3, pumpkin: 1 }, 1, 4);
+assert.deepEqual(JSON.parse(JSON.stringify(consumed)), { items: { wheat: 0, carrot: 2, pumpkin: 1 }, legacy: 0, consumed: 4 }, 'market orders must consume exact quantities without losing inventory');
+const oversell = economySandbox.consume({ wheat: 1, carrot: 0, pumpkin: 0 }, 0, 4);
+assert.equal(oversell.consumed, 1, 'inventory consumption must report shortage instead of creating stock');
+assert.match(source, /game\.cropInventory\[p\.kind\]=\(game\.cropInventory\[p\.kind\]\|\|0\)\+1/, 'single-plot harvest must record the actual crop type');
+assert.match(source, /inventoryText\.textContent=\['wheat','carrot','pumpkin'\]/, 'market must display per-crop stock');
+console.log('Crop inventory and legacy-save regression checks passed.');
