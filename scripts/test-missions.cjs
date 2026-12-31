@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 
 const source = fs.readFileSync('3d/farm3d.js', 'utf8');
+const htmlSource = fs.readFileSync('3d/farm3d.html', 'utf8');
 const helper = source.match(/function advanceTerraStoryMission\(state, action\) \{[\s\S]*?\n\}/);
 assert.ok(helper, 'pure story-mission transition helper must exist');
 
@@ -282,3 +283,32 @@ console.log('Phase nine ambient animation regression checks passed.');
 
 
 
+
+
+// Phase ten: fishing bait, daily catch cap, inventory persistence and one-time sale.
+const fishingNormalize=source.match(/function normalizeTerraFishing\(raw,day\)\s*\{[\s\S]*?\n\}/);
+const fishingBuy=source.match(/function buyTerraFishingBait\(raw,money,quantity,day\)\s*\{[\s\S]*?\n\}/);
+const fishingCatch=source.match(/function catchTerraFish\(raw,fishKey,day\)\s*\{[\s\S]*?\n\}/);
+const fishingSell=source.match(/function sellTerraFish\(raw,day\)\s*\{[\s\S]*?\n\}/);
+assert.ok(fishingNormalize&&fishingBuy&&fishingCatch&&fishingSell,'fishing economy helpers must exist');
+const fishingTypes=source.match(/const TERRA_FISH_TYPES=\{[\s\S]*?\};/);
+assert.ok(fishingTypes,'fish catalogue must exist');
+const fishingSandbox={};vm.createContext(fishingSandbox);
+vm.runInContext([fishingTypes[0],fishingNormalize[0],fishingBuy[0],fishingCatch[0],fishingSell[0],'this.normalize=normalizeTerraFishing;this.buy=buyTerraFishingBait;this.catchFish=catchTerraFish;this.sell=sellTerraFish;'].join('\n'),fishingSandbox);
+assert.deepEqual(JSON.parse(JSON.stringify(fishingSandbox.normalize({bait:-4,fish:{sardine:2,golden:'bad'},day:2,caughtToday:5,totalCaught:9},3))),{bait:0,fish:{sardine:2,carp:0,trout:0,golden:0},day:3,caughtToday:0,totalCaught:9},'fishing migration must sanitize inventory and reset the daily counter on a new day');
+const bait=fishingSandbox.buy({bait:0},100,5);assert.equal(bait.ok,true);assert.equal(bait.state.bait,5);assert.equal(bait.money,70);
+assert.equal(fishingSandbox.buy({bait:0},10,5).reason,'money','bait purchase must reject insufficient gold');
+assert.equal(fishingSandbox.buy({bait:98},100,5).reason,'capacity','bait inventory must be capped');
+let fishing={bait:5,fish:{},day:4,caughtToday:0,totalCaught:0};
+for(let i=0;i<6;i++){const caught=fishingSandbox.catchFish(fishing,'sardine',4);assert.equal(caught.ok,true);fishing=caught.state}
+assert.equal(fishingSandbox.catchFish(fishing,'golden',4).reason,'daily_limit','daily catch cap must reject a seventh fish');
+assert.equal(fishing.totalCaught,6);assert.equal(fishing.fish.sardine,6);
+const sold=fishingSandbox.sell(fishing,4);assert.equal(sold.quantity,6);assert.equal(sold.reward,132);assert.equal(sold.state.fish.sardine,0);
+assert.equal(fishingSandbox.sell(sold.state,4).quantity,0,'selling twice must not duplicate rewards');
+assert.match(htmlSource,/id="fishingPanel"/,'fishing panel must be present in the playable interface');
+assert.match(source,/const fishingDock3D=new THREE\.Group\(\)/,'fishing pier must be a real 3D model in the pond scene');
+assert.match(source,/scene\.add\(fishingDock3D\)/,'fishing pier must be added to the live 3D world');
+assert.match(htmlSource,/id="hookFishing"/,'the bite timing action must be exposed to the player');
+assert.match(source,/setTimeout\(\(\)=>\{[\s\S]*biteReady=true/,'fish must have a timed bite window');
+assert.match(source,/game\.fishing=normalizeTerraFishing\(game\.fishing,game\.day\)/,'fishing inventory must migrate into the existing save');
+console.log('Phase ten fishing economy regression checks passed.');
