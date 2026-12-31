@@ -30246,7 +30246,7 @@ void main() {
     state.fruit = { apple: 0, olive: 0 };
     return { state, harvested, total: harvested.apple + harvested.olive };
   }
-  var fresh = () => ({ money: 100, seeds: 10, stock: 0, stockValue: 0, activeCrop: "wheat", fieldCrop: null, day: 1, seasonIndex: 0, weather: "sunny", animals: [], feed: 0, compost: 2, animalGoods: { eggs: 0, milk: 0, wool: 0 }, cropInventory: { wheat: 0, carrot: 0, pumpkin: 0 }, legacyStock: 0, pomegranateOrchardOwned: false, cattleFarmOwned: false, millOwned: false, bakeryOwned: false, dairyOwned: false, oilPressOwned: false, jamKitchenOwned: false, pomegranates: 0, products: { cheese: 0, pumpkinOil: 0, jam: 0 }, flour: 0, bread: 0, buildingLevels: { farmhouse: 1, barn: 1, coop: 1, orchard: 0, cattle: 0, mill: 0, bakery: 0, dairy: 0, oilPress: 0, jamKitchen: 0 }, cattleStatus: [], landExpansion: { level: 0 }, plots: Array.from({ length: 120 }, () => ({ tilled: false, crop: false, water: 0, age: 0, kind: "wheat", fertility: 100, weed: false })) });
+  var fresh = () => ({ money: 100, seeds: 10, stock: 0, stockValue: 0, activeCrop: "wheat", fieldCrop: null, day: 1, seasonIndex: 0, weather: "sunny", animals: [], feed: 0, compost: 2, animalGoods: { eggs: 0, milk: 0, wool: 0 }, cropInventory: { wheat: 0, carrot: 0, pumpkin: 0 }, legacyStock: 0, pomegranateOrchardOwned: false, cattleFarmOwned: false, millOwned: false, bakeryOwned: false, dairyOwned: false, oilPressOwned: false, jamKitchenOwned: false, pomegranates: 0, products: { cheese: 0, pumpkinOil: 0, jam: 0 }, flour: 0, bread: 0, buildingLevels: { farmhouse: 1, barn: 1, coop: 1, orchard: 0, cattle: 0, mill: 0, bakery: 0, dairy: 0, oilPress: 0, jamKitchen: 0 }, cattleStatus: [], landExpansion: { level: 0 }, achievementState: { version: 1, stats: {}, claimed: [] }, plots: Array.from({ length: 120 }, () => ({ tilled: false, crop: false, water: 0, age: 0, kind: "wheat", fertility: 100, weed: false })) });
   var game = fresh();
   try {
     const saved = JSON.parse(localStorage.getItem("terra-verde-save") || "null");
@@ -30327,6 +30327,7 @@ void main() {
   var normalizedFruitOrchard = normalizeTerraFruitOrchard(game.fruitOrchard);
   game.fruitOrchard = normalizedFruitOrchard;
   game.landExpansion = normalizeTerraLandExpansion(game.landExpansion);
+  game.achievementState = normalizeTerraAchievementState(game.achievementState);
   var expectedFarmPlots = 120 + game.landExpansion.level * 60;
   while (game.plots.length < expectedFarmPlots) game.plots.push({ tilled: false, crop: false, water: 0, age: 0, kind: "wheat", fertility: 100, weed: false });
   game.plots = game.plots.slice(0, expectedFarmPlots);
@@ -36311,6 +36312,128 @@ void main() {
       render();
       say("\u062A\u0645 \u0641\u062A\u062D \u0642\u0637\u0639\u0629 \u0623\u0631\u0636 \u062C\u062F\u064A\u062F\u0629! \u0623\u0636\u064A\u0641 60 \u062D\u0648\u0636\u0627\u064B \u0632\u0631\u0627\u0639\u064A\u0627\u064B \u0625\u0644\u0649 \u0645\u0632\u0631\u0639\u062A\u0643.");
     });
+    render();
+  })();
+  function normalizeTerraAchievementState(raw) {
+    const source = raw && typeof raw === "object" ? raw : {}, stats = source.stats && typeof source.stats === "object" ? source.stats : {};
+    const count = (value) => Number.isSafeInteger(value) ? Math.max(0, Math.min(1e6, value)) : 0;
+    const keys = ["days", "fruitHarvested", "treesPlanted", "sales", "unitsSold", "deliveries", "upgrades", "parcels"];
+    const normalized = {};
+    for (const key of keys) normalized[key] = count(stats[key]);
+    const allowed = ["first_tree", "first_harvest", "first_sale", "first_delivery", "five_deliveries", "first_expansion", "first_upgrade", "twentyfive_fruit", "seven_days"];
+    const claimed = Array.isArray(source.claimed) ? [...new Set(source.claimed.filter((key) => allowed.includes(key)))] : [];
+    return { version: 1, stats: normalized, claimed };
+  }
+  function applyTerraAchievementAction(raw, action) {
+    const state = normalizeTerraAchievementState(raw), detail = action && typeof action === "object" ? action : {};
+    const amount = Number.isSafeInteger(detail.completed) ? Math.max(0, Math.min(1e5, detail.completed)) : 1;
+    const quantity = Number.isSafeInteger(detail.quantity) ? Math.max(0, Math.min(1e5, detail.quantity)) : 0;
+    switch (detail.type) {
+      case "orchard_plant":
+        state.stats.treesPlanted += amount;
+        break;
+      case "orchard_harvest":
+        state.stats.fruitHarvested += amount;
+        break;
+      case "orchard_sale":
+        state.stats.sales += 1;
+        state.stats.unitsSold += amount;
+        break;
+      case "market":
+        state.stats.deliveries += 1;
+        state.stats.unitsSold += quantity;
+        break;
+      case "building_upgrade":
+      case "tool_upgrade":
+        state.stats.upgrades += 1;
+        break;
+      case "land_expansion":
+        state.stats.parcels += 1;
+        break;
+      case "day_advanced":
+        state.stats.days += amount;
+        break;
+      default:
+        return { state, unlocked: [] };
+    }
+    const goals = [
+      ["first_tree", state.stats.treesPlanted >= 1, 50, "\u0623\u0648\u0644 \u063A\u0631\u0633\u0629"],
+      ["first_harvest", state.stats.fruitHarvested >= 1, 75, "\u0623\u0648\u0644 \u062D\u0635\u0627\u062F"],
+      ["first_sale", state.stats.sales >= 1, 100, "\u0623\u0648\u0644 \u0639\u0645\u0644\u064A\u0629 \u0628\u064A\u0639"],
+      ["first_delivery", state.stats.deliveries >= 1, 120, "\u0623\u0648\u0644 \u0634\u062D\u0646\u0629 \u062A\u062C\u0627\u0631\u064A\u0629"],
+      ["five_deliveries", state.stats.deliveries >= 5, 250, "\u062A\u0627\u062C\u0631 \u0627\u0644\u0648\u0627\u062F\u064A"],
+      ["first_expansion", state.stats.parcels >= 1, 300, "\u0645\u0633\u062A\u0643\u0634\u0641 \u0627\u0644\u0623\u0631\u0627\u0636\u064A"],
+      ["first_upgrade", state.stats.upgrades >= 1, 100, "\u0645\u0637\u0648\u0631 \u0627\u0644\u0645\u0632\u0631\u0639\u0629"],
+      ["twentyfive_fruit", state.stats.fruitHarvested >= 25, 180, "\u0633\u0644\u0629 \u0627\u0644\u0641\u0627\u0643\u0647\u0629"],
+      ["seven_days", state.stats.days >= 7, 200, "\u0623\u0633\u0628\u0648\u0639 \u0645\u0646 \u0627\u0644\u0639\u0645\u0644"]
+    ];
+    const unlocked = [];
+    for (const [id, condition, reward, name] of goals) if (condition && !state.claimed.includes(id)) {
+      state.claimed.push(id);
+      unlocked.push({ id, reward, name });
+    }
+    return { state, unlocked };
+  }
+  (function installTerraAchievements() {
+    if (window.__terraAchievementsInstalled || !host || !game) return;
+    const aside = document.querySelector("aside");
+    if (!aside) return;
+    window.__terraAchievementsInstalled = true;
+    game.achievementState = normalizeTerraAchievementState(game.achievementState);
+    const goals = [
+      { id: "first_tree", name: "\u0623\u0648\u0644 \u063A\u0631\u0633\u0629", desc: "\u0627\u063A\u0631\u0633 \u0634\u062C\u0631\u0629 \u0641\u0627\u0643\u0647\u0629 \u0648\u0627\u062D\u062F\u0629.", reward: 50 },
+      { id: "first_harvest", name: "\u0623\u0648\u0644 \u062D\u0635\u0627\u062F", desc: "\u0627\u062C\u0645\u0639 \u0623\u0648\u0644 \u062B\u0645\u0631\u0629 \u0645\u0646 \u0627\u0644\u0628\u0633\u062A\u0627\u0646.", reward: 75 },
+      { id: "first_sale", name: "\u062A\u0627\u062C\u0631 \u0635\u063A\u064A\u0631", desc: "\u0628\u0639 \u0627\u0644\u0641\u0627\u0643\u0647\u0629 \u0623\u0648 \u0627\u0644\u0639\u0633\u0644 \u0644\u0623\u0648\u0644 \u0645\u0631\u0629.", reward: 100 },
+      { id: "first_delivery", name: "\u0623\u0648\u0644 \u0634\u062D\u0646\u0629", desc: "\u0633\u0644\u0651\u0645 \u0623\u0648\u0644 \u0639\u0642\u062F \u062A\u062C\u0627\u0631\u064A.", reward: 120 },
+      { id: "five_deliveries", name: "\u062A\u0627\u062C\u0631 \u0627\u0644\u0648\u0627\u062F\u064A", desc: "\u0623\u0643\u0645\u0644 \u062E\u0645\u0633\u0629 \u0639\u0642\u0648\u062F \u062A\u062C\u0627\u0631\u064A\u0629.", reward: 250 },
+      { id: "first_expansion", name: "\u0645\u0633\u062A\u0643\u0634\u0641 \u0627\u0644\u0623\u0631\u0627\u0636\u064A", desc: "\u0627\u0641\u062A\u062D \u0623\u0648\u0644 \u0642\u0637\u0639\u0629 \u0623\u0631\u0636 \u0625\u0636\u0627\u0641\u064A\u0629.", reward: 300 },
+      { id: "first_upgrade", name: "\u0645\u0637\u0648\u0631 \u0627\u0644\u0645\u0632\u0631\u0639\u0629", desc: "\u0627\u0634\u062A\u0631\u0650 \u0623\u0648\u0644 \u062A\u0631\u0642\u064A\u0629 \u0644\u0645\u0628\u0646\u0649 \u0623\u0648 \u0623\u062F\u0627\u0629.", reward: 100 },
+      { id: "twentyfive_fruit", name: "\u0633\u0644\u0629 \u0627\u0644\u0641\u0627\u0643\u0647\u0629", desc: "\u0627\u062C\u0645\u0639 25 \u062B\u0645\u0631\u0629 \u0645\u0646 \u0627\u0644\u0628\u0633\u062A\u0627\u0646.", reward: 180 },
+      { id: "seven_days", name: "\u0623\u0633\u0628\u0648\u0639 \u0645\u0646 \u0627\u0644\u0639\u0645\u0644", desc: "\u062A\u0642\u062F\u0645 \u0633\u0628\u0639\u0629 \u0623\u064A\u0627\u0645 \u062F\u0627\u062E\u0644 \u0627\u0644\u0644\u0639\u0628\u0629.", reward: 200 }
+    ];
+    const panel = document.createElement("section");
+    panel.className = "panel terra-achievements-panel";
+    panel.setAttribute("aria-label", "\u0625\u0646\u062C\u0627\u0632\u0627\u062A \u0648\u0625\u062D\u0635\u0627\u0626\u064A\u0627\u062A \u0627\u0644\u0645\u0632\u0631\u0639\u0629");
+    panel.innerHTML = '<small class="eyebrow">\u0627\u0644\u0645\u0631\u062D\u0644\u0629 \u0627\u0644\u062B\u0627\u0645\u0646\u0629 \xB7 \u0627\u0644\u0625\u0646\u062C\u0627\u0632\u0627\u062A \u0648\u0627\u0644\u0625\u062D\u0635\u0627\u0626\u064A\u0627\u062A</small><h3>\u{1F3C6} \u0633\u062C\u0644 \u0627\u0644\u0645\u0632\u0627\u0631\u0639</h3><div class="terra-achievement-stats"><span>\u{1F4C5} \u0627\u0644\u0623\u064A\u0627\u0645 <b id="terraStatDays">0</b></span><span>\u{1F333} \u0627\u0644\u0623\u0634\u062C\u0627\u0631 <b id="terraStatTrees">0</b></span><span>\u{1F9FA} \u0627\u0644\u062B\u0645\u0627\u0631 <b id="terraStatFruit">0</b></span><span>\u{1F69A} \u0627\u0644\u0639\u0642\u0648\u062F <b id="terraStatDeliveries">0</b></span><span>\u{1F5FA}\uFE0F \u0627\u0644\u0623\u0631\u0627\u0636\u064A <b id="terraStatParcels">0</b></span><span>\u2699\uFE0F \u0627\u0644\u062A\u0631\u0642\u064A\u0627\u062A <b id="terraStatUpgrades">0</b></span></div><div id="terraAchievementList" class="terra-achievement-list"></div>';
+    const style = document.createElement("style");
+    style.textContent = ".terra-achievements-panel{margin-top:12px}.terra-achievement-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:9px 0}.terra-achievement-stats span{padding:8px 4px;border-radius:8px;background:#142219;color:#e9e1c9;font-size:9px;text-align:center}.terra-achievement-stats b{display:block;margin-top:3px;color:#c6df9d;font-size:15px}.terra-achievement-list{display:grid;gap:6px}.terra-achievement-item{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px;border:1px solid #ffffff20;border-radius:9px;background:#17251b;color:#e9e1c9}.terra-achievement-item b{display:block;font-size:10px}.terra-achievement-item small{display:block;margin-top:3px;color:#b8c5ac;font-size:9px;line-height:1.5}.terra-achievement-item em{flex:0 0 auto;color:#c6df9d;font-size:9px;font-style:normal;font-weight:800}.terra-achievement-item.done{border-color:#b3d875;background:#263b27}";
+    document.head.appendChild(style);
+    aside.appendChild(panel);
+    function render() {
+      const stats = game.achievementState.stats, claimed = game.achievementState.claimed;
+      const ids = { terraStatDays: "days", terraStatTrees: "treesPlanted", terraStatFruit: "fruitHarvested", terraStatDeliveries: "deliveries", terraStatParcels: "parcels", terraStatUpgrades: "upgrades" };
+      for (const [id, key] of Object.entries(ids)) panel.querySelector("#" + id).textContent = stats[key];
+      panel.querySelector("#terraAchievementList").innerHTML = goals.map((goal) => {
+        const done = claimed.includes(goal.id);
+        return '<div class="terra-achievement-item ' + (done ? "done" : "") + '"><div><b>' + (done ? "\u{1F3C5} " : "\u{1F512} ") + goal.name + "</b><small>" + goal.desc + "</small></div><em>" + (done ? "\u0645\u0643\u062A\u0645\u0644" : "+" + goal.reward + " \u0630\u0647\u0628") + "</em></div>";
+      }).join("");
+    }
+    function apply(action) {
+      const result = applyTerraAchievementAction(game.achievementState, action);
+      game.achievementState = result.state;
+      if (result.unlocked.length) {
+        const reward = result.unlocked.reduce((sum, item) => sum + item.reward, 0);
+        game.money += reward;
+        say("\u0625\u0646\u062C\u0627\u0632 \u062C\u062F\u064A\u062F: " + result.unlocked.map((item) => item.name).join("\u060C ") + " \xB7 \u0645\u0643\u0627\u0641\u0623\u0629 " + reward + " \u0630\u0647\u0628.");
+      }
+      save();
+      updateHud();
+      render();
+    }
+    window.addEventListener("terra-farm-progression-action", (event) => apply(event.detail));
+    let lastDay = game.day;
+    const nextDay = document.querySelector("#nextDay");
+    if (nextDay) nextDay.addEventListener("click", () => {
+      if (game.day <= lastDay) return;
+      const elapsed = game.day - lastDay;
+      lastDay = game.day;
+      apply({ type: "day_advanced", completed: elapsed });
+    });
+    const previousHud = updateHud;
+    updateHud = function() {
+      previousHud();
+      render();
+    };
     render();
   })();
 })();
