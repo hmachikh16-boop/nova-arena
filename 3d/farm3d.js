@@ -2898,7 +2898,7 @@ function updateFarmJob(delta,t){
   return;
  }
  const duration=120;job.elapsed=Math.min(duration,job.elapsed+delta);const travel=job.elapsed/duration*job.plots.length,completed=Math.min(job.plots.length,Math.floor(travel));
- while(job.index<completed){const plotIndex=job.plots[job.index],p=game.plots[plotIndex];if(job.type==='plant'){p.crop=true;p.kind=job.crop;p.age=0;p.water=0;if(job.index%12===0)game.seeds--}else{const crop=crops[p.kind]||crops.wheat;p.crop=false;p.age=0;p.water=0;p.fertility=Math.max(0,p.fertility-15);game.stock++;game.stockValue+=crop.value;game.cropInventory[p.kind in crops?p.kind:'wheat']=(game.cropInventory[p.kind in crops?p.kind:'wheat']||0)+1}job.index++;job.completedCells++}
+ while(job.index<completed){const plotIndex=job.plots[job.index],p=game.plots[plotIndex];if(job.type==='plant'){p.crop=true;p.kind=job.crop;p.age=0;p.water=0;if(job.index%12===0)game.seeds--}else{const crop=crops[p.kind]||crops.wheat;p.crop=false;p.age=0;p.water=0;p.fertility=Math.max(0,p.fertility-15);game.stock++;const harvestValue=Math.round(crop.value*(1+Math.max(0,farmBuildingLevel('barn')-1)*.06));game.stockValue+=harvestValue;game.cropInventory[p.kind in crops?p.kind:'wheat']=(game.cropInventory[p.kind in crops?p.kind:'wheat']||0)+1}job.index++;job.completedCells++}
  const nextIndex=Math.min(job.plots.length-1,job.index),target=plotViews[job.plots[nextIndex]].group.position,from=plotViews[job.plots[Math.max(0,job.index-1)]].group.position,blend=travel-Math.floor(travel),ease=blend*blend*(3-2*blend);
  workerActors.forEach((w,i)=>{const offset=i===0?-.28:.28;w.group.position.set(THREE.MathUtils.lerp(from.x,target.x+offset,ease),.02,THREE.MathUtils.lerp(from.z,target.z+(i===0?-.2:.2),ease));w.group.rotation.y=Math.atan2(target.x-from.x,target.z-from.z)+Math.sin(t*1.5+w.phase)*.12;w.arms.forEach((a,j)=>{a.rotation.x=Math.sin(t*5+w.phase+j)*.5;a.rotation.z=(j===0?-.3:.3)+Math.sin(t*4+w.phase)*.12});w.legs.forEach((l,j)=>{l.rotation.x=Math.sin(t*5+w.phase+j*Math.PI)*.16})});
  const percent=job.elapsed/duration*100;farmJobStatus.querySelector('span').textContent=(job.type==='plant'?'العاملان يزرعان '+crops[job.crop].name:'العاملان يحصدان المحصول')+' · '+Math.floor(percent)+'%';farmJobStatus.querySelector('em').style.width=percent+'%';if(job.index>=job.plots.length)finishFarmJob(job);
@@ -2973,7 +2973,7 @@ function action(index){const p=game.plots[index];if(!p)return;
  else if(mode==='weed'){if(!p.weed){say('لا توجد أعشاب ضارة في هذا الحوض.');return}p.weed=false;say('أزلت الأعشاب الضارة وحميت المحصول.')}
  else if(mode==='plant'){if(p.weed){say('أزل الأعشاب الضارة قبل الزراعة.');return}if(!p.tilled||p.crop){say('احرث حوضاً فارغاً أولاً.');return}if(game.seeds<=0){say('لا توجد بذور كافية.');return}p.crop=true;p.kind=selectedCrop;p.age=0;p.water=currentWeather().key==='rainy'?1:0;game.seeds--;say('زرعت '+crops[selectedCrop].name+'. اسقها لتنمو.')}
  else if(mode==='water'){if(!p.crop){say('لا يوجد محصول لسقيه.');return}if(isRipe(p)){say('هذا المحصول ناضج وجاهز للحصاد.');return}if(p.water){say('هذا الحوض مسقي بالفعل اليوم.');return}p.water=1;say('تم سقي '+crops[p.kind].name+'.')}
- else if(mode==='harvest'){if(!isRipe(p)){say('المحصول لم ينضج بعد.');return}const crop=crops[p.kind]||crops.wheat;p.crop=false;p.age=0;p.water=0;game.stock++;game.stockValue+=crop.value;game.cropInventory[p.kind]=(game.cropInventory[p.kind]||0)+1;p.fertility=Math.max(0,p.fertility-15);if(Math.random()<.22)p.weed=true;say('حصدت '+crop.name+' وأضفت '+crop.value+' ذهب إلى المخزن.')}
+ else if(mode==='harvest'){if(!isRipe(p)){say('المحصول لم ينضج بعد.');return}const crop=crops[p.kind]||crops.wheat;p.crop=false;p.age=0;p.water=0;game.stock++;const harvestValue=Math.round(crop.value*(1+Math.max(0,farmBuildingLevel('barn')-1)*.06));game.stockValue+=harvestValue;game.cropInventory[p.kind]=(game.cropInventory[p.kind]||0)+1;p.fertility=Math.max(0,p.fertility-15);if(Math.random()<.22)p.weed=true;say('حصدت '+crop.name+' وأضفت '+crop.value+' ذهب إلى المخزن.')}
  else if(mode==='compost'){if(!p.tilled||p.crop){say('ضع السماد على حوض محروث وفارغ.');return}if(game.compost<1){say('لا يوجد سماد. أطعم الحيوانات لتحصل على سماد طبيعي.');return}if(p.fertility>=100){say('هذه التربة غنية بالفعل.');return}game.compost--;p.fertility=Math.min(100,p.fertility+35);say('أضفت السماد. خصوبة الحوض '+p.fertility+'%.')}
  refreshPlots()
 }
@@ -3027,7 +3027,8 @@ renderer.domElement.addEventListener('pointerup',e=>{
   const ranchHits=selectionRaycaster.intersectObject(cattleFarm.ranch,true);
   if(ranchHits.length){
    if(cattleActors.some(c=>c.milkReady)){
-    const count=cattleActors.filter(c=>c.milkReady).length;
+    const baseCount=cattleActors.filter(c=>c.milkReady).length;
+    const count=Math.round(baseCount*(1+Math.max(0,farmBuildingLevel('cattle')-1)*.1));
     cattleActors.forEach(c=>{if(c.milkReady){c.milkReady=false;c.udder.scale.y=.45}});
     game.animalGoods.milk+=count;updateHud();say('جمعت '+count+' وحدات حليب من الحظيرة.');
    }else{
@@ -3065,11 +3066,11 @@ document.querySelectorAll('[data-buy-animal]').forEach(b=>b.addEventListener('cl
 $('#buyFeed').addEventListener('click',()=>{if(game.money<20){say('تحتاج إلى 20 ذهباً لشراء العلف.');return}game.money-=20;game.feed+=5;updateHud();say('اشتريت 5 وحدات من العلف.')});
 $('#feedAnimals').addEventListener('click',()=>{const hungry=game.animals.filter(a=>!a.fedToday);if(!hungry.length){say(game.animals.length?'حيواناتك أكلت بالفعل اليوم.':'اشترِ حيواناً أولاً.');return}let fed=0;for(const a of hungry){const need=animalTypes[a.type].feed;if(game.feed>=need){game.feed-=need;a.fedToday=true;fed++}}updateHud();say(fed?'أطعمت '+fed+' حيواناً. ستحصل على منتجاتها غداً.':'العلف غير كافٍ لإطعام حيواناتك.')});
 $('#sellGoods').addEventListener('click',()=>{const prices={eggs:12,milk:28,wool:20};let total=0,units=0;for(const key of Object.keys(prices)){total+=game.animalGoods[key]*prices[key];units+=game.animalGoods[key];game.animalGoods[key]=0}if(!units){say('لا توجد منتجات حيوانية للبيع.');return}game.money+=total;updateHud();say('بعت '+units+' من المنتجات الحيوانية مقابل '+total+' ذهباً.')});
-$('#nextDay').addEventListener('click',()=>{if(!game.cattleFarmOwned&&!game.animals.length&&!game.plots.some(p=>p.crop)){say('ازرع أو اشترِ حيواناً قبل الانتقال إلى يوم جديد.');return}let grown=0,produced=0,weakened=0,newWeeds=0,fed=game.animals.filter(a=>a.fedToday).length;game.plots.forEach(p=>{if(p.crop&&p.water&&!isRipe(p)){if(p.fertility<30)weakened++;else{p.age=Math.min(crops[p.kind].days,p.age+1);p.fertility=Math.max(0,p.fertility-2);grown++}}p.water=0;if(!p.crop&&p.tilled&&!p.weed&&Math.random()<.075){p.weed=true;newWeeds++}});for(const a of game.animals){if(a.fedToday){const product=animalTypes[a.type].product;game.animalGoods[product]=(game.animalGoods[product]||0)+1;a.fedToday=false;produced++}}if(fed)game.compost=Math.min(30,game.compost+Math.max(1,Math.ceil(fed/2)));if(game.cattleFarmOwned){
+$('#nextDay').addEventListener('click',()=>{if(!game.cattleFarmOwned&&!game.animals.length&&!game.plots.some(p=>p.crop)){say('ازرع أو اشترِ حيواناً قبل الانتقال إلى يوم جديد.');return}let grown=0,produced=0,weakened=0,newWeeds=0,fed=game.animals.filter(a=>a.fedToday).length;game.plots.forEach(p=>{if(p.crop&&p.water&&!isRipe(p)){if(p.fertility<30)weakened++;else{p.age=Math.min(crops[p.kind].days,p.age+1);p.fertility=Math.max(0,p.fertility-2);grown++}}p.water=0;if(!p.crop&&p.tilled&&!p.weed&&Math.random()<.075){p.weed=true;newWeeds++}});for(const a of game.animals){if(a.fedToday){const product=animalTypes[a.type].product;const productUnits=1+(a.type==='chicken'?Math.floor(Math.max(0,farmBuildingLevel('coop')-1)/2):0);game.animalGoods[product]=(game.animalGoods[product]||0)+productUnits;a.fedToday=false;produced+=productUnits}}if(fed)game.compost=Math.min(30,game.compost+Math.max(1,Math.ceil(fed/2)));if(game.cattleFarmOwned){
  cattleActors.forEach(cow=>{
   if(cow.fedDay===game.day){cow.milkReady=true;cow.udder.scale.y=1.1}
  });
-}game.day++;if(game.cattleFarmOwned){cattleActors.forEach(cow=>{if(cow.fedDay!==game.day&&game.feed>=2){game.feed-=2;cow.fedDay=game.day}})}if((game.day-1)%7===0)game.seasonIndex=(game.seasonIndex+1)%4;if(currentWeather().key==='rainy')game.plots.forEach(p=>{if(p.tilled)p.water=1});syncAnimals();refreshPlots();let message='بدأ اليوم '+game.day+'. نمت '+grown+' نبتة وحصلت على '+produced+' منتج حيواني.';if(weakened)message+=' '+weakened+' نبتة توقّف نموها بسبب ضعف التربة.';if(newWeeds)message+=' ظهرت '+newWeeds+' بقعة أعشاب.';say(message)});
+}game.money+=Math.max(0,farmBuildingLevel('farmhouse')-1)*8;game.day++;if(game.cattleFarmOwned){cattleActors.forEach(cow=>{if(cow.fedDay!==game.day&&game.feed>=2){game.feed-=2;cow.fedDay=game.day}})}if((game.day-1)%7===0)game.seasonIndex=(game.seasonIndex+1)%4;if(currentWeather().key==='rainy')game.plots.forEach(p=>{if(p.tilled)p.water=1});syncAnimals();refreshPlots();let message='بدأ اليوم '+game.day+'. نمت '+grown+' نبتة وحصلت على '+produced+' منتج حيواني.';if(weakened)message+=' '+weakened+' نبتة توقّف نموها بسبب ضعف التربة.';if(newWeeds)message+=' ظهرت '+newWeeds+' بقعة أعشاب.';say(message)});
 $('#saveButton').addEventListener('click',()=>{save();$('#saveStatus').textContent='تم الحفظ الآن ✓';say('تم حفظ تقدم مزرعتك بنجاح.')});
 function showUpdateNotice(data){if(!data)return;$('#updateText').textContent=data.message||'حالة التحديث';$('#updateToast').classList.add('show')}
 function applyRuntimeNotice(data){if(!data)return;showUpdateNotice(data);$('#installUpdate').hidden=data.status!=='downloaded'}
@@ -3636,11 +3637,12 @@ function advanceTerraStoryMission(state, action) {
     game.cropInventory=inventoryAfter.items;game.legacyStock=inventoryAfter.legacy;
     game.stock -= order.quantity;
     game.stockValue = Math.max(0, Math.round(game.stockValue - unitValue * order.quantity));
-    game.money += order.reward;
+    const marketReward=Math.round(order.reward*(1+Math.max(0,farmBuildingLevel('orchard')-1)*.05));
+    game.money += marketReward;
     orderState.completed += 1; game.marketOrders = orderState;
     window.dispatchEvent(new CustomEvent('terra-farm-progression-action', { detail: { type: 'market', completed: 1, quantity: order.quantity } }));
     updateHud(); renderOrder(); save();
-    say('تم تسليم طلب ' + order.name + ' بنجاح! حصلت على ' + order.reward + ' ذهب.');
+    say('تم تسليم طلب ' + order.name + ' بنجاح! حصلت على ' + marketReward + ' ذهب.');
   }
   button.addEventListener('click', function (event) {
     event.stopPropagation(); panel.hidden = !panel.hidden;
