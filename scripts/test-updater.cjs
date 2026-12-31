@@ -3,12 +3,12 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const main = fs.readFileSync('main.cjs','utf8');
 const game = fs.readFileSync('game.js','utf8');
-const lock = main.match(/let runtimeUpdateCheck = null;[\s\S]*?async function performRuntimeUpdateCheck\(\)/);
+const lock = main.match(/let runtimeUpdateCheck = null;[\s\S]*?async function performRuntimeUpdateCheck\(force = false\)/);
 assert.ok(lock, 'single-flight runtime updater missing');
 let calls = 0, release;
 const context = { performRuntimeUpdateCheck: () => { calls++; return new Promise(r => { release = r; }); } };
 vm.createContext(context);
-vm.runInContext(lock[0].replace('async function performRuntimeUpdateCheck()', ''), context);
+vm.runInContext(lock[0].replace('async function performRuntimeUpdateCheck(force = false)', ''), context);
 (async () => {
   const first = context.checkRuntimeUpdates(), second = context.checkRuntimeUpdates();
   assert.equal(first, second, 'concurrent checks must share one promise');
@@ -53,3 +53,11 @@ assert.match(workflow,/gh release view \$tag --json assets/,'release assets must
 assert.match(workflow,/latest\.yml/,'update metadata must be published');
 assert.match(workflow,/Release assets were not verified/,'an incomplete release must fail the workflow');
 console.log('Release publication regression checks passed');
+
+assert.match(main,/checkRuntimeUpdates\(true\)/,'manual checks must force a verified download');
+assert.match(main,/if \(!repair && !force\)/,'same-version updates must only skip verified files on automatic checks');
+assert.match(main,/if \(!force && previousManifest/,'manual repair must not reuse cached bytes');
+assert.match(main,/check=' \+ Date\.now\(\)/,'manifest requests must bypass stale cache');
+assert.match(main,/crypto\.createHash\('sha256'\)\.update\(bytes\)/,'downloaded bytes must be verified');
+assert.match(main,/repaired: repair/,'repair result must be reported');
+console.log('Manual runtime repair regression checks passed');
