@@ -64,4 +64,8 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add live-updates/farm3d.bundle.js live-updates/farm3d.css live-updates/manifest.json
           git commit -m "Publish live 3D runtime bundle" || echo "No runtime changes to publish"
+          # Other main-branch commits can land while the bundle is building. Rebase the
+          # generated runtime commit onto the latest main before pushing to avoid a race.
+          git fetch origin main
+          git rebase origin/main
           git push origin HEAD:main
