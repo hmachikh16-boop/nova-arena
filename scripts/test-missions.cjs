@@ -58,3 +58,11 @@ assert.equal(oversell.consumed, 1, 'inventory consumption must report shortage i
 assert.match(source, /game\.cropInventory\[p\.kind\]=\(game\.cropInventory\[p\.kind\]\|\|0\)\+1/, 'single-plot harvest must record the actual crop type');
 assert.match(source, /inventoryText\.textContent=\['wheat','carrot','pumpkin'\]/, 'market must display per-crop stock');
 console.log('Crop inventory and legacy-save regression checks passed.');
+
+assert.match(source, /id="terraMarketInventory"/, 'market panel must contain the inventory display element');
+assert.match(source, /inventoryText\.textContent=\['wheat','carrot','pumpkin'\]/, 'market panel must render separate crop quantities');
+assert.match(source, /inventoryAfter\.consumed!==order\.quantity/, 'market delivery must reject a quantity shortfall');
+assert.match(source, /game\.cropInventory=\{wheat:0,carrot:0,pumpkin:0\};game\.legacyStock=0/, 'selling all crops must clear the tracked inventory only after a successful sale');
+assert.match(source, /game\.cropInventory\[p\.kind\]=\(game\.cropInventory\[p\.kind\]\|\|0\)\+1/, 'manual harvest must count the actual crop kind');
+assert.match(source, /game\.cropInventory\[p\.kind in crops\?p\.kind:'wheat'\]=\(game\.cropInventory\[p\.kind in crops\?p\.kind:'wheat'\]\|\|0\)\+1/, 'bulk harvest must count each plot crop kind');
+console.log('Market inventory UI and harvest integration regression checks passed.');
