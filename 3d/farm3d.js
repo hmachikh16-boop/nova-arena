@@ -60,6 +60,15 @@ try{
     fertility:Number.isFinite(p.fertility)?Math.max(0,Math.min(100,p.fertility)):100,weed:!!p.weed}))};
  }
 }catch(error){console.warn('Could not migrate farm save:',error)}
+game.irrigationLevel=Number.isInteger(game.irrigationLevel)?Math.max(0,Math.min(2,game.irrigationLevel)):0;
+game.toolUpgrades={fertilizer:0,...(game.toolUpgrades&&typeof game.toolUpgrades==='object'?game.toolUpgrades:{})};
+game.toolUpgrades.fertilizer=Number.isInteger(game.toolUpgrades.fertilizer)?Math.max(0,Math.min(2,game.toolUpgrades.fertilizer)):0;
+function applyTerraIrrigation(plots,level,isReady){
+ const limit=level>=2?120:level===1?12:0;let watered=0;
+ for(const plot of plots||[]){if(watered>=limit)break;if(plot&&plot.crop&&!(isReady&&isReady(plot))){plot.water=1;watered++}}
+ return watered;
+}
+function terraCompostAmount(level){return 35+Math.max(0,Math.min(2,Number.isInteger(level)?level:0))*15}
 while(game.plots.length<120)game.plots.push({tilled:false,crop:false,water:0,age:0,kind:'wheat',fertility:100,weed:false});
 const cropCounts=game.plots.filter(p=>p.crop).reduce((a,p)=>(a[p.kind]=(a[p.kind]||0)+1,a),{});const dominantCrop=Object.keys(cropCounts).sort((a,b)=>cropCounts[b]-cropCounts[a])[0]||null;game.fieldCrop=crops[game.fieldCrop]?game.fieldCrop:dominantCrop;if(game.fieldCrop)game.plots.forEach(p=>{if(p.crop)p.kind=game.fieldCrop});
 const normalizedCropInventory=normalizeTerraCropInventory(game.cropInventory,game.stock);game.cropInventory=normalizedCropInventory.items;game.legacyStock=normalizedCropInventory.legacy;
@@ -3040,7 +3049,7 @@ function action(index){const p=game.plots[index];if(!p)return;
  else if(mode==='plant'){if(p.weed){say('أزل الأعشاب الضارة قبل الزراعة.');return}if(!p.tilled||p.crop){say('احرث حوضاً فارغاً أولاً.');return}if(game.seeds<=0){say('لا توجد بذور كافية.');return}p.crop=true;p.kind=selectedCrop;p.age=0;p.water=currentWeather().key==='rainy'?1:0;game.seeds--;say('زرعت '+crops[selectedCrop].name+'. اسقها لتنمو.')}
  else if(mode==='water'){if(!p.crop){say('لا يوجد محصول لسقيه.');return}if(isRipe(p)){say('هذا المحصول ناضج وجاهز للحصاد.');return}if(p.water){say('هذا الحوض مسقي بالفعل اليوم.');return}p.water=1;say('تم سقي '+crops[p.kind].name+'.')}
  else if(mode==='harvest'){if(!isRipe(p)){say('المحصول لم ينضج بعد.');return}const crop=crops[p.kind]||crops.wheat;p.crop=false;p.age=0;p.water=0;game.stock++;const harvestValue=Math.round(crop.value*(1+Math.max(0,farmBuildingLevel('barn')-1)*.06));game.stockValue+=harvestValue;game.cropInventory[p.kind]=(game.cropInventory[p.kind]||0)+1;p.fertility=Math.max(0,p.fertility-15);if(Math.random()<.22)p.weed=true;say('حصدت '+crop.name+' وأضفت '+crop.value+' ذهب إلى المخزن.')}
- else if(mode==='compost'){if(!p.tilled||p.crop){say('ضع السماد على حوض محروث وفارغ.');return}if(game.compost<1){say('لا يوجد سماد. أطعم الحيوانات لتحصل على سماد طبيعي.');return}if(p.fertility>=100){say('هذه التربة غنية بالفعل.');return}game.compost--;p.fertility=Math.min(100,p.fertility+35);say('أضفت السماد. خصوبة الحوض '+p.fertility+'%.')}
+ else if(mode==='compost'){if(!p.tilled||p.crop){say('ضع السماد على حوض محروث وفارغ.');return}if(game.compost<1){say('لا يوجد سماد. أطعم الحيوانات لتحصل على سماد طبيعي.');return}if(p.fertility>=100){say('هذه التربة غنية بالفعل.');return}game.compost--;p.fertility=Math.min(100,p.fertility+terraCompostAmount(game.toolUpgrades.fertilizer));say('أضفت السماد. خصوبة الحوض '+p.fertility+'%.')}
  refreshPlots()
 }
 const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();let pointerDown=false,lastPlot=-1;
@@ -3135,7 +3144,7 @@ document.querySelectorAll('[data-buy-animal]').forEach(b=>b.addEventListener('cl
 $('#buyFeed').addEventListener('click',()=>{if(game.money<20){say('تحتاج إلى 20 ذهباً لشراء العلف.');return}game.money-=20;game.feed+=5;updateHud();say('اشتريت 5 وحدات من العلف.')});
 $('#feedAnimals').addEventListener('click',()=>{const hungry=game.animals.filter(a=>!a.fedToday);if(!hungry.length){say(game.animals.length?'حيواناتك أكلت بالفعل اليوم.':'اشترِ حيواناً أولاً.');return}let fed=0;for(const a of hungry){const need=animalTypes[a.type].feed;if(game.feed>=need){game.feed-=need;a.fedToday=true;fed++}}updateHud();say(fed?'أطعمت '+fed+' حيواناً. ستحصل على منتجاتها غداً.':'العلف غير كافٍ لإطعام حيواناتك.')});
 $('#sellGoods').addEventListener('click',()=>{const prices={eggs:12,milk:28,wool:20};let total=0,units=0;for(const key of Object.keys(prices)){total+=game.animalGoods[key]*prices[key];units+=game.animalGoods[key];game.animalGoods[key]=0}if(!units){say('لا توجد منتجات حيوانية للبيع.');return}game.money+=total;updateHud();say('بعت '+units+' من المنتجات الحيوانية مقابل '+total+' ذهباً.')});
-$('#nextDay').addEventListener('click',()=>{if(!game.cattleFarmOwned&&!game.animals.length&&!game.plots.some(p=>p.crop)){say('ازرع أو اشترِ حيواناً قبل الانتقال إلى يوم جديد.');return}let grown=0,produced=0,weakened=0,newWeeds=0,fed=game.animals.filter(a=>a.fedToday).length;game.plots.forEach(p=>{if(p.crop&&p.water&&!isRipe(p)){if(p.fertility<30)weakened++;else{p.age=Math.min(crops[p.kind].days,p.age+1);p.fertility=Math.max(0,p.fertility-2);grown++}}p.water=0;if(!p.crop&&p.tilled&&!p.weed&&Math.random()<.075){p.weed=true;newWeeds++}});for(const a of game.animals){if(a.fedToday){const product=animalTypes[a.type].product;const productUnits=1+(a.type==='chicken'?Math.floor(Math.max(0,farmBuildingLevel('coop')-1)/2):0);game.animalGoods[product]=(game.animalGoods[product]||0)+productUnits;a.fedToday=false;produced+=productUnits}}if(fed)game.compost=Math.min(30,game.compost+Math.max(1,Math.ceil(fed/2)));if(game.cattleFarmOwned){
+$('#nextDay').addEventListener('click',()=>{if(!game.cattleFarmOwned&&!game.animals.length&&!game.plots.some(p=>p.crop)){say('ازرع أو اشترِ حيواناً قبل الانتقال إلى يوم جديد.');return}const irrigationWatered=applyTerraIrrigation(game.plots,game.irrigationLevel,isRipe);let grown=0,produced=0,weakened=0,newWeeds=0,fed=game.animals.filter(a=>a.fedToday).length;game.plots.forEach(p=>{if(p.crop&&p.water&&!isRipe(p)){if(p.fertility<30)weakened++;else{p.age=Math.min(crops[p.kind].days,p.age+1);p.fertility=Math.max(0,p.fertility-2);grown++}}p.water=0;if(!p.crop&&p.tilled&&!p.weed&&Math.random()<.075){p.weed=true;newWeeds++}});for(const a of game.animals){if(a.fedToday){const product=animalTypes[a.type].product;const productUnits=1+(a.type==='chicken'?Math.floor(Math.max(0,farmBuildingLevel('coop')-1)/2):0);game.animalGoods[product]=(game.animalGoods[product]||0)+productUnits;a.fedToday=false;produced+=productUnits}}if(fed)game.compost=Math.min(30,game.compost+Math.max(1,Math.ceil(fed/2)));if(game.cattleFarmOwned){
  cattleActors.forEach(cow=>{
   if(cow.fedDay===game.day){cow.milkReady=true;cow.udder.scale.y=1.1}
  });
@@ -3847,4 +3856,41 @@ function advanceTerraStoryMission(state, action) {
   const previousHud = updateHud;
   updateHud = function () { previousHud(); if (!panel.hidden) render(); };
   render(); save();
+})();
+
+
+/* Terra Verde phase four: purchasable tool upgrades and persistent automatic irrigation. */
+(function installTerraToolsAndIrrigation(){
+ if(window.__terraToolsAndIrrigationInstalled||!host||!game)return;
+ const aside=document.querySelector('aside');if(!aside)return;
+ window.__terraToolsAndIrrigationInstalled=true;
+ const section=document.createElement('section');
+ section.className='panel terra-tools-panel';
+ section.setAttribute('aria-label','تطوير الأدوات والري الآلي');
+ section.innerHTML='<small class="eyebrow">المرحلة الرابعة · تطوير المزرعة</small><h3>🛠️ الأدوات والري الآلي</h3><p class="terra-tools-intro">استثمر أرباحك لتقليل العمل اليدوي وتسريع تجهيز التربة.</p><article class="terra-upgrade-card"><div><b>💧 نظام الري الآلي</b><small id="terraIrrigationInfo"></small></div><button type="button" data-terra-upgrade="irrigation"></button></article><article class="terra-upgrade-card"><div><b>♻️ السماد المحسّن</b><small id="terraFertilizerInfo"></small></div><button type="button" data-terra-upgrade="fertilizer"></button></article>';
+ const style=document.createElement('style');
+ style.textContent='.terra-tools-panel{margin-top:12px}.terra-tools-intro{margin:6px 0 10px;color:#b7c6ad;font-size:10px;line-height:1.7}.terra-upgrade-card{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;padding:10px;border:1px solid #ffffff1c;border-radius:11px;background:#101b14}.terra-upgrade-card>div{display:grid;gap:4px;min-width:0}.terra-upgrade-card b{font-size:11px;color:#f0e4c6}.terra-upgrade-card small{font-size:9px;color:#b4c3aa;line-height:1.6}.terra-upgrade-card button{flex:0 0 auto;border:1px solid #a9c77b;border-radius:8px;padding:7px 9px;background:linear-gradient(#dcebb5,#a8c77c);color:#253a24;font:800 10px Tahoma,sans-serif;cursor:pointer}.terra-upgrade-card button:disabled{opacity:.65;cursor:default}';
+ document.head.appendChild(style);aside.appendChild(section);
+ const costs={irrigation:[250,650],fertilizer:[180,450]};
+ const limits={irrigation:2,fertilizer:2};
+ function level(key){return key==='irrigation'?game.irrigationLevel:game.toolUpgrades.fertilizer}
+ function render(){
+  const irrigation=level('irrigation'),fertilizer=level('fertilizer');
+  section.querySelector('#terraIrrigationInfo').textContent=irrigation===0?'المستوى 0: ري يدوي فقط.':irrigation===1?'المستوى 1: يسقي حتى 12 محصولاً تلقائياً كل يوم.':'المستوى 2: يسقي جميع المحاصيل تلقائياً كل يوم.';
+  section.querySelector('#terraFertilizerInfo').textContent='المستوى '+fertilizer+': السماد يزيد الخصوبة بمقدار '+terraCompostAmount(fertilizer)+' نقطة لكل استخدام.';
+  for(const key of Object.keys(costs)){const button=section.querySelector('[data-terra-upgrade="'+key+'"]'),current=level(key),max=current>=limits[key];button.disabled=max;button.textContent=max?'مكتمل':'تطوير · '+costs[key][current]+' ذهب'}
+ }
+ section.addEventListener('click',function(event){
+  const button=event.target.closest('[data-terra-upgrade]');if(!button)return;
+  const key=button.dataset.terraUpgrade,current=level(key);
+  if(!costs[key]||current>=limits[key])return;
+  const cost=costs[key][current];
+  if(game.money<cost){say('تحتاج إلى '+(cost-game.money)+' ذهب إضافي لهذا التطوير.');return}
+  game.money-=cost;
+  if(key==='irrigation')game.irrigationLevel=current+1;else game.toolUpgrades.fertilizer=current+1;
+  window.dispatchEvent(new CustomEvent('terra-farm-progression-action',{detail:{type:'tool_upgrade',upgrade:key,level:current+1}}));
+  save();updateHud();render();
+  say(key==='irrigation'?'تم تطوير نظام الري الآلي. سيعمل عند إنهاء كل يوم.':'تم تحسين السماد. كل استخدام سيعيد خصوبة أكبر للتربة.');
+ });
+ render();
 })();
