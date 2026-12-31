@@ -272,5 +272,13 @@ assert.ok(achievement.state.claimed.includes('seven_days'));
 assert.match(source,/installTerraAchievements/,'achievement and statistics interface must be installed');
 assert.match(source,/terra-farm-progression-action',event=>apply\(event\.detail\)/,'actual farm actions must feed lifetime statistics');
 console.log('Phase eight achievement and lifetime-statistics regression checks passed.');
+ 
+// Phase nine: lightweight 3D bird flock and continuous wing-flap animation.
+assert.match(source,/const birdBodyGeometry=new THREE\.SphereGeometry/,'new ambient bird models must use real 3D geometry');
+assert.match(source,/const birds=\[\]/,'ambient flock must be represented as actual scene objects');
+assert.match(source,/birds\.forEach\(\(b\)=>\{const p=t\*\.16\+b\.phase/,'birds must move continuously during the render loop');
+assert.match(source,/b\.wings\.forEach\(w=>\{w\.mesh\.rotation\.z=w\.side\*flap\}\)/,'bird wings must animate rather than remain static');
+console.log('Phase nine ambient animation regression checks passed.');
+
 
 
