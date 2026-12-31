@@ -65,7 +65,7 @@ jobs:
             }
             fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\n');
             console.log('Published runtime version:', manifest.version);
-            NODE
+          NODE
             git add live-updates/farm3d.bundle.js live-updates/farm3d.css live-updates/manifest.json
             git commit -m "Publish live 3D runtime bundle" || echo "No runtime changes to publish"
             if git push origin HEAD:main; then
