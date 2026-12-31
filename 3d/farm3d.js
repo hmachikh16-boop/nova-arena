@@ -4119,7 +4119,7 @@ function createTerraLandPlots(existing,count){
  panel.innerHTML='<small class="eyebrow">المرحلة السابعة · توسيع الجزيرة</small><h3>🗺️ الأراضي الجديدة</h3><div class="terra-land-stats"><span>مستوى التوسع <b id="terraLandLevel">0/2</b></span><span>الأحواض المتاحة <b id="terraLandPlots">120</b></span></div><p id="terraLandDescription"></p><button id="terraLandUnlock" type="button">فتح قطعة أرض · 1,500 ذهب</button><small>كل قطعة تضيف 60 حوضاً زراعياً فعلياً إلى الحقل، وتحفظ حالة كل حوض مع تقدمك.</small>';
  const style=document.createElement('style');style.textContent='.terra-land-expansion-panel{margin-top:12px}.terra-land-expansion-panel p,.terra-land-expansion-panel small{font-size:10px;line-height:1.8;color:#b8c5ac}.terra-land-stats{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0}.terra-land-stats span{padding:9px;border-radius:8px;background:#142219;color:#eee4c9;font-size:10px}.terra-land-stats b{display:block;color:#c6df9d;font-size:15px}.terra-land-expansion-panel button{width:100%;min-height:36px;margin:6px 0;padding:7px;border:1px solid #a8bd80;border-radius:8px;background:#dce9c2;color:#30452a;font:700 11px Tahoma,Arial,sans-serif;cursor:pointer}.terra-land-expansion-panel button:disabled{opacity:.5;cursor:default}';
  document.head.appendChild(style);aside.appendChild(panel);
- if(game.landExpansion.level)addParcelVisuals(game.landExpansion.level);
+ for(let parcel=1;parcel<=game.landExpansion.level;parcel++)addParcelVisuals(parcel);
  panel.addEventListener('click',event=>{
   if(!event.target.closest('#terraLandUnlock'))return;
   const level=game.landExpansion.level;if(level>=2)return;
