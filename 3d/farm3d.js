@@ -3606,9 +3606,10 @@ function advanceTerraStoryMission(state, action) {
  const panel=document.createElement('section');
  panel.className='panel terra-economy-panel';
  panel.setAttribute('aria-label','مخزون المحاصيل والسوق');
- panel.innerHTML='<small class="eyebrow">اقتصاد المزرعة</small><h3>المخزون والسوق</h3><div class="terra-crop-stock-grid"><div><span>🌾</span><b id="terraStockWheat">0</b><small>قمح</small></div><div><span>🥕</span><b id="terraStockCarrot">0</b><small>جزر</small></div><div><span>🎃</span><b id="terraStockPumpkin">0</b><small>قرع</small></div></div><div class="terra-stock-total"><span>إجمالي المخزون</span><b id="terraStockTotal">0</b></div><button type="button" class="terra-open-market" id="terraOpenMarket">📦 فتح طلبات السوق</button><button type="button" class="action wide" id="sellCrops">🧺 بيع المخزون مباشرة</button><p class="terra-economy-hint">احصد المحاصيل، راقب الكميات، ثم سلّم طلبات الزبائن لتحصل على المكافآت.</p>';
+ panel.innerHTML='<small class="eyebrow">اقتصاد المزرعة</small><h3>المخزون والسوق</h3><div class="terra-crop-stock-grid"><div><span>🌾</span><b id="terraStockWheat">0</b><small>قمح</small></div><div><span>🥕</span><b id="terraStockCarrot">0</b><small>جزر</small></div><div><span>🎃</span><b id="terraStockPumpkin">0</b><small>قرع</small></div></div><div class="terra-stock-total"><span>إجمالي المخزون</span><b id="terraStockTotal">0</b></div><button type="button" class="terra-open-market" id="terraOpenMarket">📦 فتح طلبات السوق</button><div id="terraDirectSell"></div><p class="terra-economy-hint">احصد المحاصيل، راقب الكميات، ثم سلّم طلبات الزبائن لتحصل على المكافآت.</p>';
  const legacy=aside.querySelector('#sellCrops')?.closest('.panel');
- if(legacy){legacy.replaceWith(panel)}else aside.appendChild(panel);
+ const directSell=legacy&&legacy.querySelector('#sellCrops');
+ if(directSell){directSell.textContent='🧺 بيع المخزون مباشرة';panel.querySelector('#terraDirectSell').appendChild(directSell);legacy.replaceWith(panel)}else aside.appendChild(panel);
  const open=panel.querySelector('#terraOpenMarket');
  open.addEventListener('click',function(){
   const marketButton=host.querySelector('.terra-market-button');
