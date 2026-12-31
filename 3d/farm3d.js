@@ -3952,7 +3952,7 @@ function advanceTerraStoryMission(state, action) {
   else if(action==='upgrade'){if(!state.apiaryOwned||state.apiaryLevel>=3)return;const cost=state.apiaryLevel===1?700:1200;if(game.money<cost){say('تحتاج إلى '+cost+' ذهب لترقية المنحل.');return}game.money-=cost;state.apiaryLevel++;say('تمت ترقية المنحل إلى المستوى '+state.apiaryLevel+'.')}
   updateHud();save();render();
  });
- const nextDay=document.querySelector('#nextDay');if(nextDay)nextDay.addEventListener('click',function(){const result=advanceTerraFruitOrchard(game.fruitOrchard);game.fruitOrchard=result.state;save();render();if(result.honeyProduced)say('أنتج المنحل '+result.honeyProduced+' وحدة عسل جديدة.');});
+ let lastOrchardDay=game.day;const nextDay=document.querySelector('#nextDay');if(nextDay)nextDay.addEventListener('click',function(){if(game.day<=lastOrchardDay)return;lastOrchardDay=game.day;const result=advanceTerraFruitOrchard(game.fruitOrchard);game.fruitOrchard=result.state;save();render();if(result.honeyProduced)say('أنتج المنحل '+result.honeyProduced+' وحدة عسل جديدة.');});
  const oldHud=updateHud;updateHud=function(){oldHud();render()};
  render();
 })();
