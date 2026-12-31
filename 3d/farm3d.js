@@ -3540,7 +3540,7 @@ function advanceTerraStoryMission(state, action) {
   const panel = document.createElement('section');
   panel.id = 'terra-market-order-panel'; panel.className = 'terra-market-panel'; panel.hidden = true;
   panel.setAttribute('aria-label', 'طلبات زبائن السوق');
-  panel.innerHTML = '<div class="terra-market-head"><strong>📦 سوق وادي الخضرة</strong><button type="button" class="terra-market-close" aria-label="إغلاق">×</button></div><div class="terra-market-customer"><span class="terra-market-avatar" id="terraMarketAvatar"></span><div><b id="terraMarketCustomer"></b><p id="terraMarketNote"></p></div></div><div class="terra-market-kicker">طلب الزبون الحالي</div><p class="terra-market-order" id="terraMarketOrder"></p><div class="terra-market-reward"><span id="terraMarketStock"></span><b id="terraMarketReward"></b></div><button type="button" class="terra-market-deliver" id="terraMarketDeliver"></button><p class="terra-market-foot">تُخصم الكمية المطلوبة فقط من المخزن، وتُضاف المكافأة إلى رصيدك بعد تأكيد التسليم. الطلب يبقى محفوظاً حتى تنجزه.</p>';
+  panel.innerHTML = '<div class="terra-market-head"><strong>📦 سوق وادي الخضرة</strong><button type="button" class="terra-market-close" aria-label="إغلاق">×</button></div><div class="terra-market-customer"><span class="terra-market-avatar" id="terraMarketAvatar"></span><div><b id="terraMarketCustomer"></b><p id="terraMarketNote"></p></div></div><div class="terra-market-inventory" id="terraMarketInventory"></div><div class="terra-market-kicker">طلب الزبون الحالي</div><p class="terra-market-order" id="terraMarketOrder"></p><div class="terra-market-reward"><span id="terraMarketStock"></span><b id="terraMarketReward"></b></div><button type="button" class="terra-market-deliver" id="terraMarketDeliver"></button><p class="terra-market-foot">تُخصم الكمية المطلوبة فقط من المخزن، وتُضاف المكافأة إلى رصيدك بعد تأكيد التسليم. الطلب يبقى محفوظاً حتى تنجزه.</p>';
   host.append(button, panel);
   const avatar = panel.querySelector('#terraMarketAvatar'), customer = panel.querySelector('#terraMarketCustomer');
   const note = panel.querySelector('#terraMarketNote'), orderText = panel.querySelector('#terraMarketOrder');
@@ -3561,6 +3561,9 @@ function advanceTerraStoryMission(state, action) {
     const order = currentOrder();
     if (game.stock < order.quantity) { renderOrder(); return; }
     const unitValue = game.stock > 0 && game.stockValue > 0 ? game.stockValue / game.stock : 8;
+    const inventoryAfter=consumeTerraCropInventory(game.cropInventory,game.legacyStock,order.quantity);
+    if(inventoryAfter.consumed!==order.quantity){renderOrder();return;}
+    game.cropInventory=inventoryAfter.items;game.legacyStock=inventoryAfter.legacy;
     game.stock -= order.quantity;
     game.stockValue = Math.max(0, Math.round(game.stockValue - unitValue * order.quantity));
     game.money += order.reward;
