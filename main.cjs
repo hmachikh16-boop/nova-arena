@@ -144,7 +144,7 @@ async function performRuntimeUpdateCheck(force = false) {
     const pointerTemp = path.join(root, 'current-runtime.json.tmp');
     await fs.writeFile(pointerTemp, JSON.stringify({ version: manifest.version }), 'utf8');
     await fs.rename(pointerTemp, path.join(root, 'current-runtime.json'));
-    sendRuntimeUpdate('downloaded', 'تم تنزيل تحسينات اللعبة ' + manifest.version + '. اضغط «تطبيق التحسينات» لإظهارها.');
+    sendRuntimeUpdate('downloaded', 'تم تنزيل تحسينات المزرعة والتحقق من سلامتها (' + manifest.version + '). ستُفعّل تلقائيًا عند فتح اللعبة القادم؛ لن تحتاج إلى إعادة تحميلها يدويًا.');
     return { ok: true, updated: true, repaired: repair, version: manifest.version };
   } catch (error) {
     const detail = error && error.message ? error.message : String(error);
