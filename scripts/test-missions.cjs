@@ -174,3 +174,28 @@ assert.match(source, /installTerraToolsAndIrrigation/, 'phase four upgrade inter
 assert.match(source, /game\.money-=cost/, 'tool upgrades must charge the player');
 assert.match(source, /save\(\);updateHud\(\);render\(\)/, 'tool purchases must save and refresh the game');
 console.log('Phase four tool and irrigation regression checks passed.');
+
+
+const orchardNormalize = source.match(/function normalizeTerraFruitOrchard\(raw\) \{[\s\S]*?\n\}/);
+const orchardAdvance = source.match(/function advanceTerraFruitOrchard\(raw\) \{[\s\S]*?\n\}/);
+const orchardHarvest = source.match(/function harvestTerraFruitOrchard\(raw\) \{[\s\S]*?\n\}/);
+assert.ok(orchardNormalize && orchardAdvance && orchardHarvest, 'fruit orchard gameplay helpers must exist');
+const orchardSandbox = {};
+vm.createContext(orchardSandbox);
+vm.runInContext(orchardNormalize[0] + '\n' + orchardAdvance[0] + '\n' + orchardHarvest[0] +
+  '\nthis.normalize=normalizeTerraFruitOrchard;this.advance=advanceTerraFruitOrchard;this.harvest=harvestTerraFruitOrchard;', orchardSandbox);
+const legacyOrchard = orchardSandbox.normalize({ trees: [{ kind: 'apple', age: 2, fruit: 1 }, { kind: 'invalid', age: 9 }], fruit: { apple: 3 }, honey: 2, apiaryOwned: true, apiaryLevel: 2 });
+assert.deepEqual(JSON.parse(JSON.stringify(legacyOrchard)), { trees: [{ kind: 'apple', age: 2, fruit: 1 }], fruit: { apple: 3, olive: 0 }, honey: 2, apiaryOwned: true, apiaryLevel: 2 }, 'orchard migration must preserve valid trees, stored fruit, honey and apiary upgrades');
+const orchardDay = orchardSandbox.advance({ trees: [{ kind: 'apple', age: 2, fruit: 0 }, { kind: 'olive', age: 3, fruit: 0 }], fruit: { apple: 0, olive: 0 }, honey: 0, apiaryOwned: true, apiaryLevel: 2 });
+assert.equal(orchardDay.produced.apple, 2, 'mature apple tree must produce two fruits per day');
+assert.equal(orchardDay.produced.olive, 2, 'mature olive tree must produce two fruits per day');
+assert.equal(orchardDay.honeyProduced, 2, 'level two apiary with two mature trees must produce two honey per day');
+assert.equal(orchardDay.state.honey, 2, 'honey production must persist in orchard state');
+const orchardHarvest = orchardSandbox.harvest({ trees: [{ kind: 'apple', age: 3, fruit: 4 }, { kind: 'olive', age: 4, fruit: 2 }], fruit: { apple: 3, olive: 1 }, honey: 5 });
+assert.deepEqual(JSON.parse(JSON.stringify(orchardHarvest.harvested)), { apple: 7, olive: 3 }, 'harvest must combine stored fruit and ripe tree fruit without losing stock');
+assert.equal(orchardHarvest.total, 10);
+assert.equal(orchardHarvest.state.trees.reduce((sum, tree) => sum + tree.fruit, 0), 0, 'harvested tree fruit must not be duplicated on the next harvest');
+assert.match(source, /data-terra-tree="apple"/, 'orchard must expose an actual apple sapling purchase action');
+assert.match(source, /data-terra-fruit="apiary"/, 'orchard must expose an actual apiary construction action');
+assert.match(source, /nextDay\.addEventListener\('click',[\s\S]*advanceTerraFruitOrchard/, 'fruit trees and apiary must advance with in-game days');
+console.log('Fruit orchard and apiary regression checks passed.');
