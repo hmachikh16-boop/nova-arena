@@ -13,6 +13,30 @@ const crops={
  carrot:{name:'الجزر',emoji:'🥕',value:14,days:3,color:'#e68b45'},
  pumpkin:{name:'القرع',emoji:'🎃',value:24,days:4,color:'#e98d3d'}
 };
+function normalizeTerraCropInventory(raw, stock) {
+ const keys=['wheat','carrot','pumpkin'];
+ const available=Math.max(0,Number.isSafeInteger(stock)?stock:0);
+ const items={};
+ let tracked=0;
+ for(const key of keys){
+  const count=raw&&Number.isSafeInteger(raw[key])?Math.max(0,raw[key]):0;
+  items[key]=Math.min(count,Math.max(0,available-tracked));
+  tracked+=items[key];
+ }
+ return {items,legacy:Math.max(0,available-tracked)};
+}
+function consumeTerraCropInventory(raw, legacy, quantity) {
+ const remaining=Math.max(0,Number.isSafeInteger(quantity)?quantity:0);
+ const items={wheat:0,carrot:0,pumpkin:0};
+ let left=remaining, old=Math.min(Math.max(0,Number.isSafeInteger(legacy)?legacy:0),left);
+ left-=old;
+ for(const key of ['wheat','carrot','pumpkin']){
+  const count=Math.max(0,Number.isSafeInteger(raw&&raw[key])?raw[key]:0);
+  const used=Math.min(count,left);
+  items[key]=count-used;left-=used;
+ }
+ return {items,legacy:Math.max(0,(Number.isSafeInteger(legacy)?legacy:0)-old),consumed:remaining-left};
+}
 const animalTypes={
  chicken:{name:'دجاجة',icon:'🐔',cost:60,product:'eggs',productName:'بيض',price:12,feed:1},
  cow:{name:'بقرة',icon:'🐄',cost:180,product:'milk',productName:'حليب',price:28,feed:2},
@@ -20,7 +44,7 @@ const animalTypes={
 };
 const seasons=[{name:'الربيع',icon:'🌷'},{name:'الصيف',icon:'☀️'},{name:'الخريف',icon:'🍂'},{name:'الشتاء',icon:'❄️'}];
 const weatherTypes=[{key:'sunny',name:'مشمس',icon:'☀️',temp:24},{key:'cloudy',name:'غائم',icon:'⛅',temp:19},{key:'rainy',name:'ممطر',icon:'🌧️',temp:16},{key:'windy',name:'عاصف',icon:'🌬️',temp:21}];
-const fresh=()=>({money:100,seeds:10,stock:0,stockValue:0,activeCrop:'wheat',fieldCrop:null,day:1,seasonIndex:0,weather:'sunny',animals:[],feed:0,compost:2,animalGoods:{eggs:0,milk:0,wool:0},pomegranateOrchardOwned:false,cattleFarmOwned:false,cattleStatus:[],plots:Array.from({length:120},()=>({tilled:false,crop:false,water:0,age:0,kind:'wheat',fertility:100,weed:false}))});
+const fresh=()=>({money:100,seeds:10,stock:0,stockValue:0,activeCrop:'wheat',fieldCrop:null,day:1,seasonIndex:0,weather:'sunny',animals:[],feed:0,compost:2,animalGoods:{eggs:0,milk:0,wool:0},cropInventory:{wheat:0,carrot:0,pumpkin:0},legacyStock:0,pomegranateOrchardOwned:false,cattleFarmOwned:false,cattleStatus:[],plots:Array.from({length:120},()=>({tilled:false,crop:false,water:0,age:0,kind:'wheat',fertility:100,weed:false}))});
 let game=fresh();
 try{
  const saved=JSON.parse(localStorage.getItem('terra-verde-save')||'null');
@@ -33,6 +57,7 @@ try{
 }catch(error){console.warn('Could not migrate farm save:',error)}
 while(game.plots.length<120)game.plots.push({tilled:false,crop:false,water:0,age:0,kind:'wheat',fertility:100,weed:false});
 const cropCounts=game.plots.filter(p=>p.crop).reduce((a,p)=>(a[p.kind]=(a[p.kind]||0)+1,a),{});const dominantCrop=Object.keys(cropCounts).sort((a,b)=>cropCounts[b]-cropCounts[a])[0]||null;game.fieldCrop=crops[game.fieldCrop]?game.fieldCrop:dominantCrop;if(game.fieldCrop)game.plots.forEach(p=>{if(p.crop)p.kind=game.fieldCrop});
+const normalizedCropInventory=normalizeTerraCropInventory(game.cropInventory,game.stock);game.cropInventory=normalizedCropInventory.items;game.legacyStock=normalizedCropInventory.legacy;
 game.animals=Array.isArray(game.animals)?game.animals.filter(a=>animalTypes[a.type]).map(a=>({...a,fedToday:!!a.fedToday})):[];
 game.pomegranateOrchardOwned=!!game.pomegranateOrchardOwned;
 game.cattleFarmOwned=!!game.cattleFarmOwned;
@@ -2864,7 +2889,7 @@ function updateFarmJob(delta,t){
   return;
  }
  const duration=120;job.elapsed=Math.min(duration,job.elapsed+delta);const travel=job.elapsed/duration*job.plots.length,completed=Math.min(job.plots.length,Math.floor(travel));
- while(job.index<completed){const plotIndex=job.plots[job.index],p=game.plots[plotIndex];if(job.type==='plant'){p.crop=true;p.kind=job.crop;p.age=0;p.water=0;if(job.index%12===0)game.seeds--}else{const crop=crops[p.kind]||crops.wheat;p.crop=false;p.age=0;p.water=0;p.fertility=Math.max(0,p.fertility-15);game.stock++;game.stockValue+=crop.value}job.index++;job.completedCells++}
+ while(job.index<completed){const plotIndex=job.plots[job.index],p=game.plots[plotIndex];if(job.type==='plant'){p.crop=true;p.kind=job.crop;p.age=0;p.water=0;if(job.index%12===0)game.seeds--}else{const crop=crops[p.kind]||crops.wheat;p.crop=false;p.age=0;p.water=0;p.fertility=Math.max(0,p.fertility-15);game.stock++;game.stockValue+=crop.value;game.cropInventory[p.kind in crops?p.kind:'wheat']=(game.cropInventory[p.kind in crops?p.kind:'wheat']||0)+1}job.index++;job.completedCells++}
  const nextIndex=Math.min(job.plots.length-1,job.index),target=plotViews[job.plots[nextIndex]].group.position,from=plotViews[job.plots[Math.max(0,job.index-1)]].group.position,blend=travel-Math.floor(travel),ease=blend*blend*(3-2*blend);
  workerActors.forEach((w,i)=>{const offset=i===0?-.28:.28;w.group.position.set(THREE.MathUtils.lerp(from.x,target.x+offset,ease),.02,THREE.MathUtils.lerp(from.z,target.z+(i===0?-.2:.2),ease));w.group.rotation.y=Math.atan2(target.x-from.x,target.z-from.z)+Math.sin(t*1.5+w.phase)*.12;w.arms.forEach((a,j)=>{a.rotation.x=Math.sin(t*5+w.phase+j)*.5;a.rotation.z=(j===0?-.3:.3)+Math.sin(t*4+w.phase)*.12});w.legs.forEach((l,j)=>{l.rotation.x=Math.sin(t*5+w.phase+j*Math.PI)*.16})});
  const percent=job.elapsed/duration*100;farmJobStatus.querySelector('span').textContent=(job.type==='plant'?'العاملان يزرعان '+crops[job.crop].name:'العاملان يحصدان المحصول')+' · '+Math.floor(percent)+'%';farmJobStatus.querySelector('em').style.width=percent+'%';if(job.index>=job.plots.length)finishFarmJob(job);
@@ -2896,7 +2921,7 @@ function makeCrop(kind,age){
 function clearGroup(group){group.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material&&!Array.isArray(o.material))o.material.dispose()})}
 function refreshPlots(){for(let row=0;row<10;row++){const rowPlots=game.plots.slice(row*12,row*12+12),tilled=rowPlots.every(p=>p.tilled);fieldRows[row].surface.material=tilled?(rowPlots.some(p=>p.water)?wetTilledSoil:tilledSoil):soil;fieldRows[row].furrows.visible=tilled}game.plots.forEach((p,i)=>{const v=plotViews[i];if(cropViews[i]){v.group.remove(cropViews[i]);clearGroup(cropViews[i]);cropViews[i]=null}if(waterViews[i]){v.group.remove(waterViews[i]);clearGroup(waterViews[i]);waterViews[i]=null}if(p.crop){const cg=makeCrop(p.kind,p.age);v.group.add(cg);cropViews[i]=cg}if(p.water){const wet=new THREE.Mesh(new THREE.CircleGeometry(.24,16),new THREE.MeshBasicMaterial({color:'#72bac6',transparent:true,opacity:.48,depthWrite:false}));wet.rotation.x=-Math.PI/2;wet.position.set(.35,.27,.3);v.group.add(wet);waterViews[i]=wet}});updateHud()}
 function averageFertility(){const beds=game.plots.filter(p=>p.tilled);return beds.length?Math.round(beds.reduce((a,p)=>a+p.fertility,0)/beds.length):100}
-function updateHud(){const weather=currentWeather(),season=seasons[game.seasonIndex];const dayElement=$('#day');if(dayElement)dayElement.textContent=game.day;$('#gold').textContent=game.money;$('#seeds').textContent=game.seeds;$('#stock').textContent=game.stock;$('#planted').textContent=game.plots.filter(p=>p.crop).length;$('#ready').textContent=game.plots.filter(isRipe).length;$('#fertility').textContent=averageFertility()+'%';$('#fertilityBar').style.width=averageFertility()+'%';$('#compost').textContent=game.compost;$('#weeds').textContent=game.plots.filter(p=>p.weed).length;$('#season').textContent=season.icon+' '+season.name;$('#weather').textContent=weather.icon+' '+weather.name+' '+weather.temp+'°';$('#animalCount').textContent=game.animals.length;$('#feedCount').textContent=game.feed;$('#eggs').textContent=game.animalGoods.eggs;$('#milk').textContent=game.animalGoods.milk;$('#wool').textContent=game.animalGoods.wool;$('#dayLabel').textContent='اليوم '+game.day+' · '+season.name;$('#sellCrops').disabled=!game.stock;$('#sellGoods').disabled=!(game.animalGoods.eggs+game.animalGoods.milk+game.animalGoods.wool);$('#saveStatus').textContent='حفظ تلقائي';renderAnimalList();save()}
+function updateHud(){const weather=currentWeather(),season=seasons[game.seasonIndex];const dayElement=$('#day');if(dayElement)dayElement.textContent=game.day;$('#gold').textContent=game.money;$('#seeds').textContent=game.seeds;$('#stock').textContent=game.stock;$('#planted').textContent=game.plots.filter(p=>p.crop).length;$('#ready').textContent=game.plots.filter(isRipe).length;$('#fertility').textContent=averageFertility()+'%';$('#fertilityBar').style.width=averageFertility()+'%';$('#compost').textContent=game.compost;$('#weeds').textContent=game.plots.filter(p=>p.weed).length;$('#season').textContent=season.icon+' '+season.name;$('#weather').textContent=weather.icon+' '+weather.name+' '+weather.temp+'°';$('#animalCount').textContent=game.animals.length;$('#feedCount').textContent=game.feed;$('#eggs').textContent=game.animalGoods.eggs;$('#milk').textContent=game.animalGoods.milk;$('#wool').textContent=game.animalGoods.wool;$('#dayLabel').textContent='اليوم '+game.day+' · '+season.name;$('#sellCrops').disabled=!game.stock;const sellButton=$('#sellCrops');if(sellButton)sellButton.textContent='🧺 بيع المخزون مباشرة';$('#sellGoods').disabled=!(game.animalGoods.eggs+game.animalGoods.milk+game.animalGoods.wool);$('#saveStatus').textContent='حفظ تلقائي';renderAnimalList();save()}
 function renderAnimalList(){const root=$('#animalList');root.replaceChildren();if(!game.animals.length){const p=document.createElement('p');p.className='empty';p.textContent='لا توجد حيوانات بعد. ابدأ بشراء دجاجة.';root.append(p);return}game.animals.forEach((a,i)=>{const row=document.createElement('div');row.className='animal-row';const icon=document.createElement('span');icon.textContent=animalTypes[a.type].icon;const info=document.createElement('div');const name=document.createElement('b');name.textContent=animalTypes[a.type].name+' #'+(i+1);const status=document.createElement('small');status.textContent=a.fedToday?'تم إطعامها اليوم ✓':'تحتاج إلى الطعام';info.append(name,status);row.append(icon,info);root.append(row)})}
 const actors=[];
 function makeLivestock(type,index){
@@ -2939,7 +2964,7 @@ function action(index){const p=game.plots[index];if(!p)return;
  else if(mode==='weed'){if(!p.weed){say('لا توجد أعشاب ضارة في هذا الحوض.');return}p.weed=false;say('أزلت الأعشاب الضارة وحميت المحصول.')}
  else if(mode==='plant'){if(p.weed){say('أزل الأعشاب الضارة قبل الزراعة.');return}if(!p.tilled||p.crop){say('احرث حوضاً فارغاً أولاً.');return}if(game.seeds<=0){say('لا توجد بذور كافية.');return}p.crop=true;p.kind=selectedCrop;p.age=0;p.water=currentWeather().key==='rainy'?1:0;game.seeds--;say('زرعت '+crops[selectedCrop].name+'. اسقها لتنمو.')}
  else if(mode==='water'){if(!p.crop){say('لا يوجد محصول لسقيه.');return}if(isRipe(p)){say('هذا المحصول ناضج وجاهز للحصاد.');return}if(p.water){say('هذا الحوض مسقي بالفعل اليوم.');return}p.water=1;say('تم سقي '+crops[p.kind].name+'.')}
- else if(mode==='harvest'){if(!isRipe(p)){say('المحصول لم ينضج بعد.');return}const crop=crops[p.kind]||crops.wheat;p.crop=false;p.age=0;p.water=0;game.stock++;game.stockValue+=crop.value;p.fertility=Math.max(0,p.fertility-15);if(Math.random()<.22)p.weed=true;say('حصدت '+crop.name+' وأضفت '+crop.value+' ذهب إلى المخزن.')}
+ else if(mode==='harvest'){if(!isRipe(p)){say('المحصول لم ينضج بعد.');return}const crop=crops[p.kind]||crops.wheat;p.crop=false;p.age=0;p.water=0;game.stock++;game.stockValue+=crop.value;game.cropInventory[p.kind]=(game.cropInventory[p.kind]||0)+1;p.fertility=Math.max(0,p.fertility-15);if(Math.random()<.22)p.weed=true;say('حصدت '+crop.name+' وأضفت '+crop.value+' ذهب إلى المخزن.')}
  else if(mode==='compost'){if(!p.tilled||p.crop){say('ضع السماد على حوض محروث وفارغ.');return}if(game.compost<1){say('لا يوجد سماد. أطعم الحيوانات لتحصل على سماد طبيعي.');return}if(p.fertility>=100){say('هذه التربة غنية بالفعل.');return}game.compost--;p.fertility=Math.min(100,p.fertility+35);say('أضفت السماد. خصوبة الحوض '+p.fertility+'%.')}
  refreshPlots()
 }
@@ -3023,7 +3048,7 @@ function setMode(next){mode=next;document.querySelectorAll('[data-mode]').forEac
 document.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.mode)));
 document.querySelectorAll('[data-crop]').forEach(b=>b.addEventListener('click',()=>{if(game.plots.some(p=>p.crop)){say('لا يمكن تغيير المحصول قبل حصاد المحصول الحالي.');return}selectedCrop=b.dataset.crop;game.activeCrop=selectedCrop;document.querySelectorAll('[data-crop]').forEach(x=>x.classList.toggle('active',x===b));say('المحصول المختار: '+crops[selectedCrop].name);save()}));
 $('#buySeeds').addEventListener('click',()=>{if(game.money<15){say('تحتاج إلى 15 ذهباً لشراء البذور.');return}game.money-=15;game.seeds+=5;updateHud();say('اشتريت 5 بذور جديدة.')});
-$('#sellCrops').addEventListener('click',()=>{if(!game.stock){say('المخزن فارغ.');return}const value=game.stockValue||game.stock*8;game.money+=value;game.stock=0;game.stockValue=0;updateHud();say('بعت المحصول مقابل '+value+' قطعة ذهبية.')});
+$('#sellCrops').addEventListener('click',()=>{if(!game.stock){say('المخزن فارغ.');return}const value=game.stockValue||game.stock*8;game.money+=value;game.stock=0;game.stockValue=0;game.cropInventory={wheat:0,carrot:0,pumpkin:0};game.legacyStock=0;updateHud();say('بعت المحصول مقابل '+value+' قطعة ذهبية.')});
 document.querySelectorAll('[data-buy-animal]').forEach(b=>b.addEventListener('click',()=>{const type=b.dataset.buyAnimal,def=animalTypes[type];if(game.money<def.cost){say('تحتاج إلى '+def.cost+' قطعة ذهبية لشراء '+def.name+'.');return}game.money-=def.cost;game.animals.push({type,fedToday:false});syncAnimals();updateHud();say('أصبحت '+def.name+' جزءاً من مزرعتك.')}));
 $('#buyFeed').addEventListener('click',()=>{if(game.money<20){say('تحتاج إلى 20 ذهباً لشراء العلف.');return}game.money-=20;game.feed+=5;updateHud();say('اشتريت 5 وحدات من العلف.')});
 $('#feedAnimals').addEventListener('click',()=>{const hungry=game.animals.filter(a=>!a.fedToday);if(!hungry.length){say(game.animals.length?'حيواناتك أكلت بالفعل اليوم.':'اشترِ حيواناً أولاً.');return}let fed=0;for(const a of hungry){const need=animalTypes[a.type].feed;if(game.feed>=need){game.feed-=need;a.fedToday=true;fed++}}updateHud();say(fed?'أطعمت '+fed+' حيواناً. ستحصل على منتجاتها غداً.':'العلف غير كافٍ لإطعام حيواناتك.')});
@@ -3494,20 +3519,36 @@ function advanceTerraStoryMission(state, action) {
     return { ...customers[index], quantity: 3 + (orderState.completed % 3), reward: 45 + Math.min(orderState.completed, 20) * 12 };
   }
   function syncHeaderSafeArea() {
-    const bar = document.querySelector('.topbar');
-    const bottom = bar ? Math.ceil(bar.getBoundingClientRect().bottom + 12) : 88;
+    const settingsButton = document.querySelector('.terra-settings-toggle');
+    const bottom = settingsButton ? Math.ceil(settingsButton.getBoundingClientRect().bottom + 12) : 72;
     document.documentElement.style.setProperty('--terra-overlay-top', Math.max(72, bottom) + 'px');
   }
   syncHeaderSafeArea();
-  const header = document.querySelector('.topbar');
-  if (header && typeof ResizeObserver !== 'undefined') {
+  const settingsButton = document.querySelector('.terra-settings-toggle');
+  if (settingsButton && typeof ResizeObserver !== 'undefined') {
     const headerObserver = new ResizeObserver(syncHeaderSafeArea);
-    headerObserver.observe(header);
+    headerObserver.observe(settingsButton);
   }
+  const settingsPanel = document.getElementById('settingsPanel');
+  const settingsOpen = document.getElementById('openSettings');
+  const settingsClose = document.getElementById('closeSettings');
+  function setSettingsOpen(open) {
+    settingsPanel.hidden = !open;
+    settingsOpen.setAttribute('aria-expanded', String(open));
+    if (open) settingsClose.focus(); else settingsOpen.focus();
+  }
+  settingsOpen.addEventListener('click', function () { setSettingsOpen(settingsPanel.hidden); });
+  settingsClose.addEventListener('click', function () { setSettingsOpen(false); });
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape' && !settingsPanel.hidden) setSettingsOpen(false);
+  });
+  document.addEventListener('pointerdown', function (event) {
+    if (!settingsPanel.hidden && !settingsPanel.contains(event.target) && !settingsOpen.contains(event.target)) setSettingsOpen(false);
+  });
   window.addEventListener('resize', syncHeaderSafeArea, { passive: true });
   const style = document.createElement('style');
   style.id = 'terra-market-orders-style';
-  style.textContent = '.terra-market-button{position:absolute;z-index:26;top:var(--terra-overlay-top,88px);right:14px;border:2px solid #d7e7a5;border-radius:13px;padding:10px 14px;background:linear-gradient(#e7f5c6,#a8d477);color:#35552b;font:800 12px Tahoma,sans-serif;box-shadow:0 3px 0 #56783d,0 8px 20px #17241455;cursor:pointer;pointer-events:auto}.terra-market-panel{position:absolute;z-index:27;top:calc(var(--terra-overlay-top,88px) + 48px);right:14px;width:min(330px,calc(100% - 28px));padding:15px;border:2px solid #c6db91;border-radius:18px;background:linear-gradient(155deg,#fbffe9,#e2efc5);color:#4d5f37;box-shadow:0 12px 38px #17241488;direction:rtl;text-align:right;pointer-events:auto;font-family:Tahoma,Arial,sans-serif}.terra-market-panel[hidden]{display:none}.terra-market-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}.terra-market-head strong{font-size:14px;color:#426d31}.terra-market-close{width:30px;height:30px;border:1px solid #a8c47b;border-radius:9px;background:#f5ffdf;color:#526c39;font-size:19px;cursor:pointer}.terra-market-customer{display:flex;align-items:center;gap:10px;padding:10px;border-radius:12px;background:#d9e9b8}.terra-market-avatar{display:grid;place-items:center;flex:0 0 43px;width:43px;height:43px;border-radius:50%;background:#f8ffdf;font-size:25px}.terra-market-customer b{display:block;font-size:12px;color:#426d31}.terra-market-customer p{margin:4px 0 0;font-size:10px;line-height:1.7;color:#63764a}.terra-market-kicker{margin:13px 0 5px;color:#839b5d;font-size:10px;font-weight:800}.terra-market-order{margin:0;color:#4f6838;font-size:13px;font-weight:800;line-height:1.8}.terra-market-reward{display:flex;justify-content:space-between;gap:8px;margin:11px 0;padding:10px;border-radius:10px;background:#edf6d9;color:#58743c;font-size:11px;font-weight:800}.terra-market-deliver{width:100%;border:1px solid #6e9b4e;border-radius:11px;padding:11px;background:linear-gradient(#9fd16d,#69a94b);color:#fffdf0;font:800 12px Tahoma,sans-serif;box-shadow:0 3px 0 #477638;cursor:pointer}.terra-market-deliver:disabled{opacity:.48;cursor:not-allowed;box-shadow:none}.terra-market-foot{margin:9px 0 0;color:#75865b;font-size:9px;line-height:1.7}@media(max-width:600px){.terra-market-button{top:var(--terra-overlay-top,112px);right:8px;padding:8px 10px;font-size:10px}.terra-market-panel{top:calc(var(--terra-overlay-top,112px) + 44px);right:8px;width:min(300px,calc(100% - 16px));padding:12px}}';
+  style.textContent = '.terra-market-button{position:absolute;z-index:26;top:var(--terra-overlay-top,88px);right:14px;border:2px solid #d7e7a5;border-radius:13px;padding:10px 14px;background:linear-gradient(#e7f5c6,#a8d477);color:#35552b;font:800 12px Tahoma,sans-serif;box-shadow:0 3px 0 #56783d,0 8px 20px #17241455;cursor:pointer;pointer-events:auto}.terra-market-panel{position:absolute;z-index:27;top:calc(var(--terra-overlay-top,88px) + 48px);right:14px;width:min(330px,calc(100% - 28px));padding:15px;border:2px solid #c6db91;border-radius:18px;background:linear-gradient(155deg,#fbffe9,#e2efc5);color:#4d5f37;box-shadow:0 12px 38px #17241488;direction:rtl;text-align:right;pointer-events:auto;font-family:Tahoma,Arial,sans-serif}.terra-market-panel[hidden]{display:none}.terra-market-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}.terra-market-head strong{font-size:14px;color:#426d31}.terra-market-close{width:30px;height:30px;border:1px solid #a8c47b;border-radius:9px;background:#f5ffdf;color:#526c39;font-size:19px;cursor:pointer}.terra-market-customer{display:flex;align-items:center;gap:10px;padding:10px;border-radius:12px;background:#d9e9b8}.terra-market-avatar{display:grid;place-items:center;flex:0 0 43px;width:43px;height:43px;border-radius:50%;background:#f8ffdf;font-size:25px}.terra-market-customer b{display:block;font-size:12px;color:#426d31}.terra-market-customer p{margin:4px 0 0;font-size:10px;line-height:1.7;color:#63764a}.terra-market-kicker{margin:13px 0 5px;color:#839b5d;font-size:10px;font-weight:800}.terra-market-order{margin:0;color:#4f6838;font-size:13px;font-weight:800;line-height:1.8}.terra-market-reward{display:flex;justify-content:space-between;gap:8px;margin:11px 0;padding:10px;border-radius:10px;background:#edf6d9;color:#58743c;font-size:11px;font-weight:800}.terra-market-inventory{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0;padding:9px;border-radius:10px;background:#f1f7e3;color:#536c3d;font-size:10px;font-weight:700}.terra-market-inventory span{white-space:nowrap}.terra-market-deliver{width:100%;border:1px solid #6e9b4e;border-radius:11px;padding:11px;background:linear-gradient(#9fd16d,#69a94b);color:#fffdf0;font:800 12px Tahoma,sans-serif;box-shadow:0 3px 0 #477638;cursor:pointer}.terra-market-deliver:disabled{opacity:.48;cursor:not-allowed;box-shadow:none}.terra-market-foot{margin:9px 0 0;color:#75865b;font-size:9px;line-height:1.7}@media(max-width:600px){.terra-market-button{top:var(--terra-overlay-top,112px);right:8px;padding:8px 10px;font-size:10px}.terra-market-panel{top:calc(var(--terra-overlay-top,112px) + 44px);right:8px;width:min(300px,calc(100% - 16px));padding:12px}}';
   document.head.appendChild(style);
   const button = document.createElement('button');
   button.type = 'button'; button.className = 'terra-market-button'; button.textContent = '📦 طلبات السوق';
@@ -3515,15 +3556,16 @@ function advanceTerraStoryMission(state, action) {
   const panel = document.createElement('section');
   panel.id = 'terra-market-order-panel'; panel.className = 'terra-market-panel'; panel.hidden = true;
   panel.setAttribute('aria-label', 'طلبات زبائن السوق');
-  panel.innerHTML = '<div class="terra-market-head"><strong>📦 سوق وادي الخضرة</strong><button type="button" class="terra-market-close" aria-label="إغلاق">×</button></div><div class="terra-market-customer"><span class="terra-market-avatar" id="terraMarketAvatar"></span><div><b id="terraMarketCustomer"></b><p id="terraMarketNote"></p></div></div><div class="terra-market-kicker">طلب الزبون الحالي</div><p class="terra-market-order" id="terraMarketOrder"></p><div class="terra-market-reward"><span id="terraMarketStock"></span><b id="terraMarketReward"></b></div><button type="button" class="terra-market-deliver" id="terraMarketDeliver"></button><p class="terra-market-foot">تُخصم الكمية المطلوبة فقط من المخزن، وتُضاف المكافأة إلى رصيدك بعد تأكيد التسليم. الطلب يبقى محفوظاً حتى تنجزه.</p>';
+  panel.innerHTML = '<div class="terra-market-head"><strong>📦 سوق وادي الخضرة</strong><button type="button" class="terra-market-close" aria-label="إغلاق">×</button></div><div class="terra-market-customer"><span class="terra-market-avatar" id="terraMarketAvatar"></span><div><b id="terraMarketCustomer"></b><p id="terraMarketNote"></p></div></div><div class="terra-market-inventory" id="terraMarketInventory"></div><div class="terra-market-kicker">طلب الزبون الحالي</div><p class="terra-market-order" id="terraMarketOrder"></p><div class="terra-market-reward"><span id="terraMarketStock"></span><b id="terraMarketReward"></b></div><button type="button" class="terra-market-deliver" id="terraMarketDeliver"></button><p class="terra-market-foot">تُخصم الكمية المطلوبة فقط من المخزن، وتُضاف المكافأة إلى رصيدك بعد تأكيد التسليم. الطلب يبقى محفوظاً حتى تنجزه.</p>';
   host.append(button, panel);
   const avatar = panel.querySelector('#terraMarketAvatar'), customer = panel.querySelector('#terraMarketCustomer');
   const note = panel.querySelector('#terraMarketNote'), orderText = panel.querySelector('#terraMarketOrder');
-  const stockText = panel.querySelector('#terraMarketStock'), rewardText = panel.querySelector('#terraMarketReward');
+  const stockText = panel.querySelector('#terraMarketStock'), rewardText = panel.querySelector('#terraMarketReward'), inventoryText = panel.querySelector('#terraMarketInventory');
   const deliver = panel.querySelector('#terraMarketDeliver');
   function renderOrder() {
     const order = currentOrder(), enough = game.stock >= order.quantity;
     avatar.textContent = order.icon; customer.textContent = order.name; note.textContent = order.note;
+     inventoryText.textContent=['wheat','carrot','pumpkin'].map(function(key){return crops[key].emoji+' '+crops[key].name+': '+game.cropInventory[key];}).join('  ·  ')+(game.legacyStock?'  ·  📦 مخزون قديم: '+game.legacyStock:'');
     orderText.textContent = 'نحتاج إلى ' + order.quantity + ' وحدات من محاصيل مزرعتك.';
     stockText.textContent = 'المخزن: ' + game.stock + ' / ' + order.quantity;
     rewardText.textContent = '🎁 ' + order.reward + ' ذهب';
@@ -3535,6 +3577,9 @@ function advanceTerraStoryMission(state, action) {
     const order = currentOrder();
     if (game.stock < order.quantity) { renderOrder(); return; }
     const unitValue = game.stock > 0 && game.stockValue > 0 ? game.stockValue / game.stock : 8;
+    const inventoryAfter=consumeTerraCropInventory(game.cropInventory,game.legacyStock,order.quantity);
+    if(inventoryAfter.consumed!==order.quantity){renderOrder();return;}
+    game.cropInventory=inventoryAfter.items;game.legacyStock=inventoryAfter.legacy;
     game.stock -= order.quantity;
     game.stockValue = Math.max(0, Math.round(game.stockValue - unitValue * order.quantity));
     game.money += order.reward;
@@ -3567,6 +3612,39 @@ function advanceTerraStoryMission(state, action) {
   const originalHud = updateHud;
   updateHud = function () { originalHud(); if (!panel.hidden) renderOrder(); };
   renderOrder();
+})();
+/* Terra Verde Phase 1 economy interface: live crop stock and clear market actions. */
+(function installTerraEconomyDock(){
+ if(window.__terraEconomyDockInstalled||!host||!game)return;
+ const aside=document.querySelector('aside');
+ if(!aside)return;
+ window.__terraEconomyDockInstalled=true;
+ const panel=document.createElement('section');
+ panel.className='panel terra-economy-panel';
+ panel.setAttribute('aria-label','مخزون المحاصيل والسوق');
+ panel.innerHTML='<small class="eyebrow">اقتصاد المزرعة</small><h3>المخزون والسوق</h3><div class="terra-crop-stock-grid"><div><span>🌾</span><b id="terraStockWheat">0</b><small>قمح</small></div><div><span>🥕</span><b id="terraStockCarrot">0</b><small>جزر</small></div><div><span>🎃</span><b id="terraStockPumpkin">0</b><small>قرع</small></div></div><div class="terra-stock-total"><span>إجمالي المخزون</span><b id="terraStockTotal">0</b></div><button type="button" class="terra-open-market" id="terraOpenMarket">📦 فتح طلبات السوق</button><div id="terraDirectSell"></div><p class="terra-economy-hint">احصد المحاصيل، راقب الكميات، ثم سلّم طلبات الزبائن لتحصل على المكافآت.</p>';
+ const legacy=aside.querySelector('#sellCrops')?.closest('.panel');
+ const directSell=legacy&&legacy.querySelector('#sellCrops');
+ if(directSell){directSell.textContent='🧺 بيع المخزون مباشرة';panel.querySelector('#terraDirectSell').appendChild(directSell);legacy.replaceWith(panel)}else aside.appendChild(panel);
+ const open=panel.querySelector('#terraOpenMarket');
+ open.addEventListener('click',function(){
+  const marketButton=host.querySelector('.terra-market-button');
+  if(marketButton){marketButton.click();return}
+  say('السوق قيد التجهيز، حاول بعد لحظة.');
+ });
+ const originalHud=updateHud;
+ updateHud=function(){
+  originalHud();
+  const inventory=game.cropInventory||{};
+  panel.querySelector('#terraStockWheat').textContent=inventory.wheat||0;
+  panel.querySelector('#terraStockCarrot').textContent=inventory.carrot||0;
+  panel.querySelector('#terraStockPumpkin').textContent=inventory.pumpkin||0;
+  panel.querySelector('#terraStockTotal').textContent=game.stock||0;
+  const enough=Number(game.stock)>0;
+  open.disabled=!host.querySelector('.terra-market-button');
+  open.setAttribute('aria-disabled',String(!enough));
+ };
+ updateHud();
 })();
 /* Terra Verde phase three: persistent farm progression and claimable achievements. */
 (function installTerraFarmProgression() {
