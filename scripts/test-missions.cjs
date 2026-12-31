@@ -251,4 +251,26 @@ assert.match(source,/game\.plots\.push\(\.\.\.newPlots\)/,'buying land must add 
 assert.match(source,/plotViews\[index\]=\{group,row:-1\}/,'new plots must have actual selectable 3D field views');
 assert.match(source,/for\(let parcel=1;parcel<=game\.landExpansion\.level;parcel\+\+\)addParcelVisuals\(parcel\)/,'reloading a level-two save must rebuild both unlocked land parcels');
 console.log('Phase seven land expansion regression checks passed.');
+ 
+// Phase eight: persistent lifetime stats, one-time achievements and reward anti-duplication.
+const achievementNormalize=source.match(/function normalizeTerraAchievementState\(raw\)\s*\{[\s\S]*?\n\}/);
+const achievementApply=source.match(/function applyTerraAchievementAction\(raw,action\)\s*\{[\s\S]*?\n\}/);
+assert.ok(achievementNormalize&&achievementApply,'achievement migration and action helpers must exist');
+const achievementSandbox={};vm.createContext(achievementSandbox);
+vm.runInContext(achievementNormalize[0]+'\n'+achievementApply[0]+'\nthis.normalize=normalizeTerraAchievementState;this.apply=applyTerraAchievementAction;',achievementSandbox);
+assert.deepEqual(JSON.parse(JSON.stringify(achievementSandbox.normalize({stats:{days:3,fruitHarvested:12},claimed:['first_tree','unknown']}))),{version:1,stats:{days:3,fruitHarvested:12,treesPlanted:0,sales:0,unitsSold:0,deliveries:0,upgrades:0,parcels:0},claimed:['first_tree']},'achievement save migration must preserve valid lifetime stats and discard unknown ids');
+let achievement=achievementSandbox.apply({}, {type:'orchard_plant',completed:1});
+assert.equal(achievement.state.stats.treesPlanted,1);assert.deepEqual(JSON.parse(JSON.stringify(achievement.unlocked)),[{id:'first_tree',reward:50,name:'أول غرسة'}]);
+achievement=achievementSandbox.apply(achievement.state,{type:'orchard_plant',completed:1});
+assert.equal(achievement.unlocked.length,0,'claimed achievement rewards must never be paid twice');
+achievement=achievementSandbox.apply(achievement.state,{type:'market',completed:1,quantity:3});
+assert.equal(achievement.state.stats.deliveries,1);assert.equal(achievement.state.stats.unitsSold,3);
+achievement=achievementSandbox.apply(achievement.state,{type:'land_expansion',level:1});
+assert.ok(achievement.state.claimed.includes('first_expansion'));
+achievement=achievementSandbox.apply(achievement.state,{type:'day_advanced',completed:7});
+assert.ok(achievement.state.claimed.includes('seven_days'));
+assert.match(source,/installTerraAchievements/,'achievement and statistics interface must be installed');
+assert.match(source,/terra-farm-progression-action',event=>apply\(event\.detail\)/,'actual farm actions must feed lifetime statistics');
+console.log('Phase eight achievement and lifetime-statistics regression checks passed.');
+
 
