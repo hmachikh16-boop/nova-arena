@@ -236,9 +236,9 @@ const landPlots=source.match(/function createTerraLandPlots\(existing,count\)\s*
 assert.ok(landNormalize&&landPlots,'land expansion helpers must exist');
 const landSandbox={};vm.createContext(landSandbox);
 vm.runInContext(landNormalize[0]+'\n'+landPlots[0]+'\nthis.normalize=normalizeTerraLandExpansion;this.create=createTerraLandPlots;',landSandbox);
-assert.deepEqual(JSON.parse(JSON.stringify(landSandbox.normalize({level:1})),{level:1},'one unlocked parcel must survive save migration');
-assert.deepEqual(JSON.parse(JSON.stringify(landSandbox.normalize({level:99})),{level:2},'expansion level must be capped at two');
-assert.deepEqual(JSON.parse(JSON.stringify(landSandbox.normalize({level:-4})),{level:0},'negative expansion levels must reset safely');
+assert.deepEqual(JSON.parse(JSON.stringify(landSandbox.normalize({level:1}))),{level:1},'one unlocked parcel must survive save migration');
+assert.deepEqual(JSON.parse(JSON.stringify(landSandbox.normalize({level:99}))),{level:2},'expansion level must be capped at two');
+assert.deepEqual(JSON.parse(JSON.stringify(landSandbox.normalize({level:-4}))),{level:0},'negative expansion levels must reset safely');
 const firstParcel=landSandbox.create(Array.from({length:120},()=>({crop:false})),60);
 assert.equal(firstParcel.length,60,'each purchased parcel must create sixty playable plots');
 assert.equal(firstParcel[0].id,120);assert.equal(firstParcel[59].id,179);
