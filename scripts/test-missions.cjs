@@ -178,11 +178,11 @@ console.log('Phase four tool and irrigation regression checks passed.');
 
 const orchardNormalize = source.match(/function normalizeTerraFruitOrchard\(raw\)\s*\{[\s\S]*?\n\}/);
 const orchardAdvance = source.match(/function advanceTerraFruitOrchard\(raw\)\s*\{[\s\S]*?\n\}/);
-const orchardHarvest = source.match(/function harvestTerraFruitOrchard\(raw\)\s*\{[\s\S]*?\n\}/);
-assert.ok(orchardNormalize && orchardAdvance && orchardHarvest, 'fruit orchard gameplay helpers must exist');
+const orchardHarvestHelper = source.match(/function harvestTerraFruitOrchard\(raw\)\s*\{[\s\S]*?\n\}/);
+assert.ok(orchardNormalize && orchardAdvance && orchardHarvestHelper, 'fruit orchard gameplay helpers must exist');
 const orchardSandbox = {};
 vm.createContext(orchardSandbox);
-vm.runInContext(orchardNormalize[0] + '\n' + orchardAdvance[0] + '\n' + orchardHarvest[0] +
+vm.runInContext(orchardNormalize[0] + '\n' + orchardAdvance[0] + '\n' + orchardHarvestHelper[0] +
   '\nthis.normalize=normalizeTerraFruitOrchard;this.advance=advanceTerraFruitOrchard;this.harvest=harvestTerraFruitOrchard;', orchardSandbox);
 const legacyOrchard = orchardSandbox.normalize({ trees: [{ kind: 'apple', age: 2, fruit: 1 }, { kind: 'invalid', age: 9 }], fruit: { apple: 3 }, honey: 2, apiaryOwned: true, apiaryLevel: 2 });
 assert.deepEqual(JSON.parse(JSON.stringify(legacyOrchard)), { trees: [{ kind: 'apple', age: 2, fruit: 1 }], fruit: { apple: 3, olive: 0 }, honey: 2, apiaryOwned: true, apiaryLevel: 2 }, 'orchard migration must preserve valid trees, stored fruit, honey and apiary upgrades');
