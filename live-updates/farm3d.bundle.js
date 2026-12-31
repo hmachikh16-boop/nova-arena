@@ -35186,6 +35186,49 @@ void main() {
       const index = orderState.completed % customers.length;
       return { ...customers[index], quantity: 3 + orderState.completed % 3, reward: 45 + Math.min(orderState.completed, 20) * 12 };
     }
+    const header = document.querySelector(".topbar");
+    let settingsOpen = document.getElementById("openSettings");
+    let settingsPanel = document.getElementById("settingsPanel");
+    let settingsClose = document.getElementById("closeSettings");
+    if (header) {
+      if (!settingsOpen) {
+        settingsOpen = document.createElement("button");
+        settingsOpen.type = "button";
+        settingsOpen.id = "openSettings";
+        settingsOpen.className = "terra-settings-toggle";
+        settingsOpen.textContent = "\u2699 \u0627\u0644\u0625\u0639\u062F\u0627\u062F\u0627\u062A";
+        settingsOpen.setAttribute("aria-controls", "settingsPanel");
+        settingsOpen.setAttribute("aria-expanded", "false");
+        document.body.insertBefore(settingsOpen, document.body.firstChild);
+      }
+      if (!settingsPanel) {
+        settingsPanel = document.createElement("section");
+        settingsPanel.id = "settingsPanel";
+        settingsPanel.className = "terra-settings-panel";
+        settingsPanel.hidden = true;
+        settingsPanel.setAttribute("aria-label", "\u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0644\u0639\u0628\u0629");
+        const panelHead = document.createElement("div");
+        panelHead.className = "terra-settings-panel-head";
+        const heading = document.createElement("strong");
+        heading.textContent = "\u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u0644\u0639\u0628\u0629";
+        settingsClose = document.createElement("button");
+        settingsClose.type = "button";
+        settingsClose.id = "closeSettings";
+        settingsClose.textContent = "\xD7";
+        settingsClose.setAttribute("aria-label", "\u0625\u063A\u0644\u0627\u0642 \u0627\u0644\u0625\u0639\u062F\u0627\u062F\u0627\u062A");
+        panelHead.append(heading, settingsClose);
+        settingsPanel.appendChild(panelHead);
+        document.body.appendChild(settingsPanel);
+      } else if (!settingsClose) {
+        settingsClose = document.createElement("button");
+        settingsClose.type = "button";
+        settingsClose.id = "closeSettings";
+        settingsClose.textContent = "\xD7";
+        settingsClose.setAttribute("aria-label", "\u0625\u063A\u0644\u0627\u0642 \u0627\u0644\u0625\u0639\u062F\u0627\u062F\u0627\u062A");
+        settingsPanel.querySelector(".terra-settings-panel-head")?.appendChild(settingsClose);
+      }
+      if (header.parentElement !== settingsPanel) settingsPanel.appendChild(header);
+    }
     function syncHeaderSafeArea() {
       const settingsButton2 = document.querySelector(".terra-settings-toggle");
       const bottom = settingsButton2 ? Math.ceil(settingsButton2.getBoundingClientRect().bottom + 12) : 72;
@@ -35197,9 +35240,6 @@ void main() {
       const headerObserver = new ResizeObserver(syncHeaderSafeArea);
       headerObserver.observe(settingsButton);
     }
-    const settingsPanel = document.getElementById("settingsPanel");
-    const settingsOpen = document.getElementById("openSettings");
-    const settingsClose = document.getElementById("closeSettings");
     function setSettingsOpen(open) {
       settingsPanel.hidden = !open;
       settingsOpen.setAttribute("aria-expanded", String(open));
