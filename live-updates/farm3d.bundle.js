@@ -30507,13 +30507,13 @@ void main() {
   camera.position.set(18, 22, 20);
   camera.lookAt(0, 0, 0);
   var renderer;
-  var adaptiveRenderScale = 1;
-  var renderCostAverage = 16;
-  var lastScaleAdjustment = 0;
+  var terraQualityPresets = { balanced: { scale: 1, shadow: 1536 }, high: { scale: 1.25, shadow: 2048 }, ultra: { scale: 1.5, shadow: 3072 } };
+  var terraQuality = localStorage.getItem("terra-graphics-quality") || "high";
+  if (!terraQualityPresets[terraQuality]) terraQuality = "high";
+  var adaptiveRenderScale = terraQualityPresets[terraQuality].scale;
   try {
     renderer = new WebGLRenderer({ antialias: true, powerPreference: "high-performance", alpha: false });
-    adaptiveRenderScale = 1;
-    renderer.setPixelRatio(1);
+    renderer.setPixelRatio(adaptiveRenderScale);
     renderer.setSize(host.clientWidth, host.clientHeight);
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = PCFSoftShadowMap;
@@ -30610,7 +30610,7 @@ void main() {
   var sun = new DirectionalLight(16771271, 2.55);
   sun.position.set(-12, 22, 10);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(1536, 1536);
+  sun.shadow.mapSize.set(terraQualityPresets[terraQuality].shadow, terraQualityPresets[terraQuality].shadow);
   sun.shadow.camera.left = -150;
   sun.shadow.camera.right = 150;
   sun.shadow.camera.top = 132;
@@ -35482,25 +35482,13 @@ void main() {
       });
     });
     controls.update();
-    const renderStart = performance.now();
     renderer.render(scene, camera);
-    const renderCost = performance.now() - renderStart;
-    renderCostAverage = renderCostAverage * 0.9 + renderCost * 0.1;
-    if (now - lastScaleAdjustment > 1800) {
-      const nextScale = 1;
-      if (Math.abs(nextScale - adaptiveRenderScale) > 5e-3) {
-        adaptiveRenderScale = nextScale;
-        renderer.setPixelRatio(adaptiveRenderScale);
-        renderer.setSize(host.clientWidth, host.clientHeight, false);
-        lastScaleAdjustment = now;
-      }
-    }
   }
   animate();
   window.__terraFarm3dReady = true;
   var resize = new ResizeObserver(() => {
     const w = Math.max(1, host.clientWidth), h = Math.max(1, host.clientHeight), aspect2 = w / h, frustum = 17;
-    renderer.setPixelRatio(1);
+    renderer.setPixelRatio(adaptiveRenderScale);
     renderer.setSize(w, h, false);
     camera.left = -frustum * aspect2 / 1.35;
     camera.right = frustum * aspect2 / 1.35;
@@ -35686,6 +35674,33 @@ void main() {
         settingsPanel.querySelector(".terra-settings-panel-head")?.appendChild(settingsClose);
       }
       if (header.parentElement !== settingsPanel) settingsPanel.appendChild(header);
+      if (!document.getElementById("terraGraphicsQuality")) {
+        const label = document.createElement("label");
+        label.textContent = "\u062C\u0648\u062F\u0629 \u0627\u0644\u0631\u0633\u0648\u0645: ";
+        const select = document.createElement("select");
+        select.id = "terraGraphicsQuality";
+        [["balanced", "\u0645\u062A\u0648\u0627\u0632\u0646\u0629"], ["high", "\u0639\u0627\u0644\u064A\u0629"], ["ultra", "\u0641\u0627\u0626\u0642\u0629"]].forEach(([value, name]) => {
+          const option = document.createElement("option");
+          option.value = value;
+          option.textContent = name;
+          select.appendChild(option);
+        });
+        select.value = terraQuality;
+        select.addEventListener("change", () => {
+          terraQuality = select.value;
+          localStorage.setItem("terra-graphics-quality", terraQuality);
+          adaptiveRenderScale = terraQualityPresets[terraQuality].scale;
+          renderer.setPixelRatio(adaptiveRenderScale);
+          renderer.setSize(host.clientWidth, host.clientHeight, false);
+          const size = terraQualityPresets[terraQuality].shadow;
+          sun.shadow.mapSize.set(size, size);
+          sun.shadow.map?.dispose();
+          sun.shadow.map = null;
+          sun.shadow.needsUpdate = true;
+        });
+        label.appendChild(select);
+        settingsPanel.appendChild(label);
+      }
     }
     function syncHeaderSafeArea() {
       const settingsButton2 = document.querySelector(".terra-settings-toggle");
