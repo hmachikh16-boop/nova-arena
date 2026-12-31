@@ -76,3 +76,12 @@ assert.match(source, /directSell=legacy&&legacy\.querySelector\('#sellCrops'\)/,
 assert.match(source, /panel\.querySelector\('#terraDirectSell'\)\.appendChild\(directSell\)/, 'original sell control must be moved, not recreated');
 assert.match(source, /panel\.querySelector\('#terraStockTotal'\)\.textContent=game\.stock\|\|0/, 'total stock must update with the live HUD');
 console.log('Economy interface integration regression checks passed.');
+
+
+assert.match(fs.readFileSync('3d/farm3d.html', 'utf8'), /id="settingsPanel"[\s\S]*<header class="topbar">/, 'former top HUD must live inside the settings panel');
+assert.match(fs.readFileSync('3d/farm3d.html', 'utf8'), /id="openSettings"/, 'main interface must expose a settings toggle instead of the top HUD');
+assert.match(source, /function setSettingsOpen\(open\)/, 'settings drawer must have an explicit open/close controller');
+assert.match(source, /settingsClose\.addEventListener\('click'/, 'settings drawer must be closable');
+assert.match(source, /event\.key === 'Escape'[\s\S]*setSettingsOpen\(false\)/, 'Escape must close the settings drawer');
+assert.match(source, /querySelector\('\.terra-settings-toggle'\)/, 'market overlays must position relative to the compact settings control, not the removed header');
+console.log('Settings relocation regression checks passed.');
