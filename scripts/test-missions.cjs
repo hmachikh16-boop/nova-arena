@@ -105,7 +105,7 @@ console.log('Unified farm-building progression regression checks passed.');
 assert.match(source, /function addGrainMill\(x,z\)/, 'grain mill must be a real 3D scene object');
 assert.match(source, /function addCountryBakery\(x,z\)/, 'bakery must be a real 3D scene object');
 assert.match(source, /addGrainMill\(-27,-8\.8\);addCountryBakery\(-19\.2,-8\.8\)/, 'both new buildings must be placed in the farm world');
-assert.match(source, /millOwned:false,bakeryOwned:false,flour:0,bread:0/, 'new building and processed-goods state must start safely');
+assert.match(source, /millOwned:false,bakeryOwned:false,dairyOwned:false,oilPressOwned:false,jamKitchenOwned:false,pomegranates:0,products:\{cheese:0,pumpkinOil:0,jam:0\},flour:0,bread:0/, 'new building and processed-goods state must start safely');
 assert.match(source, /function buyFarmBuilding\(key\)/, 'new buildings must have an actual purchase transaction');
 assert.match(source, /game\.cropInventory\.wheat<3/, 'mill must reject production without three wheat');
 assert.match(source, /game\.flour\+=1/, 'mill must create stored flour');
