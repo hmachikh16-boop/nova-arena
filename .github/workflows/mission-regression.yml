@@ -1,5 +1,11 @@
 name: Story mission regression
 on:
+  push:
+    branches: [main]
+    paths:
+      - '3d/farm3d.js'
+      - 'scripts/test-missions.cjs'
+      - '.github/workflows/mission-regression.yml'
   pull_request:
     branches: [main]
     paths:
