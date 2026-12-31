@@ -30535,7 +30535,7 @@ void main() {
   controls.mouseButtons = { LEFT: MOUSE.PAN, MIDDLE: MOUSE.DOLLY, RIGHT: MOUSE.ROTATE };
   controls.minPolarAngle = 0.35;
   controls.maxPolarAngle = 1.48;
-  controls.minZoom = 1e-4;
+  controls.minZoom = 0.04;
   controls.maxZoom = 2.4;
   controls.rotateSpeed = 0.8;
   controls.zoomSpeed = 1;
@@ -30543,11 +30543,11 @@ void main() {
   camera.far = 1e4;
   camera.updateProjectionMatrix();
   controls.update();
-  var CAMERA_STORAGE_KEY = "terra-verde-camera-v5";
+  var CAMERA_STORAGE_KEY = "terra-verde-camera-v6";
   var savedCamera = null;
   try {
     const rawCamera = JSON.parse(localStorage.getItem(CAMERA_STORAGE_KEY) || "null");
-    if (rawCamera && Array.isArray(rawCamera.position) && rawCamera.position.length === 3 && rawCamera.position.every(Number.isFinite) && Array.isArray(rawCamera.target) && rawCamera.target.length === 3 && rawCamera.target.every(Number.isFinite) && Number.isFinite(rawCamera.zoom) && rawCamera.zoom >= 1e-4 && rawCamera.zoom <= 2.4 && Math.hypot(...rawCamera.position) < 500 && Math.hypot(...rawCamera.target) < 180) savedCamera = rawCamera;
+    if (rawCamera && Array.isArray(rawCamera.position) && rawCamera.position.length === 3 && rawCamera.position.every(Number.isFinite) && Array.isArray(rawCamera.target) && rawCamera.target.length === 3 && rawCamera.target.every(Number.isFinite) && Number.isFinite(rawCamera.zoom) && rawCamera.zoom >= 0.04 && rawCamera.zoom <= 2.4 && Math.hypot(...rawCamera.position) < 500 && Math.hypot(...rawCamera.target) < 180) savedCamera = rawCamera;
     if (!savedCamera && rawCamera) {
       try {
         localStorage.removeItem(CAMERA_STORAGE_KEY);
