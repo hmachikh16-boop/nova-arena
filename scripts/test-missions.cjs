@@ -287,7 +287,8 @@ console.log('Phase nine ambient animation regression checks passed.');
 
 // Camera framing: keep the real playable island bounds close to the farm scale.
 assert.match(source,/const ISLAND_WIDTH=180,ISLAND_DEPTH=150;/,'island dimensions must match the playable farm and expansion area');
-assert.match(source,/const CAMERA_STORAGE_KEY='terra-verde-camera-v5';/,'old saved camera framing must be invalidated after the scale correction');
+assert.match(source,/const CAMERA_STORAGE_KEY='terra-verde-camera-v6';/,'old saved camera framing must be invalidated after the scale correction');
+assert.match(source,/controls\.minZoom=\.04/,'camera zoom-out must remain bounded so the island cannot become effectively invisible');
 assert.match(source,/for\(const x of \[-ISLAND_HALF_WIDTH-12,ISLAND_HALF_WIDTH\+12\]\)for\(const z of \[-ISLAND_HALF_DEPTH-12,ISLAND_HALF_DEPTH\+12\]\)/,'initial camera fit must frame the island edge rather than the oversized ground plane');
 
 // Phase ten: fishing bait, daily catch cap, inventory persistence and one-time sale.
