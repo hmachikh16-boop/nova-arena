@@ -9,8 +9,6 @@ on:
       - 'main.cjs'
       - 'preload.cjs'
       - 'index.html'
-      - '3d/farm3d.js'
-      - '3d/farm3d.css'
       - 'scripts/test-updater.cjs'
       - 'game.js'
       - 'style.css'
