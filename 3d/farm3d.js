@@ -4229,3 +4229,92 @@ function applyTerraAchievementAction(raw,action){
  const previousHud=updateHud;updateHud=function(){previousHud();render()};
  render();
 })();
+
+
+const TERRA_FISH_TYPES={sardine:{name:'سردين',price:22},carp:{name:'شبوط',price:34},trout:{name:'تروتة',price:52},golden:{name:'سمكة ذهبية',price:90}};
+function normalizeTerraFishing(raw,day){
+ const s=raw&&typeof raw==='object'?raw:{},fish=s.fish&&typeof s.fish==='object'?s.fish:{};
+ const count=v=>Number.isSafeInteger(v)?Math.max(0,Math.min(9999,v)):0;
+ const currentDay=Number.isSafeInteger(day)&&day>0?day:1;
+ const sameDay=s.day===currentDay;
+ return {bait:Math.min(99,count(s.bait)),fish:{sardine:count(fish.sardine),carp:count(fish.carp),trout:count(fish.trout),golden:count(fish.golden)},day:currentDay,caughtToday:sameDay?Math.min(6,count(s.caughtToday)):0,totalCaught:count(s.totalCaught)};
+}
+function buyTerraFishingBait(raw,money,quantity){
+ const state=normalizeTerraFishing(raw,1),amount=Number.isSafeInteger(quantity)?Math.max(1,Math.min(20,quantity)):5,cost=amount*6;
+ if(!Number.isFinite(money)||money<cost)return {ok:false,reason:'money',state,cost};
+ if(state.bait+amount>99)return {ok:false,reason:'capacity',state,cost};
+ state.bait+=amount;return {ok:true,state,cost,money:money-cost};
+}
+function catchTerraFish(raw,fishKey,day){
+ const state=normalizeTerraFishing(raw,day);
+ if(!Object.prototype.hasOwnProperty.call(TERRA_FISH_TYPES,fishKey))return {ok:false,reason:'fish',state};
+ if(state.caughtToday>=6)return {ok:false,reason:'daily_limit',state};
+ state.fish[fishKey]=Math.min(9999,state.fish[fishKey]+1);
+ state.caughtToday++;state.totalCaught++;
+ return {ok:true,state,fish:fishKey};
+}
+function sellTerraFish(raw,day){
+ const state=normalizeTerraFishing(raw,day);let quantity=0,reward=0;
+ for(const [key,fish] of Object.entries(TERRA_FISH_TYPES)){const amount=state.fish[key];quantity+=amount;reward+=amount*fish.price;state.fish[key]=0}
+ return {state,quantity,reward};
+}
+
+game.fishing=normalizeTerraFishing(game.fishing,game.day);
+(function installTerraFishing(){
+ const panel=$('#fishingPanel');if(!panel)return;
+ const baitLabel=$('#fishingBait'),fishLabel=$('#fishingStock'),dailyLabel=$('#fishingDaily'),status=$('#fishingStatus');
+ const cast=$('#castFishing'),hook=$('#hookFishing'),buy=$('#buyFishingBait'),sell=$('#sellFishing');
+ let biteTimer=null,escapeTimer=null,biteReady=false,casting=false;
+ const fishNames=Object.fromEntries(Object.entries(TERRA_FISH_TYPES).map(([k,v])=>[k,v.name]));
+ function refresh(){
+  game.fishing=normalizeTerraFishing(game.fishing,game.day);
+  baitLabel.textContent=game.fishing.bait;
+  fishLabel.textContent=Object.entries(game.fishing.fish).reduce((sum,[k,n])=>sum+n,0);
+  dailyLabel.textContent=game.fishing.caughtToday+'/6';
+  cast.disabled=casting||game.fishing.bait<1||game.fishing.caughtToday>=6;
+  hook.hidden=!biteReady;
+  sell.disabled=Number(fishLabel.textContent)===0;
+ }
+ function stopTimers(){if(biteTimer)clearTimeout(biteTimer);if(escapeTimer)clearTimeout(escapeTimer);biteTimer=null;escapeTimer=null}
+ function reset(message){stopTimers();casting=false;biteReady=false;status.textContent=message;refresh()}
+ buy.addEventListener('click',()=>{
+  const result=buyTerraFishingBait(game.fishing,game.money,5);
+  if(!result.ok){say(result.reason==='money'?'تحتاج إلى 30 ذهباً لشراء الطُعم.':'لا توجد مساحة كافية للطُعم.');return}
+  game.money=result.money;game.fishing=result.state;save();updateHud();refresh();say('اشتريت 5 قطع طُعم للصيد.');
+ });
+ cast.addEventListener('click',()=>{
+  game.fishing=normalizeTerraFishing(game.fishing,game.day);
+  if(casting||game.fishing.bait<1||game.fishing.caughtToday>=6)return;
+  game.fishing.bait--;casting=true;biteReady=false;status.textContent='ألقيت السنارة... راقب العوّامة!';
+  save();refresh();
+  biteTimer=setTimeout(()=>{
+   biteReady=true;status.textContent='🐟 هناك سمكة! اضغط «اسحب السنارة» بسرعة!';
+   hook.hidden=false;
+   escapeTimer=setTimeout(()=>reset('هربت السمكة! حاول مرة أخرى.'),2600);
+  },2800+Math.floor(Math.random()*2600));
+  cast.disabled=true;
+ });
+ hook.addEventListener('click',()=>{
+  if(!biteReady)return;
+  stopTimers();
+  const roll=Math.random(),key=roll>.96?'golden':roll>.78?'trout':roll>.48?'carp':'sardine';
+  const result=catchTerraFish(game.fishing,key,game.day);
+  if(!result.ok){reset('انتهى عدد محاولات الصيد لهذا اليوم.');return}
+  game.fishing=result.state;casting=false;biteReady=false;
+  status.textContent='اصطدت '+fishNames[key]+'! قيمتها '+TERRA_FISH_TYPES[key].price+' ذهباً.';
+  save();updateHud();refresh();
+ });
+ sell.addEventListener('click',()=>{
+  const result=sellTerraFish(game.fishing,game.day);
+  if(!result.quantity){say('لا توجد أسماك للبيع.');return}
+  game.fishing=result.state;game.money+=result.reward;
+  save();updateHud();refresh();say('بعت '+result.quantity+' سمكة مقابل '+result.reward+' ذهباً.');
+  status.textContent='تم بيع الأسماك. يمكنك العودة للصيد.';
+ });
+ $('#nextDay')?.addEventListener('click',()=>{
+  setTimeout(()=>{
+   if(game.fishing.day!==game.day){reset('يوم جديد! عاد رصيد الصيد اليومي إلى 0 من 6.');game.fishing=normalizeTerraFishing(game.fishing,game.day);save();refresh()}
+  },0);
+ });
+ refresh();
+})();
