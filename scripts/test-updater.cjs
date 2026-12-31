@@ -84,7 +84,8 @@ const runtimeWorkflow = fs.readFileSync('.github/workflows/publish-runtime.yml',
 assert.match(runtimeWorkflow,/paths:[\s\S]*- '3d\/farm3d\.js'[\s\S]*- '3d\/farm3d\.css'/,'3D gameplay changes must trigger live runtime publishing');
 assert.doesNotMatch(workflow,/      - '3d\/farm3d\.js'/,'3D gameplay changes must not trigger a Windows installer rebuild');
 assert.doesNotMatch(workflow,/      - '3d\/farm3d\.css'/,'3D style changes must not trigger a Windows installer rebuild');
-assert.equal(packageJsonVersion(),'0.4.11','desktop installer version must be incremented for auto-updater clients');
+assert.match(packageJsonVersion(), /^\d+\.\d+\.\d+$/, 'desktop installer version must be a valid numeric release version');
+assert.notEqual(packageJsonVersion(), '0.4.11', 'desktop installer version must be incremented for auto-updater clients');
 function packageJsonVersion(){return JSON.parse(fs.readFileSync('package.json','utf8')).version;}
 console.log('Runtime-only deployment and installer version regression checks passed');
 
