@@ -30496,8 +30496,8 @@ void main() {
   var currentWeather = () => weatherTypes[(game.day * 7 + game.seasonIndex * 3) % weatherTypes.length];
   var isRipe = (p) => !!p.crop && p.age >= (crops[p.kind] || crops.wheat).days;
   var mat = (color, roughness = 0.92) => new MeshStandardMaterial({ color, roughness });
-  var ISLAND_WIDTH = 2969;
-  var ISLAND_DEPTH = 2544;
+  var ISLAND_WIDTH = 180;
+  var ISLAND_DEPTH = 150;
   var ISLAND_HALF_WIDTH = ISLAND_WIDTH / 2;
   var ISLAND_HALF_DEPTH = ISLAND_DEPTH / 2;
   var scene = new Scene();
@@ -30543,7 +30543,7 @@ void main() {
   camera.far = 1e4;
   camera.updateProjectionMatrix();
   controls.update();
-  var CAMERA_STORAGE_KEY = "terra-verde-camera-v4";
+  var CAMERA_STORAGE_KEY = "terra-verde-camera-v5";
   var savedCamera = null;
   try {
     const rawCamera = JSON.parse(localStorage.getItem(CAMERA_STORAGE_KEY) || "null");
@@ -34999,7 +34999,7 @@ void main() {
     camera.lookAt(target);
     camera.updateMatrixWorld(true);
     let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
-    for (const x of [-ISLAND_WIDTH * 0.75 - 12, ISLAND_WIDTH * 0.75 + 12]) for (const z of [-ISLAND_DEPTH * 0.75 - 12, ISLAND_DEPTH * 0.75 + 12]) for (const y of [-4, 24]) {
+    for (const x of [-ISLAND_HALF_WIDTH - 12, ISLAND_HALF_WIDTH + 12]) for (const z of [-ISLAND_HALF_DEPTH - 12, ISLAND_HALF_DEPTH + 12]) for (const y of [-4, 24]) {
       const point = new Vector3(x, y, z).applyMatrix4(camera.matrixWorldInverse);
       minX = Math.min(minX, point.x);
       maxX = Math.max(maxX, point.x);
