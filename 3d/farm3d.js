@@ -2375,6 +2375,30 @@ roadEdgeStones.instanceMatrix.needsUpdate=true;
 scene.add(roadEdgeStones);
 const pond=new THREE.Mesh(new THREE.CylinderGeometry(2.3,2.6,.18,32),water);pond.scale.z=.75;pond.position.set(10,.04,1.7);pond.receiveShadow=true;scene.add(pond);
 for(let i=0;i<13;i++){const a=i/13*Math.PI*2;const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.24+(i%3)*.045,0),stone);rock.position.set(10+Math.cos(a)*2.15,.13,1.7+Math.sin(a)*1.7);rock.scale.y=.55;rock.castShadow=true;scene.add(rock)}
+
+/* Phase 10: a visible timber fishing pier attached to the pond shoreline. */
+const fishingDock3D=new THREE.Group();
+const dockWood=mat('#876344'),dockTop=mat('#b48a5b'),dockRope=mat('#d1bd8c');
+const dockDeck=new THREE.Mesh(new THREE.BoxGeometry(2.55,.13,1.12),dockWood);
+dockDeck.position.set(12.15,.17,1.7);dockDeck.castShadow=true;dockDeck.receiveShadow=true;fishingDock3D.add(dockDeck);
+for(let plank=0;plank<5;plank++){
+ const board=new THREE.Mesh(new THREE.BoxGeometry(2.48,.025,.19),dockTop);
+ board.position.set(12.15,.245,1.27+plank*.215);board.castShadow=true;fishingDock3D.add(board);
+}
+for(const x of [11.05,13.25])for(const z of [1.22,2.18]){
+ const post=new THREE.Mesh(new THREE.CylinderGeometry(.075,.09,.78,7),dockWood);
+ post.position.set(x,-.02,z);post.castShadow=true;fishingDock3D.add(post);
+ const cap=new THREE.Mesh(new THREE.SphereGeometry(.105,7,5),dockTop);
+ cap.position.set(x,.39,z);fishingDock3D.add(cap);
+}
+const dockSignPost=new THREE.Mesh(new THREE.CylinderGeometry(.045,.055,1.15,7),dockWood);
+dockSignPost.position.set(13.25,.68,1.7);fishingDock3D.add(dockSignPost);
+const dockSign=new THREE.Mesh(new THREE.BoxGeometry(.82,.42,.09),dockTop);
+dockSign.position.set(13.25,1.15,1.7);fishingDock3D.add(dockSign);
+const dockRopeMesh=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,1.02,6),dockRope);
+dockRopeMesh.rotation.z=Math.PI/2;dockRopeMesh.position.set(12.15,.48,1.22);fishingDock3D.add(dockRopeMesh);
+scene.add(fishingDock3D);
+
 /* Pond vegetation: floating lily pads and a few swaying reeds. */
 const pondPlants=[];
 const lilyMat=mat('#527f4d',.72),lilyLight=mat('#79a45e',.78),reedMat=mat('#66834a'),reedTipMat=mat('#9b8050');
