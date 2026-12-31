@@ -78,3 +78,5 @@ jobs:
           if (-not $published) { throw "Release assets were not verified after 3 upload attempts. Do not distribute this release." }
           Write-Host "Verified release assets:"
           $assetNames
+
+# Rebuild request: publish a fresh Windows installer for the current Terra Verde release.
