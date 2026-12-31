@@ -34669,8 +34669,11 @@ void main() {
   });
   function showUpdateNotice(data) {
     if (!data) return;
-    $("#updateText").textContent = data.message || "\u062D\u0627\u0644\u0629 \u0627\u0644\u062A\u062D\u062F\u064A\u062B";
-    $("#updateToast").classList.add("show");
+    const status = $("#updateStatus");
+    if (status) {
+      status.textContent = data.message || "\u062D\u0627\u0644\u0629 \u0627\u0644\u062A\u062D\u062F\u064A\u062B";
+      status.hidden = false;
+    }
   }
   function applyRuntimeNotice(data) {
     if (!data) return;
@@ -34684,14 +34687,14 @@ void main() {
   if (window.terraDesktop) {
     window.terraDesktop.onUpdateStatus(applyRuntimeNotice);
     if (window.terraDesktop.onRuntimeUpdateStatus) window.terraDesktop.onRuntimeUpdateStatus(applyFarm3dRuntimeNotice);
-    window.terraDesktop.onContentUpdateStatus((data) => {
-      if (!data) return;
-      $("#updateText").textContent = data.message || "\u062A\u062D\u062F\u064A\u062B \u0627\u0644\u0645\u062D\u062A\u0648\u0649";
-      $("#updateToast").classList.add("show");
+    window.terraDesktop.onContentUpdateStatus(showUpdateNotice);
+    $("#checkUpdates").addEventListener("click", () => {
+      const button = $("#checkUpdates");
+      button.disabled = true;
+      window.terraDesktop.checkUpdates().finally(() => {
+        button.disabled = false;
+      });
     });
-    window.terraDesktop.checkUpdates().catch(() => {
-    });
-    $("#checkUpdates").addEventListener("click", () => window.terraDesktop.checkUpdates());
     $("#installUpdate").addEventListener("click", () => window.terraDesktop.installUpdate());
     window.terraDesktop.getLiveContent().then((data) => {
       if (data?.crops) for (const [key, value] of Object.entries(data.crops)) {
