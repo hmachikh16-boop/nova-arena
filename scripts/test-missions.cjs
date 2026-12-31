@@ -66,3 +66,13 @@ assert.match(source, /game\.cropInventory=\{wheat:0,carrot:0,pumpkin:0\};game\.l
 assert.match(source, /game\.cropInventory\[p\.kind\]=\(game\.cropInventory\[p\.kind\]\|\|0\)\+1/, 'manual harvest must count the actual crop kind');
 assert.match(source, /game\.cropInventory\[p\.kind in crops\?p\.kind:'wheat'\]=\(game\.cropInventory\[p\.kind in crops\?p\.kind:'wheat'\]\|\|0\)\+1/, 'bulk harvest must count each plot crop kind');
 console.log('Market inventory UI and harvest integration regression checks passed.');
+
+assert.match(source, /installTerraEconomyDock/, 'economy interface must be installed in the live runtime');
+assert.match(source, /id="terraStockWheat"/, 'economy panel must show wheat inventory');
+assert.match(source, /id="terraStockCarrot"/, 'economy panel must show carrot inventory');
+assert.match(source, /id="terraStockPumpkin"/, 'economy panel must show pumpkin inventory');
+assert.match(source, /id="terraOpenMarket"/, 'economy panel must provide a market action');
+assert.match(source, /directSell=legacy&&legacy\.querySelector\('#sellCrops'\)/, 'redesign must preserve the original direct-sell button and its click handler');
+assert.match(source, /panel\.querySelector\('#terraDirectSell'\)\.appendChild\(directSell\)/, 'original sell control must be moved, not recreated');
+assert.match(source, /panel\.querySelector\('#terraStockTotal'\)\.textContent=game\.stock\|\|0/, 'total stock must update with the live HUD');
+console.log('Economy interface integration regression checks passed.');
