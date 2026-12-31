@@ -4239,8 +4239,8 @@ function normalizeTerraFishing(raw,day){
  const sameDay=s.day===currentDay;
  return {bait:Math.min(99,count(s.bait)),fish:{sardine:count(fish.sardine),carp:count(fish.carp),trout:count(fish.trout),golden:count(fish.golden)},day:currentDay,caughtToday:sameDay?Math.min(6,count(s.caughtToday)):0,totalCaught:count(s.totalCaught)};
 }
-function buyTerraFishingBait(raw,money,quantity){
- const state=normalizeTerraFishing(raw,1),amount=Number.isSafeInteger(quantity)?Math.max(1,Math.min(20,quantity)):5,cost=amount*6;
+function buyTerraFishingBait(raw,money,quantity,day){
+ const state=normalizeTerraFishing(raw,day),amount=Number.isSafeInteger(quantity)?Math.max(1,Math.min(20,quantity)):5,cost=amount*6;
  if(!Number.isFinite(money)||money<cost)return {ok:false,reason:'money',state,cost};
  if(state.bait+amount>99)return {ok:false,reason:'capacity',state,cost};
  state.bait+=amount;return {ok:true,state,cost,money:money-cost};
@@ -4278,7 +4278,7 @@ game.fishing=normalizeTerraFishing(game.fishing,game.day);
  function stopTimers(){if(biteTimer)clearTimeout(biteTimer);if(escapeTimer)clearTimeout(escapeTimer);biteTimer=null;escapeTimer=null}
  function reset(message){stopTimers();casting=false;biteReady=false;status.textContent=message;refresh()}
  buy.addEventListener('click',()=>{
-  const result=buyTerraFishingBait(game.fishing,game.money,5);
+  const result=buyTerraFishingBait(game.fishing,game.money,5,game.day);
   if(!result.ok){say(result.reason==='money'?'تحتاج إلى 30 ذهباً لشراء الطُعم.':'لا توجد مساحة كافية للطُعم.');return}
   game.money=result.money;game.fishing=result.state;save();updateHud();refresh();say('اشتريت 5 قطع طُعم للصيد.');
  });
