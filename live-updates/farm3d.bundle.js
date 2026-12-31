@@ -33411,6 +33411,25 @@ void main() {
     scene.add(group);
     butterflies.push({ group, wings, phase: i * 1.71, centerX: Math.cos(i * 2.4) * 8.8, centerZ: Math.sin(i * 2.4) * 6.8 });
   }
+  var birdBodyGeometry = new SphereGeometry(0.12, 7, 5);
+  var birdWingGeometry = new SphereGeometry(0.105, 7, 5);
+  var birdMaterial = new MeshStandardMaterial({ color: "#554b3d", roughness: 0.92 });
+  var birds = [];
+  for (let i = 0; i < 7; i++) {
+    const group = new Group(), wings = [];
+    const body = new Mesh(birdBodyGeometry, birdMaterial);
+    body.scale.set(1.55, 0.58, 0.72);
+    group.add(body);
+    for (const side of [-1, 1]) {
+      const wing = new Mesh(birdWingGeometry, birdMaterial);
+      wing.scale.set(1.45, 0.16, 0.62);
+      wing.position.set(side * 0.12, 0.025, 0);
+      group.add(wing);
+      wings.push({ mesh: wing, side });
+    }
+    scene.add(group);
+    birds.push({ group, wings, phase: i * 1.37, centerX: (i - 3) * 2.6, centerZ: Math.sin(i * 1.9) * 5.5 });
+  }
   var pebbleMesh = new InstancedMesh(new DodecahedronGeometry(0.13, 0), stone, 76);
   var pebbleDummy = new Object3D();
   var pebbleCount = 0;
@@ -35173,6 +35192,15 @@ void main() {
       b.group.rotation.y = -p * 0.65;
       b.group.rotation.z = Math.sin(p * 1.6) * 0.12;
       const flap = Math.sin(t * 13 + b.phase) * 0.72;
+      b.wings.forEach((w) => {
+        w.mesh.rotation.z = w.side * flap;
+      });
+    });
+    birds.forEach((b) => {
+      const p = t * 0.16 + b.phase;
+      b.group.position.set(b.centerX + Math.sin(p) * 15, 5.2 + Math.sin(p * 2.1) * 0.48, b.centerZ + Math.cos(p * 0.82) * 10);
+      b.group.rotation.y = Math.atan2(Math.cos(p) * 15, -Math.sin(p * 0.82) * 8.2);
+      const flap = Math.sin(t * 9 + b.phase) * 0.58;
       b.wings.forEach((w) => {
         w.mesh.rotation.z = w.side * flap;
       });
