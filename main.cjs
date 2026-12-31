@@ -51,13 +51,13 @@ function sendRuntimeUpdate(status, message = '') {
 }
 
 let runtimeUpdateCheck = null;
-function checkRuntimeUpdates() {
+function checkRuntimeUpdates(force = false) {
   if (runtimeUpdateCheck) return runtimeUpdateCheck;
-  runtimeUpdateCheck = performRuntimeUpdateCheck().finally(() => { runtimeUpdateCheck = null; });
+  runtimeUpdateCheck = performRuntimeUpdateCheck(force).finally(() => { runtimeUpdateCheck = null; });
   return runtimeUpdateCheck;
 }
 
-async function performRuntimeUpdateCheck() {
+async function performRuntimeUpdateCheck(force = false) {
   sendRuntimeUpdate('checking', 'جارٍ فحص تحديثات اللعبة والميزات...');
   try {
     const response = await fetch(RUNTIME_RAW + 'manifest.json?check=' + Date.now(), { headers: { 'Cache-Control': 'no-cache' } });
@@ -90,7 +90,7 @@ async function performRuntimeUpdateCheck() {
           if (crypto.createHash('sha256').update(bytes).digest('hex') !== manifest.files[name].sha256.toLowerCase()) { repair = true; break; }
         } catch { repair = true; break; }
       }
-      if (!repair) {
+      if (!repair && !force) {
         sendRuntimeUpdate('latest', 'ميزات اللعبة محدثة وتم التحقق من سلامة الملفات (' + current.version + ').');
         return { ok: true, updated: false, version: current.version };
       }
@@ -111,7 +111,7 @@ async function performRuntimeUpdateCheck() {
     await Promise.all(filesToDownload.map(async name => {
       const expectedHash = manifest.files[name].sha256.toLowerCase();
       let bytes = null;
-      if (previousManifest && previousManifest.files && previousManifest.files[name] &&
+      if (!force && previousManifest && previousManifest.files && previousManifest.files[name] &&
           String(previousManifest.files[name].sha256 || '').toLowerCase() === expectedHash && previousFolder) {
         try {
           const cached = await fs.readFile(path.join(previousFolder, name));
@@ -259,7 +259,7 @@ ipcMain.handle('get-live-content', () => readLiveContent());
 ipcMain.handle('get-runtime-files', () => readRuntimeFiles());
 ipcMain.handle('get-farm3d-runtime', () => readFarm3dRuntime());
 ipcMain.handle('check-for-updates', async () => {
-  const [contentResult, runtimeResult] = await Promise.all([checkLiveContentUpdates(), checkRuntimeUpdates()]);
+  const [contentResult, runtimeResult] = await Promise.all([checkLiveContentUpdates(), checkRuntimeUpdates(true)]);
   try {
     sendUpdate('checking', 'جارٍ فحص تحديث البرنامج...');
     await autoUpdater.checkForUpdates();
