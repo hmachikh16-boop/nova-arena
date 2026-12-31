@@ -10,6 +10,7 @@ on:
       - 'preload.cjs'
       - 'index.html'
       - 'scripts/test-updater.cjs'
+      - 'scripts/test-missions.cjs'
       - 'game.js'
       - 'style.css'
       - 'build/icon.svg'
