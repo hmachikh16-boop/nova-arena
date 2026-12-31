@@ -66,8 +66,8 @@ game.bakeryOwned=!!game.bakeryOwned;
 game.flour=Number.isSafeInteger(game.flour)?Math.max(0,game.flour):0;
 game.bread=Number.isSafeInteger(game.bread)?Math.max(0,game.bread):0;
 const savedBuildingLevels=game.buildingLevels&&typeof game.buildingLevels==='object'?game.buildingLevels:{};
-game.buildingLevels={farmhouse:1,barn:1,coop:1,orchard:game.pomegranateOrchardOwned?1:0,cattle:game.cattleFarmOwned?1:0};
-for(const key of Object.keys(game.buildingLevels)){const level=Number(savedBuildingLevels[key]);if(Number.isInteger(level))game.buildingLevels[key]=Math.max((key==='orchard'&&!game.pomegranateOrchardOwned)||(key==='cattle'&&!game.cattleFarmOwned)?0:1,Math.min(5,level));}
+game.buildingLevels={farmhouse:1,barn:1,coop:1,orchard:game.pomegranateOrchardOwned?1:0,cattle:game.cattleFarmOwned?1:0,mill:game.millOwned?1:0,bakery:game.bakeryOwned?1:0};
+for(const key of Object.keys(game.buildingLevels)){const level=Number(savedBuildingLevels[key]);if(Number.isInteger(level)){const minimum=(key==='orchard'&&!game.pomegranateOrchardOwned)||(key==='cattle'&&!game.cattleFarmOwned)||(key==='mill'&&!game.millOwned)||(key==='bakery'&&!game.bakeryOwned)?0:1;game.buildingLevels[key]=Math.max(minimum,Math.min(5,level));}}
 game.day=Number.isInteger(game.day)&&game.day>0?game.day:1;
 game.seasonIndex=Number.isInteger(game.seasonIndex)?((game.seasonIndex%4)+4)%4:0;
 game.compost=Number.isFinite(game.compost)?Math.max(0,game.compost):2;
