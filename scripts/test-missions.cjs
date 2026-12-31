@@ -92,7 +92,7 @@ assert.match(source, /FARM_BUILDING_DEFS=/, 'all farm buildings must share one p
 assert.match(source, /function farmBuildingKey\(name\)/, 'every building must resolve to a stable progression key');
 assert.match(source, /function farmBuildingUpgradeCost\(key\)/, 'building upgrades must use a predictable cost curve');
 assert.match(source, /function upgradeFarmBuilding\(key\)/, 'building upgrades must have one validated transaction path');
-assert.match(source, /game\.buildingLevels=\{farmhouse:1,barn:1,coop:1,orchard:game\.pomegranateOrchardOwned\?1:0,cattle:game\.cattleFarmOwned\?1:0,mill:game\.millOwned\?1:0,bakery:game\.bakeryOwned\?1:0\}/, 'old saves must receive safe defaults for every real building');
+assert.match(source, /game\.buildingLevels=\{farmhouse:1,barn:1,coop:1,orchard:game\.pomegranateOrchardOwned\?1:0,cattle:game\.cattleFarmOwned\?1:0,mill:game\.millOwned\?1:0,bakery:game\.bakeryOwned\?1:0,dairy:game\.dairyOwned\?1:0,oilPress:game\.oilPressOwned\?1:0,jamKitchen:game\.jamKitchenOwned\?1:0\}/, 'old saves must receive safe defaults for every real building');
 assert.match(source, /harvestValue=Math\.round\(crop\.value\*\(1\+Math\.max\(0,farmBuildingLevel\('barn'\)-1\)\*\.06\)\)/, 'barn upgrades must affect crop value');
 assert.match(source, /productUnits=1\+\(a\.type==='chicken'\?Math\.floor\(Math\.max\(0,farmBuildingLevel\('coop'\)-1\)\/2\):0\)/, 'coop upgrades must affect egg production');
 assert.match(source, /farmBuildingLevel\('farmhouse'\)-1\)\*8/, 'farmhouse upgrades must provide daily income');
