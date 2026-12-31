@@ -179,6 +179,7 @@ body.management-open aside{border:3px solid #d9b66b;border-radius:23px;backgroun
   #stage .terra-mission-button { top: 112px !important; }
   #stage .terra-mission-panel { top: 158px !important; }
 }
+
 /* Header-aware overlay layout: measure the actual fixed header instead of guessing its height. */
 #stage .terra-mission-button { top: var(--terra-overlay-top, 88px) !important; }
 #stage .terra-mission-panel { top: calc(var(--terra-overlay-top, 88px) + 48px) !important; }

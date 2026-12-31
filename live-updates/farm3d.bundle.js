@@ -33748,7 +33748,9 @@ void main() {
     say(type === "plow" ? "\u0628\u062F\u0623 \u0627\u0644\u062C\u0631\u0627\u0631 \u062D\u0631\u062B \u0627\u0644\u062D\u0642\u0644 \u0627\u0644\u0645\u062A\u0635\u0644 \u0628\u062E\u0637\u0648\u0637 \u0645\u0633\u062A\u0642\u064A\u0645\u0629 \u0644\u0645\u062F\u0629 \u062F\u0642\u064A\u0642\u0629 \u0648\u0646\u0635\u0641." : type === "plant" ? "\u0628\u062F\u0623 \u0627\u0644\u0639\u0627\u0645\u0644\u0627\u0646 \u0632\u0631\u0627\u0639\u0629 " + crops[farmJob.crop].name + " \u0641\u064A \u0643\u0627\u0645\u0644 \u0627\u0644\u062D\u0642\u0644 \u0644\u0645\u062F\u0629 \u062F\u0642\u064A\u0642\u062A\u064A\u0646." : type === "water" ? "\u0628\u062F\u0623 \u0627\u0644\u0639\u0627\u0645\u0644\u0627\u0646 \u0633\u0642\u064A " + jobPlots.length + " \u0645\u0648\u0636\u0639\u0627\u064B \u0628\u062E\u0631\u0637\u0648\u0645 \u0627\u0644\u0645\u0627\u0621\u060C \u0635\u0641\u0627\u064B \u0628\u0639\u062F \u0635\u0641." : "\u0628\u062F\u0623 \u0627\u0644\u0639\u0627\u0645\u0644\u0627\u0646 \u062D\u0635\u0627\u062F \u0643\u0627\u0645\u0644 \u0627\u0644\u062D\u0642\u0644 \u0644\u0645\u062F\u0629 \u062F\u0642\u064A\u0642\u062A\u064A\u0646.");
   }
   function finishFarmJob(job) {
-    const completed = job.completedCells || job.plots.length; farmJob = null; window.dispatchEvent(new CustomEvent('terra-farm-job-finished', { detail: { type: job.type, crop: job.crop, completed } }));
+    const completed = job.completedCells || job.plots.length;
+    farmJob = null;
+    window.dispatchEvent(new CustomEvent("terra-farm-job-finished", { detail: { type: job.type, crop: job.crop, completed } }));
     sprayPoints.visible = false;
     tractorActor.visible = false;
     workerActors.forEach((w) => w.group.visible = false);
@@ -34528,7 +34530,7 @@ void main() {
     }
     const projectedWidth = maxX - minX, projectedHeight = maxY - minY;
     const availableWidth = camera.right - camera.left, availableHeight = camera.top - camera.bottom;
-    const safeZoom = Math.min(availableWidth / projectedWidth, availableHeight / projectedHeight) * 0.90;
+    const safeZoom = Math.min(availableWidth / projectedWidth, availableHeight / projectedHeight) * 0.9;
     camera.zoom = MathUtils.clamp(safeZoom, 1e-4, 2.4);
     camera.updateProjectionMatrix();
     cameraFollowEnabled = false;
@@ -34555,7 +34557,6 @@ void main() {
       say("\u062A\u0645 \u062A\u062F\u0648\u064A\u0631 \u0627\u0644\u0645\u0646\u0638\u0648\u0631 \u0644\u0644\u064A\u0645\u064A\u0646.");
     }
   });
-  // First-launch framing runs after ResizeObserver has measured the actual viewport.
   var farmerKeyName = (e) => ({ ArrowUp: "w", ArrowLeft: "a", ArrowDown: "s", ArrowRight: "d", " ": "space" })[e.key] || e.key.toLowerCase();
   function recenterFarmCamera() {
     const next = new Vector3(farmerActor.group.position.x, 0.45, farmerActor.group.position.z), shift = next.clone().sub(controls.target);
@@ -34997,7 +34998,7 @@ void main() {
     const renderCost = performance.now() - renderStart;
     renderCostAverage = renderCostAverage * 0.9 + renderCost * 0.1;
     if (now - lastScaleAdjustment > 1800) {
-      const nextScale = 1; // Keep native-resolution output; do not blur the island to chase frame time.
+      const nextScale = 1;
       if (Math.abs(nextScale - adaptiveRenderScale) > 5e-3) {
         adaptiveRenderScale = nextScale;
         renderer.setPixelRatio(adaptiveRenderScale);
@@ -35032,266 +35033,337 @@ void main() {
     if (document.visibilityState === "hidden") persistFarmCamera();
   });
   setInterval(save, 15e3);
-
-/* Terra Verde story missions — isolated, save-compatible phase-one system. */
-function advanceTerraStoryMission(state, action) {
-  const tasks = ['plow', 'plant', 'water', 'harvest', 'sell'];
-  const rewards = [25, 35, 40, 55, 75];
-  const step = Number.isInteger(state && state.step) ? Math.max(0, Math.min(5, state.step)) : 0;
-  if (step >= 5 || !action || action.type !== tasks[step]) return { state: { version: 1, step: step }, reward: 0, advanced: false };
-  return { state: { version: 1, step: step + 1 }, reward: rewards[step], advanced: true };
-}
-(function installTerraStoryMissions() {
-  if (window.__terraStoryMissionsInstalled || !host || !game) return;
-  window.__terraStoryMissionsInstalled = true;
-  const taskData = [
-    { title: 'تهيئة الأرض', description: 'ابدأ أول عقد زراعي مع العم يونس. أرسل الجرار لحرث الحقل كاملاً.', dialogue: 'يا بطل، الأرض الطيبة تبدأ بحراثة متقنة. جهّز الحقل وسأرشدك للخطوة التالية.', reward: 25 },
-    { title: 'أول بذرة', description: 'اختر محصولك وازرعه في الحقل بعد انتهاء الحراثة.', dialogue: 'ممتاز! الآن اختر ما تريد زراعته. كل موسم ناجح يبدأ ببذرة.', reward: 35 },
-    { title: 'سقيا الحياة', description: 'اسقِ المحصول حتى يحصل على الماء اللازم للنمو.', dialogue: 'النبات يحتاج إلى عنايتك. لا تنسَ الماء، فهو سر الحصاد الجيد.', reward: 40 },
-    { title: 'موعد الحصاد', description: 'انتظر حتى ينضج المحصول بالكامل، ثم أرسل العمال للحصاد.', dialogue: 'اقتربنا! راقب نمو النباتات، وعندما تنضج اجمع المحصول بعناية.', reward: 55 },
-    { title: 'أول صفقة', description: 'افتح المخزن وبع المحصول الذي جمعته لتحصل على مكافأتك.', dialogue: 'هذا هو العمل التجاري الحقيقي! بع إنتاجك وسنبدأ مغامرة أكبر.', reward: 75 }
-  ];
-  function inferInitialStep() {
-    let step = game.plots.length && game.plots.every(function (p) { return p.tilled; }) ? 1 : 0;
-    const planted = game.plots.filter(function (p) { return p.crop; });
-    if (planted.length) {
-      const ready = planted.every(isRipe);
-      const watered = planted.every(function (p) { return p.water || isRipe(p); });
-      step = ready || watered ? 3 : 2;
+  function advanceTerraStoryMission(state, action) {
+    const tasks = ["plow", "plant", "water", "harvest", "sell"];
+    const rewards = [25, 35, 40, 55, 75];
+    const step = Number.isInteger(state && state.step) ? Math.max(0, Math.min(5, state.step)) : 0;
+    if (step >= 5 || !action || action.type !== tasks[step]) return { state: { version: 1, step }, reward: 0, advanced: false };
+    return { state: { version: 1, step: step + 1 }, reward: rewards[step], advanced: true };
+  }
+  (function installTerraStoryMissions() {
+    if (window.__terraStoryMissionsInstalled || !host || !game) return;
+    window.__terraStoryMissionsInstalled = true;
+    const taskData = [
+      { title: "\u062A\u0647\u064A\u0626\u0629 \u0627\u0644\u0623\u0631\u0636", description: "\u0627\u0628\u062F\u0623 \u0623\u0648\u0644 \u0639\u0642\u062F \u0632\u0631\u0627\u0639\u064A \u0645\u0639 \u0627\u0644\u0639\u0645 \u064A\u0648\u0646\u0633. \u0623\u0631\u0633\u0644 \u0627\u0644\u062C\u0631\u0627\u0631 \u0644\u062D\u0631\u062B \u0627\u0644\u062D\u0642\u0644 \u0643\u0627\u0645\u0644\u0627\u064B.", dialogue: "\u064A\u0627 \u0628\u0637\u0644\u060C \u0627\u0644\u0623\u0631\u0636 \u0627\u0644\u0637\u064A\u0628\u0629 \u062A\u0628\u062F\u0623 \u0628\u062D\u0631\u0627\u062B\u0629 \u0645\u062A\u0642\u0646\u0629. \u062C\u0647\u0651\u0632 \u0627\u0644\u062D\u0642\u0644 \u0648\u0633\u0623\u0631\u0634\u062F\u0643 \u0644\u0644\u062E\u0637\u0648\u0629 \u0627\u0644\u062A\u0627\u0644\u064A\u0629.", reward: 25 },
+      { title: "\u0623\u0648\u0644 \u0628\u0630\u0631\u0629", description: "\u0627\u062E\u062A\u0631 \u0645\u062D\u0635\u0648\u0644\u0643 \u0648\u0627\u0632\u0631\u0639\u0647 \u0641\u064A \u0627\u0644\u062D\u0642\u0644 \u0628\u0639\u062F \u0627\u0646\u062A\u0647\u0627\u0621 \u0627\u0644\u062D\u0631\u0627\u062B\u0629.", dialogue: "\u0645\u0645\u062A\u0627\u0632! \u0627\u0644\u0622\u0646 \u0627\u062E\u062A\u0631 \u0645\u0627 \u062A\u0631\u064A\u062F \u0632\u0631\u0627\u0639\u062A\u0647. \u0643\u0644 \u0645\u0648\u0633\u0645 \u0646\u0627\u062C\u062D \u064A\u0628\u062F\u0623 \u0628\u0628\u0630\u0631\u0629.", reward: 35 },
+      { title: "\u0633\u0642\u064A\u0627 \u0627\u0644\u062D\u064A\u0627\u0629", description: "\u0627\u0633\u0642\u0650 \u0627\u0644\u0645\u062D\u0635\u0648\u0644 \u062D\u062A\u0649 \u064A\u062D\u0635\u0644 \u0639\u0644\u0649 \u0627\u0644\u0645\u0627\u0621 \u0627\u0644\u0644\u0627\u0632\u0645 \u0644\u0644\u0646\u0645\u0648.", dialogue: "\u0627\u0644\u0646\u0628\u0627\u062A \u064A\u062D\u062A\u0627\u062C \u0625\u0644\u0649 \u0639\u0646\u0627\u064A\u062A\u0643. \u0644\u0627 \u062A\u0646\u0633\u064E \u0627\u0644\u0645\u0627\u0621\u060C \u0641\u0647\u0648 \u0633\u0631 \u0627\u0644\u062D\u0635\u0627\u062F \u0627\u0644\u062C\u064A\u062F.", reward: 40 },
+      { title: "\u0645\u0648\u0639\u062F \u0627\u0644\u062D\u0635\u0627\u062F", description: "\u0627\u0646\u062A\u0638\u0631 \u062D\u062A\u0649 \u064A\u0646\u0636\u062C \u0627\u0644\u0645\u062D\u0635\u0648\u0644 \u0628\u0627\u0644\u0643\u0627\u0645\u0644\u060C \u062B\u0645 \u0623\u0631\u0633\u0644 \u0627\u0644\u0639\u0645\u0627\u0644 \u0644\u0644\u062D\u0635\u0627\u062F.", dialogue: "\u0627\u0642\u062A\u0631\u0628\u0646\u0627! \u0631\u0627\u0642\u0628 \u0646\u0645\u0648 \u0627\u0644\u0646\u0628\u0627\u062A\u0627\u062A\u060C \u0648\u0639\u0646\u062F\u0645\u0627 \u062A\u0646\u0636\u062C \u0627\u062C\u0645\u0639 \u0627\u0644\u0645\u062D\u0635\u0648\u0644 \u0628\u0639\u0646\u0627\u064A\u0629.", reward: 55 },
+      { title: "\u0623\u0648\u0644 \u0635\u0641\u0642\u0629", description: "\u0627\u0641\u062A\u062D \u0627\u0644\u0645\u062E\u0632\u0646 \u0648\u0628\u0639 \u0627\u0644\u0645\u062D\u0635\u0648\u0644 \u0627\u0644\u0630\u064A \u062C\u0645\u0639\u062A\u0647 \u0644\u062A\u062D\u0635\u0644 \u0639\u0644\u0649 \u0645\u0643\u0627\u0641\u0623\u062A\u0643.", dialogue: "\u0647\u0630\u0627 \u0647\u0648 \u0627\u0644\u0639\u0645\u0644 \u0627\u0644\u062A\u062C\u0627\u0631\u064A \u0627\u0644\u062D\u0642\u064A\u0642\u064A! \u0628\u0639 \u0625\u0646\u062A\u0627\u062C\u0643 \u0648\u0633\u0646\u0628\u062F\u0623 \u0645\u063A\u0627\u0645\u0631\u0629 \u0623\u0643\u0628\u0631.", reward: 75 }
+    ];
+    function inferInitialStep() {
+      let step = game.plots.length && game.plots.every(function(p) {
+        return p.tilled;
+      }) ? 1 : 0;
+      const planted = game.plots.filter(function(p) {
+        return p.crop;
+      });
+      if (planted.length) {
+        const ready = planted.every(isRipe);
+        const watered = planted.every(function(p) {
+          return p.water || isRipe(p);
+        });
+        step = ready || watered ? 3 : 2;
+      }
+      if (game.stock > 0) step = 4;
+      return step;
     }
-    if (game.stock > 0) step = 4;
-    return step;
-  }
-  const previous = game.storyMissionState;
-  let storyState = previous && previous.version === 1 && Number.isInteger(previous.step) && previous.step >= 0 && previous.step <= 5
-    ? { version: 1, step: previous.step }
-    : { version: 1, step: inferInitialStep() };
-  game.storyMissionState = storyState;
-  const style = document.createElement('style');
-  style.id = 'terra-story-missions-style';
-  style.textContent = '.terra-mission-button{position:absolute;z-index:24;top:14px;left:14px;border:2px solid #e9ca7c;border-radius:13px;padding:10px 14px;background:linear-gradient(#fff1bd,#e5bd63);color:#62451f;font:800 12px Tahoma,sans-serif;box-shadow:0 3px 0 #76552f;cursor:pointer;pointer-events:auto}.terra-mission-button:focus-visible,.terra-mission-panel button:focus-visible{outline:3px solid #fff;outline-offset:3px}.terra-mission-panel{position:absolute;z-index:25;top:60px;left:14px;width:min(330px,calc(100% - 28px));padding:15px;border:2px solid #e6c579;border-radius:18px;background:linear-gradient(155deg,#fff6d9,#f0dfb5);color:#59452b;box-shadow:0 12px 38px #17241488;direction:rtl;text-align:right;pointer-events:auto;font-family:Tahoma,Arial,sans-serif}.terra-mission-panel[hidden]{display:none}.terra-mission-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}.terra-mission-head strong{font-size:14px;color:#4d7838}.terra-mission-close{width:30px;height:30px;border:1px solid #c8a66a;border-radius:9px;background:#fff1cf;color:#70512c;font-size:19px;cursor:pointer}.terra-mission-guide{display:flex;gap:10px;align-items:center;padding:10px;border-radius:12px;background:#e7d5a8}.terra-mission-avatar{display:grid;place-items:center;flex:0 0 43px;width:43px;height:43px;border-radius:50%;background:#fff2c8;font-size:25px}.terra-mission-guide b{display:block;font-size:12px;color:#587b3a}.terra-mission-guide p{margin:4px 0 0;font-size:10px;line-height:1.7;color:#725b38}.terra-mission-kicker{margin:13px 0 5px;color:#9a7540;font-size:10px;font-weight:800}.terra-mission-panel h3{margin:0 0 5px;color:#4d7938;font-size:16px}.terra-mission-description{margin:0;color:#6c5637;font-size:11px;line-height:1.8}.terra-mission-progress{height:9px;margin:12px 0 7px;border-radius:99px;background:#d9c79b;overflow:hidden}.terra-mission-progress i{display:block;height:100%;width:0;background:linear-gradient(90deg,#73a94b,#b3d875);transition:width .2s}.terra-mission-meta{display:flex;justify-content:space-between;gap:8px;color:#80633d;font-size:10px}.terra-mission-done{margin-top:12px;padding:9px;border-radius:10px;background:#dce9bd;color:#426b32;font-size:11px;font-weight:800;text-align:center}@media(max-width:600px){.terra-mission-button{top:8px;left:8px;padding:8px 10px;font-size:10px}.terra-mission-panel{top:50px;left:8px;width:min(300px,calc(100% - 16px));padding:12px}}';
-  document.head.appendChild(style);
-  const missionButton = document.createElement('button');
-  missionButton.type = 'button'; missionButton.className = 'terra-mission-button';
-  missionButton.textContent = '📜 دفتر المهام'; missionButton.setAttribute('aria-expanded', 'false');
-  missionButton.setAttribute('aria-controls', 'terra-story-mission-panel');
-  const panel = document.createElement('section');
-  panel.id = 'terra-story-mission-panel'; panel.className = 'terra-mission-panel'; panel.hidden = true;
-  panel.setAttribute('aria-label', 'مهام العم يونس');
-  panel.innerHTML = '<div class="terra-mission-head"><strong>📜 حكاية وادي الخضرة</strong><button type="button" class="terra-mission-close" aria-label="إغلاق">×</button></div><div class="terra-mission-guide"><span class="terra-mission-avatar" aria-hidden="true">🧔🏻‍♂️</span><div><b>العم يونس · تاجر الوادي</b><p id="terraMissionDialogue"></p></div></div><div class="terra-mission-kicker">العقد الحالي</div><h3 id="terraMissionTitle"></h3><p class="terra-mission-description" id="terraMissionDescription"></p><div class="terra-mission-progress" role="progressbar" aria-label="تقدم الفصل" aria-valuemin="0" aria-valuemax="5"><i id="terraMissionProgress"></i></div><div class="terra-mission-meta"><span id="terraMissionStep"></span><b id="terraMissionReward"></b></div><div class="terra-mission-done" id="terraMissionDone" hidden>اكتمل الفصل الأول! شكراً لمساعدتك، يا بطل.</div>';
-  host.append(missionButton, panel);
-  const dialogue = panel.querySelector('#terraMissionDialogue'), title = panel.querySelector('#terraMissionTitle');
-  const description = panel.querySelector('#terraMissionDescription'), progress = panel.querySelector('#terraMissionProgress');
-  const stepLabel = panel.querySelector('#terraMissionStep'), rewardLabel = panel.querySelector('#terraMissionReward');
-  const doneLabel = panel.querySelector('#terraMissionDone'), progressBar = panel.querySelector('[role="progressbar"]');
-  function renderMission() {
-    const step = storyState.step, complete = step >= taskData.length;
-    missionButton.textContent = complete ? '📜 المهام · مكتمل' : '📜 دفتر المهام · ' + (step + 1) + '/5';
-    dialogue.textContent = complete ? 'أثبتّ أنك مزارع وتاجر ناجح. هذه بداية حكاية طويلة في وادي الخضرة.' : taskData[step].dialogue;
-    title.textContent = complete ? 'الفصل الأول: بداية الحكاية' : taskData[step].title;
-    description.textContent = complete ? 'أنهيت عقدك الأول مع العم يونس. احتفظ بمزرعتك وواصل تطويرها.' : taskData[step].description;
-    progress.style.width = (step / taskData.length * 100) + '%'; progressBar.setAttribute('aria-valuenow', String(step));
-    stepLabel.textContent = complete ? '5 من 5 مهام' : 'المهمة ' + (step + 1) + ' من 5';
-    rewardLabel.textContent = complete ? '✓ اكتمل العقد' : '🎁 المكافأة: ' + taskData[step].reward + ' ذهب';
-    doneLabel.hidden = !complete;
-  }
-  function completeMissionAction(action) {
-    const result = advanceTerraStoryMission(storyState, action);
-    if (!result.advanced) return false;
-    storyState = result.state; game.storyMissionState = storyState; game.money += result.reward;
-    renderMission(); updateHud();
-    say(storyState.step >= 5 ? 'أحسنت! أكملت الفصل الأول وحصلت على مكافأتك الأخيرة: ' + result.reward + ' ذهب.' : 'أحسنت! أنجزت المهمة وحصلت على ' + result.reward + ' ذهب. المهمة التالية جاهزة في دفتر العم يونس.');
-    save(); return true;
-  }
-  missionButton.addEventListener('click', function (event) {
-    event.stopPropagation(); panel.hidden = !panel.hidden;
-    missionButton.setAttribute('aria-expanded', String(!panel.hidden));
-  });
-  panel.querySelector('.terra-mission-close').addEventListener('click', function (event) {
-    event.stopPropagation(); panel.hidden = true; missionButton.setAttribute('aria-expanded', 'false');
-  });
-  panel.addEventListener('pointerdown', function (event) { event.stopPropagation(); });
-  panel.addEventListener('click', function (event) { event.stopPropagation(); });
-  window.addEventListener('terra-farm-job-finished', function (event) {
-    const detail = event.detail || {}; completeMissionAction({ type: detail.type });
-  });
-  $('#sellCrops').addEventListener('click', function () {
-    if (storyState.step === 4 && game.stock === 0) completeMissionAction({ type: 'sell' });
-  });
-  renderMission();
-})();
-
-
-/* Terra Verde phase two: persistent customer market orders. */
-(function installTerraMarketOrders() {
-  if (window.__terraMarketOrdersInstalled || !host || !game) return;
-  window.__terraMarketOrdersInstalled = true;
-  const customers = [
-    { name: 'مخبز القرية', icon: '🥖', note: 'يحتاج إلى محصول طازج لمخبوزه.' },
-    { name: 'مطعم الوادي', icon: '🍲', note: 'يبحث عن دفعة جديدة من محاصيل المزرعة.' },
-    { name: 'متجر السوق', icon: '🏪', note: 'يريد شراء صندوق من إنتاجك.' },
-    { name: 'أمينة الطاهية', icon: '👩‍🍳', note: 'تجهز وليمة وتحتاج إلى محصولك.' }
-  ];
-  let orderState = game.marketOrders && game.marketOrders.version === 1 ? game.marketOrders : { version: 1, completed: 0 };
-  orderState.completed = Number.isInteger(orderState.completed) ? Math.max(0, orderState.completed) : 0;
-  function currentOrder() {
-    const index = orderState.completed % customers.length;
-    return { ...customers[index], quantity: 3 + (orderState.completed % 3), reward: 45 + Math.min(orderState.completed, 20) * 12 };
-  }
-  function syncHeaderSafeArea() {
-    const bar = document.querySelector('.topbar');
-    const bottom = bar ? Math.ceil(bar.getBoundingClientRect().bottom + 12) : 88;
-    document.documentElement.style.setProperty('--terra-overlay-top', Math.max(72, bottom) + 'px');
-  }
-  syncHeaderSafeArea();
-  const header = document.querySelector('.topbar');
-  if (header && typeof ResizeObserver !== 'undefined') {
-    const headerObserver = new ResizeObserver(syncHeaderSafeArea);
-    headerObserver.observe(header);
-  }
-  window.addEventListener('resize', syncHeaderSafeArea, { passive: true });
-  const style = document.createElement('style');
-  style.id = 'terra-market-orders-style';
-  style.textContent = '.terra-market-button{position:absolute;z-index:26;top:var(--terra-overlay-top,88px);right:14px;border:2px solid #d7e7a5;border-radius:13px;padding:10px 14px;background:linear-gradient(#e7f5c6,#a8d477);color:#35552b;font:800 12px Tahoma,sans-serif;box-shadow:0 3px 0 #56783d,0 8px 20px #17241455;cursor:pointer;pointer-events:auto}.terra-market-panel{position:absolute;z-index:27;top:calc(var(--terra-overlay-top,88px) + 48px);right:14px;width:min(330px,calc(100% - 28px));padding:15px;border:2px solid #c6db91;border-radius:18px;background:linear-gradient(155deg,#fbffe9,#e2efc5);color:#4d5f37;box-shadow:0 12px 38px #17241488;direction:rtl;text-align:right;pointer-events:auto;font-family:Tahoma,Arial,sans-serif}.terra-market-panel[hidden]{display:none}.terra-market-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}.terra-market-head strong{font-size:14px;color:#426d31}.terra-market-close{width:30px;height:30px;border:1px solid #a8c47b;border-radius:9px;background:#f5ffdf;color:#526c39;font-size:19px;cursor:pointer}.terra-market-customer{display:flex;align-items:center;gap:10px;padding:10px;border-radius:12px;background:#d9e9b8}.terra-market-avatar{display:grid;place-items:center;flex:0 0 43px;width:43px;height:43px;border-radius:50%;background:#f8ffdf;font-size:25px}.terra-market-customer b{display:block;font-size:12px;color:#426d31}.terra-market-customer p{margin:4px 0 0;font-size:10px;line-height:1.7;color:#63764a}.terra-market-kicker{margin:13px 0 5px;color:#839b5d;font-size:10px;font-weight:800}.terra-market-order{margin:0;color:#4f6838;font-size:13px;font-weight:800;line-height:1.8}.terra-market-reward{display:flex;justify-content:space-between;gap:8px;margin:11px 0;padding:10px;border-radius:10px;background:#edf6d9;color:#58743c;font-size:11px;font-weight:800}.terra-market-deliver{width:100%;border:1px solid #6e9b4e;border-radius:11px;padding:11px;background:linear-gradient(#9fd16d,#69a94b);color:#fffdf0;font:800 12px Tahoma,sans-serif;box-shadow:0 3px 0 #477638;cursor:pointer}.terra-market-deliver:disabled{opacity:.48;cursor:not-allowed;box-shadow:none}.terra-market-foot{margin:9px 0 0;color:#75865b;font-size:9px;line-height:1.7}@media(max-width:600px){.terra-market-button{top:var(--terra-overlay-top,112px);right:8px;padding:8px 10px;font-size:10px}.terra-market-panel{top:calc(var(--terra-overlay-top,112px) + 44px);right:8px;width:min(300px,calc(100% - 16px));padding:12px}}';
-  document.head.appendChild(style);
-  const button = document.createElement('button');
-  button.type = 'button'; button.className = 'terra-market-button'; button.textContent = '📦 طلبات السوق';
-  button.setAttribute('aria-expanded', 'false'); button.setAttribute('aria-controls', 'terra-market-order-panel');
-  const panel = document.createElement('section');
-  panel.id = 'terra-market-order-panel'; panel.className = 'terra-market-panel'; panel.hidden = true;
-  panel.setAttribute('aria-label', 'طلبات زبائن السوق');
-  panel.innerHTML = '<div class="terra-market-head"><strong>📦 سوق وادي الخضرة</strong><button type="button" class="terra-market-close" aria-label="إغلاق">×</button></div><div class="terra-market-customer"><span class="terra-market-avatar" id="terraMarketAvatar"></span><div><b id="terraMarketCustomer"></b><p id="terraMarketNote"></p></div></div><div class="terra-market-kicker">طلب الزبون الحالي</div><p class="terra-market-order" id="terraMarketOrder"></p><div class="terra-market-reward"><span id="terraMarketStock"></span><b id="terraMarketReward"></b></div><button type="button" class="terra-market-deliver" id="terraMarketDeliver"></button><p class="terra-market-foot">تُخصم الكمية المطلوبة فقط من المخزن، وتُضاف المكافأة إلى رصيدك بعد تأكيد التسليم. الطلب يبقى محفوظاً حتى تنجزه.</p>';
-  host.append(button, panel);
-  const avatar = panel.querySelector('#terraMarketAvatar'), customer = panel.querySelector('#terraMarketCustomer');
-  const note = panel.querySelector('#terraMarketNote'), orderText = panel.querySelector('#terraMarketOrder');
-  const stockText = panel.querySelector('#terraMarketStock'), rewardText = panel.querySelector('#terraMarketReward');
-  const deliver = panel.querySelector('#terraMarketDeliver');
-  function renderOrder() {
-    const order = currentOrder(), enough = game.stock >= order.quantity;
-    avatar.textContent = order.icon; customer.textContent = order.name; note.textContent = order.note;
-    orderText.textContent = 'نحتاج إلى ' + order.quantity + ' وحدات من محاصيل مزرعتك.';
-    stockText.textContent = 'المخزن: ' + game.stock + ' / ' + order.quantity;
-    rewardText.textContent = '🎁 ' + order.reward + ' ذهب';
-    deliver.disabled = !enough;
-    deliver.textContent = enough ? 'تسليم الطلب واستلام المكافأة' : 'المخزون غير كافٍ — واصل الحصاد';
-    button.textContent = '📦 طلبات السوق · ' + orderState.completed;
-  }
-  function deliverOrder() {
-    const order = currentOrder();
-    if (game.stock < order.quantity) { renderOrder(); return; }
-    const unitValue = game.stock > 0 && game.stockValue > 0 ? game.stockValue / game.stock : 8;
-    game.stock -= order.quantity;
-    game.stockValue = Math.max(0, Math.round(game.stockValue - unitValue * order.quantity));
-    game.money += order.reward;
-    orderState.completed += 1; game.marketOrders = orderState;
-    window.dispatchEvent(new CustomEvent('terra-farm-progression-action', { detail: { type: 'market', completed: 1, quantity: order.quantity } }));
-    updateHud(); renderOrder(); save();
-    say('تم تسليم طلب ' + order.name + ' بنجاح! حصلت على ' + order.reward + ' ذهب.');
-  }
-  button.addEventListener('click', function (event) {
-    event.stopPropagation(); panel.hidden = !panel.hidden;
-    button.setAttribute('aria-expanded', String(!panel.hidden));
-    if (!panel.hidden) {
-      const missionPanel = document.getElementById('terra-story-mission-panel');
-      const missionButton = document.querySelector('.terra-mission-button');
-      if (missionPanel && !missionPanel.hidden) missionPanel.hidden = true;
-      if (missionButton) missionButton.setAttribute('aria-expanded', 'false');
+    const previous = game.storyMissionState;
+    let storyState = previous && previous.version === 1 && Number.isInteger(previous.step) && previous.step >= 0 && previous.step <= 5 ? { version: 1, step: previous.step } : { version: 1, step: inferInitialStep() };
+    game.storyMissionState = storyState;
+    const style = document.createElement("style");
+    style.id = "terra-story-missions-style";
+    style.textContent = ".terra-mission-button{position:absolute;z-index:24;top:14px;left:14px;border:2px solid #e9ca7c;border-radius:13px;padding:10px 14px;background:linear-gradient(#fff1bd,#e5bd63);color:#62451f;font:800 12px Tahoma,sans-serif;box-shadow:0 3px 0 #76552f;cursor:pointer;pointer-events:auto}.terra-mission-button:focus-visible,.terra-mission-panel button:focus-visible{outline:3px solid #fff;outline-offset:3px}.terra-mission-panel{position:absolute;z-index:25;top:60px;left:14px;width:min(330px,calc(100% - 28px));padding:15px;border:2px solid #e6c579;border-radius:18px;background:linear-gradient(155deg,#fff6d9,#f0dfb5);color:#59452b;box-shadow:0 12px 38px #17241488;direction:rtl;text-align:right;pointer-events:auto;font-family:Tahoma,Arial,sans-serif}.terra-mission-panel[hidden]{display:none}.terra-mission-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}.terra-mission-head strong{font-size:14px;color:#4d7838}.terra-mission-close{width:30px;height:30px;border:1px solid #c8a66a;border-radius:9px;background:#fff1cf;color:#70512c;font-size:19px;cursor:pointer}.terra-mission-guide{display:flex;gap:10px;align-items:center;padding:10px;border-radius:12px;background:#e7d5a8}.terra-mission-avatar{display:grid;place-items:center;flex:0 0 43px;width:43px;height:43px;border-radius:50%;background:#fff2c8;font-size:25px}.terra-mission-guide b{display:block;font-size:12px;color:#587b3a}.terra-mission-guide p{margin:4px 0 0;font-size:10px;line-height:1.7;color:#725b38}.terra-mission-kicker{margin:13px 0 5px;color:#9a7540;font-size:10px;font-weight:800}.terra-mission-panel h3{margin:0 0 5px;color:#4d7938;font-size:16px}.terra-mission-description{margin:0;color:#6c5637;font-size:11px;line-height:1.8}.terra-mission-progress{height:9px;margin:12px 0 7px;border-radius:99px;background:#d9c79b;overflow:hidden}.terra-mission-progress i{display:block;height:100%;width:0;background:linear-gradient(90deg,#73a94b,#b3d875);transition:width .2s}.terra-mission-meta{display:flex;justify-content:space-between;gap:8px;color:#80633d;font-size:10px}.terra-mission-done{margin-top:12px;padding:9px;border-radius:10px;background:#dce9bd;color:#426b32;font-size:11px;font-weight:800;text-align:center}@media(max-width:600px){.terra-mission-button{top:8px;left:8px;padding:8px 10px;font-size:10px}.terra-mission-panel{top:50px;left:8px;width:min(300px,calc(100% - 16px));padding:12px}}";
+    document.head.appendChild(style);
+    const missionButton = document.createElement("button");
+    missionButton.type = "button";
+    missionButton.className = "terra-mission-button";
+    missionButton.textContent = "\u{1F4DC} \u062F\u0641\u062A\u0631 \u0627\u0644\u0645\u0647\u0627\u0645";
+    missionButton.setAttribute("aria-expanded", "false");
+    missionButton.setAttribute("aria-controls", "terra-story-mission-panel");
+    const panel = document.createElement("section");
+    panel.id = "terra-story-mission-panel";
+    panel.className = "terra-mission-panel";
+    panel.hidden = true;
+    panel.setAttribute("aria-label", "\u0645\u0647\u0627\u0645 \u0627\u0644\u0639\u0645 \u064A\u0648\u0646\u0633");
+    panel.innerHTML = '<div class="terra-mission-head"><strong>\u{1F4DC} \u062D\u0643\u0627\u064A\u0629 \u0648\u0627\u062F\u064A \u0627\u0644\u062E\u0636\u0631\u0629</strong><button type="button" class="terra-mission-close" aria-label="\u0625\u063A\u0644\u0627\u0642">\xD7</button></div><div class="terra-mission-guide"><span class="terra-mission-avatar" aria-hidden="true">\u{1F9D4}\u{1F3FB}\u200D\u2642\uFE0F</span><div><b>\u0627\u0644\u0639\u0645 \u064A\u0648\u0646\u0633 \xB7 \u062A\u0627\u062C\u0631 \u0627\u0644\u0648\u0627\u062F\u064A</b><p id="terraMissionDialogue"></p></div></div><div class="terra-mission-kicker">\u0627\u0644\u0639\u0642\u062F \u0627\u0644\u062D\u0627\u0644\u064A</div><h3 id="terraMissionTitle"></h3><p class="terra-mission-description" id="terraMissionDescription"></p><div class="terra-mission-progress" role="progressbar" aria-label="\u062A\u0642\u062F\u0645 \u0627\u0644\u0641\u0635\u0644" aria-valuemin="0" aria-valuemax="5"><i id="terraMissionProgress"></i></div><div class="terra-mission-meta"><span id="terraMissionStep"></span><b id="terraMissionReward"></b></div><div class="terra-mission-done" id="terraMissionDone" hidden>\u0627\u0643\u062A\u0645\u0644 \u0627\u0644\u0641\u0635\u0644 \u0627\u0644\u0623\u0648\u0644! \u0634\u0643\u0631\u0627\u064B \u0644\u0645\u0633\u0627\u0639\u062F\u062A\u0643\u060C \u064A\u0627 \u0628\u0637\u0644.</div>';
+    host.append(missionButton, panel);
+    const dialogue = panel.querySelector("#terraMissionDialogue"), title = panel.querySelector("#terraMissionTitle");
+    const description = panel.querySelector("#terraMissionDescription"), progress = panel.querySelector("#terraMissionProgress");
+    const stepLabel = panel.querySelector("#terraMissionStep"), rewardLabel = panel.querySelector("#terraMissionReward");
+    const doneLabel = panel.querySelector("#terraMissionDone"), progressBar = panel.querySelector('[role="progressbar"]');
+    function renderMission() {
+      const step = storyState.step, complete = step >= taskData.length;
+      missionButton.textContent = complete ? "\u{1F4DC} \u0627\u0644\u0645\u0647\u0627\u0645 \xB7 \u0645\u0643\u062A\u0645\u0644" : "\u{1F4DC} \u062F\u0641\u062A\u0631 \u0627\u0644\u0645\u0647\u0627\u0645 \xB7 " + (step + 1) + "/5";
+      dialogue.textContent = complete ? "\u0623\u062B\u0628\u062A\u0651 \u0623\u0646\u0643 \u0645\u0632\u0627\u0631\u0639 \u0648\u062A\u0627\u062C\u0631 \u0646\u0627\u062C\u062D. \u0647\u0630\u0647 \u0628\u062F\u0627\u064A\u0629 \u062D\u0643\u0627\u064A\u0629 \u0637\u0648\u064A\u0644\u0629 \u0641\u064A \u0648\u0627\u062F\u064A \u0627\u0644\u062E\u0636\u0631\u0629." : taskData[step].dialogue;
+      title.textContent = complete ? "\u0627\u0644\u0641\u0635\u0644 \u0627\u0644\u0623\u0648\u0644: \u0628\u062F\u0627\u064A\u0629 \u0627\u0644\u062D\u0643\u0627\u064A\u0629" : taskData[step].title;
+      description.textContent = complete ? "\u0623\u0646\u0647\u064A\u062A \u0639\u0642\u062F\u0643 \u0627\u0644\u0623\u0648\u0644 \u0645\u0639 \u0627\u0644\u0639\u0645 \u064A\u0648\u0646\u0633. \u0627\u062D\u062A\u0641\u0638 \u0628\u0645\u0632\u0631\u0639\u062A\u0643 \u0648\u0648\u0627\u0635\u0644 \u062A\u0637\u0648\u064A\u0631\u0647\u0627." : taskData[step].description;
+      progress.style.width = step / taskData.length * 100 + "%";
+      progressBar.setAttribute("aria-valuenow", String(step));
+      stepLabel.textContent = complete ? "5 \u0645\u0646 5 \u0645\u0647\u0627\u0645" : "\u0627\u0644\u0645\u0647\u0645\u0629 " + (step + 1) + " \u0645\u0646 5";
+      rewardLabel.textContent = complete ? "\u2713 \u0627\u0643\u062A\u0645\u0644 \u0627\u0644\u0639\u0642\u062F" : "\u{1F381} \u0627\u0644\u0645\u0643\u0627\u0641\u0623\u0629: " + taskData[step].reward + " \u0630\u0647\u0628";
+      doneLabel.hidden = !complete;
+    }
+    function completeMissionAction(action) {
+      const result = advanceTerraStoryMission(storyState, action);
+      if (!result.advanced) return false;
+      storyState = result.state;
+      game.storyMissionState = storyState;
+      game.money += result.reward;
+      renderMission();
+      updateHud();
+      say(storyState.step >= 5 ? "\u0623\u062D\u0633\u0646\u062A! \u0623\u0643\u0645\u0644\u062A \u0627\u0644\u0641\u0635\u0644 \u0627\u0644\u0623\u0648\u0644 \u0648\u062D\u0635\u0644\u062A \u0639\u0644\u0649 \u0645\u0643\u0627\u0641\u0623\u062A\u0643 \u0627\u0644\u0623\u062E\u064A\u0631\u0629: " + result.reward + " \u0630\u0647\u0628." : "\u0623\u062D\u0633\u0646\u062A! \u0623\u0646\u062C\u0632\u062A \u0627\u0644\u0645\u0647\u0645\u0629 \u0648\u062D\u0635\u0644\u062A \u0639\u0644\u0649 " + result.reward + " \u0630\u0647\u0628. \u0627\u0644\u0645\u0647\u0645\u0629 \u0627\u0644\u062A\u0627\u0644\u064A\u0629 \u062C\u0627\u0647\u0632\u0629 \u0641\u064A \u062F\u0641\u062A\u0631 \u0627\u0644\u0639\u0645 \u064A\u0648\u0646\u0633.");
+      save();
+      return true;
+    }
+    missionButton.addEventListener("click", function(event) {
+      event.stopPropagation();
+      panel.hidden = !panel.hidden;
+      missionButton.setAttribute("aria-expanded", String(!panel.hidden));
+    });
+    panel.querySelector(".terra-mission-close").addEventListener("click", function(event) {
+      event.stopPropagation();
+      panel.hidden = true;
+      missionButton.setAttribute("aria-expanded", "false");
+    });
+    panel.addEventListener("pointerdown", function(event) {
+      event.stopPropagation();
+    });
+    panel.addEventListener("click", function(event) {
+      event.stopPropagation();
+    });
+    window.addEventListener("terra-farm-job-finished", function(event) {
+      const detail = event.detail || {};
+      completeMissionAction({ type: detail.type });
+    });
+    $("#sellCrops").addEventListener("click", function() {
+      if (storyState.step === 4 && game.stock === 0) completeMissionAction({ type: "sell" });
+    });
+    renderMission();
+  })();
+  (function installTerraMarketOrders() {
+    if (window.__terraMarketOrdersInstalled || !host || !game) return;
+    window.__terraMarketOrdersInstalled = true;
+    const customers = [
+      { name: "\u0645\u062E\u0628\u0632 \u0627\u0644\u0642\u0631\u064A\u0629", icon: "\u{1F956}", note: "\u064A\u062D\u062A\u0627\u062C \u0625\u0644\u0649 \u0645\u062D\u0635\u0648\u0644 \u0637\u0627\u0632\u062C \u0644\u0645\u062E\u0628\u0648\u0632\u0647." },
+      { name: "\u0645\u0637\u0639\u0645 \u0627\u0644\u0648\u0627\u062F\u064A", icon: "\u{1F372}", note: "\u064A\u0628\u062D\u062B \u0639\u0646 \u062F\u0641\u0639\u0629 \u062C\u062F\u064A\u062F\u0629 \u0645\u0646 \u0645\u062D\u0627\u0635\u064A\u0644 \u0627\u0644\u0645\u0632\u0631\u0639\u0629." },
+      { name: "\u0645\u062A\u062C\u0631 \u0627\u0644\u0633\u0648\u0642", icon: "\u{1F3EA}", note: "\u064A\u0631\u064A\u062F \u0634\u0631\u0627\u0621 \u0635\u0646\u062F\u0648\u0642 \u0645\u0646 \u0625\u0646\u062A\u0627\u062C\u0643." },
+      { name: "\u0623\u0645\u064A\u0646\u0629 \u0627\u0644\u0637\u0627\u0647\u064A\u0629", icon: "\u{1F469}\u200D\u{1F373}", note: "\u062A\u062C\u0647\u0632 \u0648\u0644\u064A\u0645\u0629 \u0648\u062A\u062D\u062A\u0627\u062C \u0625\u0644\u0649 \u0645\u062D\u0635\u0648\u0644\u0643." }
+    ];
+    let orderState = game.marketOrders && game.marketOrders.version === 1 ? game.marketOrders : { version: 1, completed: 0 };
+    orderState.completed = Number.isInteger(orderState.completed) ? Math.max(0, orderState.completed) : 0;
+    function currentOrder() {
+      const index = orderState.completed % customers.length;
+      return { ...customers[index], quantity: 3 + orderState.completed % 3, reward: 45 + Math.min(orderState.completed, 20) * 12 };
+    }
+    function syncHeaderSafeArea() {
+      const bar = document.querySelector(".topbar");
+      const bottom = bar ? Math.ceil(bar.getBoundingClientRect().bottom + 12) : 88;
+      document.documentElement.style.setProperty("--terra-overlay-top", Math.max(72, bottom) + "px");
+    }
+    syncHeaderSafeArea();
+    const header = document.querySelector(".topbar");
+    if (header && typeof ResizeObserver !== "undefined") {
+      const headerObserver = new ResizeObserver(syncHeaderSafeArea);
+      headerObserver.observe(header);
+    }
+    window.addEventListener("resize", syncHeaderSafeArea, { passive: true });
+    const style = document.createElement("style");
+    style.id = "terra-market-orders-style";
+    style.textContent = ".terra-market-button{position:absolute;z-index:26;top:var(--terra-overlay-top,88px);right:14px;border:2px solid #d7e7a5;border-radius:13px;padding:10px 14px;background:linear-gradient(#e7f5c6,#a8d477);color:#35552b;font:800 12px Tahoma,sans-serif;box-shadow:0 3px 0 #56783d,0 8px 20px #17241455;cursor:pointer;pointer-events:auto}.terra-market-panel{position:absolute;z-index:27;top:calc(var(--terra-overlay-top,88px) + 48px);right:14px;width:min(330px,calc(100% - 28px));padding:15px;border:2px solid #c6db91;border-radius:18px;background:linear-gradient(155deg,#fbffe9,#e2efc5);color:#4d5f37;box-shadow:0 12px 38px #17241488;direction:rtl;text-align:right;pointer-events:auto;font-family:Tahoma,Arial,sans-serif}.terra-market-panel[hidden]{display:none}.terra-market-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}.terra-market-head strong{font-size:14px;color:#426d31}.terra-market-close{width:30px;height:30px;border:1px solid #a8c47b;border-radius:9px;background:#f5ffdf;color:#526c39;font-size:19px;cursor:pointer}.terra-market-customer{display:flex;align-items:center;gap:10px;padding:10px;border-radius:12px;background:#d9e9b8}.terra-market-avatar{display:grid;place-items:center;flex:0 0 43px;width:43px;height:43px;border-radius:50%;background:#f8ffdf;font-size:25px}.terra-market-customer b{display:block;font-size:12px;color:#426d31}.terra-market-customer p{margin:4px 0 0;font-size:10px;line-height:1.7;color:#63764a}.terra-market-kicker{margin:13px 0 5px;color:#839b5d;font-size:10px;font-weight:800}.terra-market-order{margin:0;color:#4f6838;font-size:13px;font-weight:800;line-height:1.8}.terra-market-reward{display:flex;justify-content:space-between;gap:8px;margin:11px 0;padding:10px;border-radius:10px;background:#edf6d9;color:#58743c;font-size:11px;font-weight:800}.terra-market-deliver{width:100%;border:1px solid #6e9b4e;border-radius:11px;padding:11px;background:linear-gradient(#9fd16d,#69a94b);color:#fffdf0;font:800 12px Tahoma,sans-serif;box-shadow:0 3px 0 #477638;cursor:pointer}.terra-market-deliver:disabled{opacity:.48;cursor:not-allowed;box-shadow:none}.terra-market-foot{margin:9px 0 0;color:#75865b;font-size:9px;line-height:1.7}@media(max-width:600px){.terra-market-button{top:var(--terra-overlay-top,112px);right:8px;padding:8px 10px;font-size:10px}.terra-market-panel{top:calc(var(--terra-overlay-top,112px) + 44px);right:8px;width:min(300px,calc(100% - 16px));padding:12px}}";
+    document.head.appendChild(style);
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "terra-market-button";
+    button.textContent = "\u{1F4E6} \u0637\u0644\u0628\u0627\u062A \u0627\u0644\u0633\u0648\u0642";
+    button.setAttribute("aria-expanded", "false");
+    button.setAttribute("aria-controls", "terra-market-order-panel");
+    const panel = document.createElement("section");
+    panel.id = "terra-market-order-panel";
+    panel.className = "terra-market-panel";
+    panel.hidden = true;
+    panel.setAttribute("aria-label", "\u0637\u0644\u0628\u0627\u062A \u0632\u0628\u0627\u0626\u0646 \u0627\u0644\u0633\u0648\u0642");
+    panel.innerHTML = '<div class="terra-market-head"><strong>\u{1F4E6} \u0633\u0648\u0642 \u0648\u0627\u062F\u064A \u0627\u0644\u062E\u0636\u0631\u0629</strong><button type="button" class="terra-market-close" aria-label="\u0625\u063A\u0644\u0627\u0642">\xD7</button></div><div class="terra-market-customer"><span class="terra-market-avatar" id="terraMarketAvatar"></span><div><b id="terraMarketCustomer"></b><p id="terraMarketNote"></p></div></div><div class="terra-market-kicker">\u0637\u0644\u0628 \u0627\u0644\u0632\u0628\u0648\u0646 \u0627\u0644\u062D\u0627\u0644\u064A</div><p class="terra-market-order" id="terraMarketOrder"></p><div class="terra-market-reward"><span id="terraMarketStock"></span><b id="terraMarketReward"></b></div><button type="button" class="terra-market-deliver" id="terraMarketDeliver"></button><p class="terra-market-foot">\u062A\u064F\u062E\u0635\u0645 \u0627\u0644\u0643\u0645\u064A\u0629 \u0627\u0644\u0645\u0637\u0644\u0648\u0628\u0629 \u0641\u0642\u0637 \u0645\u0646 \u0627\u0644\u0645\u062E\u0632\u0646\u060C \u0648\u062A\u064F\u0636\u0627\u0641 \u0627\u0644\u0645\u0643\u0627\u0641\u0623\u0629 \u0625\u0644\u0649 \u0631\u0635\u064A\u062F\u0643 \u0628\u0639\u062F \u062A\u0623\u0643\u064A\u062F \u0627\u0644\u062A\u0633\u0644\u064A\u0645. \u0627\u0644\u0637\u0644\u0628 \u064A\u0628\u0642\u0649 \u0645\u062D\u0641\u0648\u0638\u0627\u064B \u062D\u062A\u0649 \u062A\u0646\u062C\u0632\u0647.</p>';
+    host.append(button, panel);
+    const avatar = panel.querySelector("#terraMarketAvatar"), customer = panel.querySelector("#terraMarketCustomer");
+    const note = panel.querySelector("#terraMarketNote"), orderText = panel.querySelector("#terraMarketOrder");
+    const stockText = panel.querySelector("#terraMarketStock"), rewardText = panel.querySelector("#terraMarketReward");
+    const deliver = panel.querySelector("#terraMarketDeliver");
+    function renderOrder() {
+      const order = currentOrder(), enough = game.stock >= order.quantity;
+      avatar.textContent = order.icon;
+      customer.textContent = order.name;
+      note.textContent = order.note;
+      orderText.textContent = "\u0646\u062D\u062A\u0627\u062C \u0625\u0644\u0649 " + order.quantity + " \u0648\u062D\u062F\u0627\u062A \u0645\u0646 \u0645\u062D\u0627\u0635\u064A\u0644 \u0645\u0632\u0631\u0639\u062A\u0643.";
+      stockText.textContent = "\u0627\u0644\u0645\u062E\u0632\u0646: " + game.stock + " / " + order.quantity;
+      rewardText.textContent = "\u{1F381} " + order.reward + " \u0630\u0647\u0628";
+      deliver.disabled = !enough;
+      deliver.textContent = enough ? "\u062A\u0633\u0644\u064A\u0645 \u0627\u0644\u0637\u0644\u0628 \u0648\u0627\u0633\u062A\u0644\u0627\u0645 \u0627\u0644\u0645\u0643\u0627\u0641\u0623\u0629" : "\u0627\u0644\u0645\u062E\u0632\u0648\u0646 \u063A\u064A\u0631 \u0643\u0627\u0641\u064D \u2014 \u0648\u0627\u0635\u0644 \u0627\u0644\u062D\u0635\u0627\u062F";
+      button.textContent = "\u{1F4E6} \u0637\u0644\u0628\u0627\u062A \u0627\u0644\u0633\u0648\u0642 \xB7 " + orderState.completed;
+    }
+    function deliverOrder() {
+      const order = currentOrder();
+      if (game.stock < order.quantity) {
+        renderOrder();
+        return;
+      }
+      const unitValue = game.stock > 0 && game.stockValue > 0 ? game.stockValue / game.stock : 8;
+      game.stock -= order.quantity;
+      game.stockValue = Math.max(0, Math.round(game.stockValue - unitValue * order.quantity));
+      game.money += order.reward;
+      orderState.completed += 1;
+      game.marketOrders = orderState;
+      window.dispatchEvent(new CustomEvent("terra-farm-progression-action", { detail: { type: "market", completed: 1, quantity: order.quantity } }));
+      updateHud();
       renderOrder();
+      save();
+      say("\u062A\u0645 \u062A\u0633\u0644\u064A\u0645 \u0637\u0644\u0628 " + order.name + " \u0628\u0646\u062C\u0627\u062D! \u062D\u0635\u0644\u062A \u0639\u0644\u0649 " + order.reward + " \u0630\u0647\u0628.");
     }
-  });
-  const missionButton = document.querySelector('.terra-mission-button');
-  if (missionButton) missionButton.addEventListener('click', function () {
-    if (!panel.hidden) { panel.hidden = true; button.setAttribute('aria-expanded', 'false'); }
-  });
-  panel.querySelector('.terra-market-close').addEventListener('click', function (event) {
-    event.stopPropagation(); panel.hidden = true; button.setAttribute('aria-expanded', 'false');
-  });
-  deliver.addEventListener('click', function (event) { event.stopPropagation(); deliverOrder(); });
-  panel.addEventListener('pointerdown', function (event) { event.stopPropagation(); });
-  panel.addEventListener('click', function (event) { event.stopPropagation(); });
-  const originalHud = updateHud;
-  updateHud = function () { originalHud(); if (!panel.hidden) renderOrder(); };
-  renderOrder();
-})();
-
-/* Terra Verde phase three: persistent farm progression and claimable achievements. */
-(function installTerraFarmProgression() {
-  if (window.__terraFarmProgressionInstalled || !host || !game) return;
-  const panel = document.getElementById('terra-story-mission-panel');
-  if (!panel) return;
-  window.__terraFarmProgressionInstalled = true;
-  const marker = 'terra-farm-progression-v1';
-  const kinds = ['plow', 'plant', 'water', 'harvest', 'market'];
-  const raw = game.farmProgress && game.farmProgress.version === 1 ? game.farmProgress : {};
-  const counts = {};
-  for (const key of kinds) counts[key] = Number.isSafeInteger(raw.counts && raw.counts[key]) ? Math.max(0, raw.counts[key]) : 0;
-  const claimed = Object.create(null);
-  if (raw.claimed && typeof raw.claimed === 'object') for (const key of Object.keys(raw.claimed)) if (raw.claimed[key] === true) claimed[key] = true;
-  const state = { version: 1, xp: Number.isSafeInteger(raw.xp) ? Math.max(0, raw.xp) : 0, counts: counts, claimed: claimed };
-  game.farmProgress = state;
-  const achievements = [
-    { id: 'first-plow', type: 'plow', target: 120, title: 'أرض جاهزة', text: 'احرث 120 موضعاً في الحقل.', reward: 50 },
-    { id: 'first-plant', type: 'plant', target: 120, title: 'مزارع البذور', text: 'ازرع 120 موضعاً بالمحاصيل.', reward: 70 },
-    { id: 'first-water', type: 'water', target: 120, title: 'ساقي الوادي', text: 'اسقِ 120 موضعاً مزروعاً.', reward: 80 },
-    { id: 'first-harvest', type: 'harvest', target: 120, title: 'حصاد وفير', text: 'احصد 120 موضعاً ناضجاً.', reward: 120 },
-    { id: 'market-three', type: 'market', target: 3, title: 'تاجر الوادي', text: 'سلّم ثلاثة طلبات لزبائن السوق.', reward: 150 },
-    { id: 'xp-five-hundred', type: 'xp', target: 500, title: 'خبير المزرعة', text: 'اجمع 500 نقطة خبرة من أعمال المزرعة والسوق.', reward: 250 }
-  ];
-  function levelFor(xp) { return Math.min(100, 1 + Math.floor(Math.sqrt(xp / 100))); }
-  function nextLevelXp(level) { return level * level * 100; }
-  function achievementValue(item) { return item.type === 'xp' ? state.xp : state.counts[item.type]; }
-  function safeText(value) { return String(value).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-  const style = document.createElement('style');
-  style.id = marker + '-style';
-  style.textContent = '.terra-farm-progression{margin-top:14px;padding-top:13px;border-top:1px solid #c9b47c;color:#59452b;direction:rtl}.terra-farm-progression-head{display:flex;align-items:center;justify-content:space-between;gap:8px}.terra-farm-progression-head h3{margin:0;font-size:15px;color:#4d7938}.terra-farm-level{padding:5px 9px;border-radius:9px;background:#dce9bd;color:#426b32;font-size:11px;font-weight:800;white-space:nowrap}.terra-farm-xp{margin:8px 0 4px;font-size:11px;color:#725b38}.terra-farm-xp-track{height:8px;overflow:hidden;border-radius:99px;background:#d9c79b}.terra-farm-xp-track i{display:block;height:100%;background:linear-gradient(90deg,#6da449,#b7d978);width:0}.terra-farm-achievements{display:grid;gap:7px;margin-top:10px}.terra-farm-achievement{padding:9px;border:1px solid #d6c18d;border-radius:10px;background:#fff8df}.terra-farm-achievement b{display:block;color:#4d7938;font-size:11px}.terra-farm-achievement p{margin:4px 0;color:#725b38;font-size:10px;line-height:1.6}.terra-farm-achievement footer{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:10px;color:#80633d}.terra-farm-achievement button{border:1px solid #6e9b4e;border-radius:7px;padding:5px 8px;background:#76a951;color:white;font:800 10px Tahoma,Arial,sans-serif;cursor:pointer}.terra-farm-achievement button:disabled{background:#d6d6c4;color:#74765f;border-color:#c7c9b3;cursor:default}.terra-farm-achievement button:focus-visible{outline:2px solid #365d28;outline-offset:2px}#terra-story-mission-panel{box-sizing:border-box;max-height:calc(100% - var(--terra-overlay-top,88px) - 54px);overflow-y:auto}';
-  document.head.appendChild(style);
-  const section = document.createElement('section');
-  section.className = 'terra-farm-progression';
-  section.setAttribute('aria-label', 'مستوى المزرعة والإنجازات');
-  section.innerHTML = '<div class="terra-farm-progression-head"><h3>🏆 مستوى المزرعة والإنجازات</h3><span class="terra-farm-level" id="terraFarmLevel"></span></div><div class="terra-farm-xp" id="terraFarmXp"></div><div class="terra-farm-xp-track" role="progressbar" aria-label="نقاط الخبرة للمستوى التالي"><i></i></div><div class="terra-farm-achievements" id="terraFarmAchievements"></div>';
-  panel.appendChild(section);
-  const levelLabel = section.querySelector('#terraFarmLevel'), xpLabel = section.querySelector('#terraFarmXp'), xpTrack = section.querySelector('.terra-farm-xp-track'), xpFill = xpTrack.querySelector('i'), list = section.querySelector('#terraFarmAchievements');
-  function render() {
-    const level = levelFor(state.xp), lower = (level - 1) * (level - 1) * 100, upper = nextLevelXp(level), maxed = level >= 100;
-    levelLabel.textContent = 'المستوى ' + level;
-    xpLabel.textContent = maxed ? 'الحد الأقصى · ' + state.xp + ' XP' : state.xp + ' / ' + upper + ' XP';
-    xpFill.style.width = (maxed ? 100 : Math.max(0, Math.min(100, (state.xp - lower) / (upper - lower) * 100))) + '%';
-    xpTrack.setAttribute('aria-valuemin', String(lower)); xpTrack.setAttribute('aria-valuemax', String(maxed ? state.xp : upper)); xpTrack.setAttribute('aria-valuenow', String(state.xp));
-    list.innerHTML = achievements.map(function (item) {
-      const value = achievementValue(item), done = value >= item.target, isClaimed = !!state.claimed[item.id];
-      const label = isClaimed ? 'تم الاستلام ✓' : done ? 'استلام ' + item.reward + ' ذهب' : 'قيد التقدم';
-      return '<article class="terra-farm-achievement"><b>' + safeText(item.title) + '</b><p>' + safeText(item.text) + '</p><footer><span>' + Math.min(value, item.target) + ' / ' + item.target + '</span><button type="button" data-terra-achievement="' + safeText(item.id) + '"' + (isClaimed || !done ? ' disabled' : '') + '>' + safeText(label) + '</button></footer></article>';
-    }).join('');
-  }
-  function record(detail) {
-    if (!detail || !kinds.includes(detail.type)) return;
-    const amount = Number.isSafeInteger(detail.completed) ? Math.max(0, Math.min(120, detail.completed)) : 0;
-    if (!amount) return;
-    const type = detail.type;
-    const xp = type === 'market' ? 15 : type === 'harvest' ? amount * 2 : amount;
-    state.counts[type] = Math.min(Number.MAX_SAFE_INTEGER, state.counts[type] + amount);
-    state.xp = Math.min(Number.MAX_SAFE_INTEGER, state.xp + xp);
-    render(); save();
-  }
-  window.addEventListener('terra-farm-job-finished', function (event) { record(event.detail); });
-  window.addEventListener('terra-farm-progression-action', function (event) { record(event.detail); });
-  section.addEventListener('pointerdown', function (event) { event.stopPropagation(); });
-  section.addEventListener('click', function (event) {
-    event.stopPropagation();
-    const button = event.target.closest('[data-terra-achievement]');
-    if (!button || button.disabled) return;
-    const item = achievements.find(function (entry) { return entry.id === button.dataset.terraAchievement; });
-    if (!item || state.claimed[item.id] || achievementValue(item) < item.target) return;
-    state.claimed[item.id] = true;
-    game.money += item.reward;
-    updateHud(); save(); render();
-    say('مبروك! أنجزت «' + item.title + '» وحصلت على ' + item.reward + ' ذهب.');
-  });
-  const previousHud = updateHud;
-  updateHud = function () { previousHud(); if (!panel.hidden) render(); };
-  render(); save();
-})();
-
+    button.addEventListener("click", function(event) {
+      event.stopPropagation();
+      panel.hidden = !panel.hidden;
+      button.setAttribute("aria-expanded", String(!panel.hidden));
+      if (!panel.hidden) {
+        const missionPanel = document.getElementById("terra-story-mission-panel");
+        const missionButton2 = document.querySelector(".terra-mission-button");
+        if (missionPanel && !missionPanel.hidden) missionPanel.hidden = true;
+        if (missionButton2) missionButton2.setAttribute("aria-expanded", "false");
+        renderOrder();
+      }
+    });
+    const missionButton = document.querySelector(".terra-mission-button");
+    if (missionButton) missionButton.addEventListener("click", function() {
+      if (!panel.hidden) {
+        panel.hidden = true;
+        button.setAttribute("aria-expanded", "false");
+      }
+    });
+    panel.querySelector(".terra-market-close").addEventListener("click", function(event) {
+      event.stopPropagation();
+      panel.hidden = true;
+      button.setAttribute("aria-expanded", "false");
+    });
+    deliver.addEventListener("click", function(event) {
+      event.stopPropagation();
+      deliverOrder();
+    });
+    panel.addEventListener("pointerdown", function(event) {
+      event.stopPropagation();
+    });
+    panel.addEventListener("click", function(event) {
+      event.stopPropagation();
+    });
+    const originalHud = updateHud;
+    updateHud = function() {
+      originalHud();
+      if (!panel.hidden) renderOrder();
+    };
+    renderOrder();
+  })();
+  (function installTerraFarmProgression() {
+    if (window.__terraFarmProgressionInstalled || !host || !game) return;
+    const panel = document.getElementById("terra-story-mission-panel");
+    if (!panel) return;
+    window.__terraFarmProgressionInstalled = true;
+    const marker = "terra-farm-progression-v1";
+    const kinds = ["plow", "plant", "water", "harvest", "market"];
+    const raw = game.farmProgress && game.farmProgress.version === 1 ? game.farmProgress : {};
+    const counts = {};
+    for (const key of kinds) counts[key] = Number.isSafeInteger(raw.counts && raw.counts[key]) ? Math.max(0, raw.counts[key]) : 0;
+    const claimed = /* @__PURE__ */ Object.create(null);
+    if (raw.claimed && typeof raw.claimed === "object") {
+      for (const key of Object.keys(raw.claimed)) if (raw.claimed[key] === true) claimed[key] = true;
+    }
+    const state = { version: 1, xp: Number.isSafeInteger(raw.xp) ? Math.max(0, raw.xp) : 0, counts, claimed };
+    game.farmProgress = state;
+    const achievements = [
+      { id: "first-plow", type: "plow", target: 120, title: "\u0623\u0631\u0636 \u062C\u0627\u0647\u0632\u0629", text: "\u0627\u062D\u0631\u062B 120 \u0645\u0648\u0636\u0639\u0627\u064B \u0641\u064A \u0627\u0644\u062D\u0642\u0644.", reward: 50 },
+      { id: "first-plant", type: "plant", target: 120, title: "\u0645\u0632\u0627\u0631\u0639 \u0627\u0644\u0628\u0630\u0648\u0631", text: "\u0627\u0632\u0631\u0639 120 \u0645\u0648\u0636\u0639\u0627\u064B \u0628\u0627\u0644\u0645\u062D\u0627\u0635\u064A\u0644.", reward: 70 },
+      { id: "first-water", type: "water", target: 120, title: "\u0633\u0627\u0642\u064A \u0627\u0644\u0648\u0627\u062F\u064A", text: "\u0627\u0633\u0642\u0650 120 \u0645\u0648\u0636\u0639\u0627\u064B \u0645\u0632\u0631\u0648\u0639\u0627\u064B.", reward: 80 },
+      { id: "first-harvest", type: "harvest", target: 120, title: "\u062D\u0635\u0627\u062F \u0648\u0641\u064A\u0631", text: "\u0627\u062D\u0635\u062F 120 \u0645\u0648\u0636\u0639\u0627\u064B \u0646\u0627\u0636\u062C\u0627\u064B.", reward: 120 },
+      { id: "market-three", type: "market", target: 3, title: "\u062A\u0627\u062C\u0631 \u0627\u0644\u0648\u0627\u062F\u064A", text: "\u0633\u0644\u0651\u0645 \u062B\u0644\u0627\u062B\u0629 \u0637\u0644\u0628\u0627\u062A \u0644\u0632\u0628\u0627\u0626\u0646 \u0627\u0644\u0633\u0648\u0642.", reward: 150 },
+      { id: "xp-five-hundred", type: "xp", target: 500, title: "\u062E\u0628\u064A\u0631 \u0627\u0644\u0645\u0632\u0631\u0639\u0629", text: "\u0627\u062C\u0645\u0639 500 \u0646\u0642\u0637\u0629 \u062E\u0628\u0631\u0629 \u0645\u0646 \u0623\u0639\u0645\u0627\u0644 \u0627\u0644\u0645\u0632\u0631\u0639\u0629 \u0648\u0627\u0644\u0633\u0648\u0642.", reward: 250 }
+    ];
+    function levelFor(xp) {
+      return Math.min(100, 1 + Math.floor(Math.sqrt(xp / 100)));
+    }
+    function nextLevelXp(level) {
+      return level * level * 100;
+    }
+    function achievementValue(item) {
+      return item.type === "xp" ? state.xp : state.counts[item.type];
+    }
+    function safeText(value) {
+      return String(value).replace(/[&<>"']/g, function(c) {
+        return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+      });
+    }
+    const style = document.createElement("style");
+    style.id = marker + "-style";
+    style.textContent = ".terra-farm-progression{margin-top:14px;padding-top:13px;border-top:1px solid #c9b47c;color:#59452b;direction:rtl}.terra-farm-progression-head{display:flex;align-items:center;justify-content:space-between;gap:8px}.terra-farm-progression-head h3{margin:0;font-size:15px;color:#4d7938}.terra-farm-level{padding:5px 9px;border-radius:9px;background:#dce9bd;color:#426b32;font-size:11px;font-weight:800;white-space:nowrap}.terra-farm-xp{margin:8px 0 4px;font-size:11px;color:#725b38}.terra-farm-xp-track{height:8px;overflow:hidden;border-radius:99px;background:#d9c79b}.terra-farm-xp-track i{display:block;height:100%;background:linear-gradient(90deg,#6da449,#b7d978);width:0}.terra-farm-achievements{display:grid;gap:7px;margin-top:10px}.terra-farm-achievement{padding:9px;border:1px solid #d6c18d;border-radius:10px;background:#fff8df}.terra-farm-achievement b{display:block;color:#4d7938;font-size:11px}.terra-farm-achievement p{margin:4px 0;color:#725b38;font-size:10px;line-height:1.6}.terra-farm-achievement footer{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:10px;color:#80633d}.terra-farm-achievement button{border:1px solid #6e9b4e;border-radius:7px;padding:5px 8px;background:#76a951;color:white;font:800 10px Tahoma,Arial,sans-serif;cursor:pointer}.terra-farm-achievement button:disabled{background:#d6d6c4;color:#74765f;border-color:#c7c9b3;cursor:default}.terra-farm-achievement button:focus-visible{outline:2px solid #365d28;outline-offset:2px}#terra-story-mission-panel{box-sizing:border-box;max-height:calc(100% - var(--terra-overlay-top,88px) - 54px);overflow-y:auto}";
+    document.head.appendChild(style);
+    const section = document.createElement("section");
+    section.className = "terra-farm-progression";
+    section.setAttribute("aria-label", "\u0645\u0633\u062A\u0648\u0649 \u0627\u0644\u0645\u0632\u0631\u0639\u0629 \u0648\u0627\u0644\u0625\u0646\u062C\u0627\u0632\u0627\u062A");
+    section.innerHTML = '<div class="terra-farm-progression-head"><h3>\u{1F3C6} \u0645\u0633\u062A\u0648\u0649 \u0627\u0644\u0645\u0632\u0631\u0639\u0629 \u0648\u0627\u0644\u0625\u0646\u062C\u0627\u0632\u0627\u062A</h3><span class="terra-farm-level" id="terraFarmLevel"></span></div><div class="terra-farm-xp" id="terraFarmXp"></div><div class="terra-farm-xp-track" role="progressbar" aria-label="\u0646\u0642\u0627\u0637 \u0627\u0644\u062E\u0628\u0631\u0629 \u0644\u0644\u0645\u0633\u062A\u0648\u0649 \u0627\u0644\u062A\u0627\u0644\u064A"><i></i></div><div class="terra-farm-achievements" id="terraFarmAchievements"></div>';
+    panel.appendChild(section);
+    const levelLabel = section.querySelector("#terraFarmLevel"), xpLabel = section.querySelector("#terraFarmXp"), xpTrack = section.querySelector(".terra-farm-xp-track"), xpFill = xpTrack.querySelector("i"), list = section.querySelector("#terraFarmAchievements");
+    function render() {
+      const level = levelFor(state.xp), lower = (level - 1) * (level - 1) * 100, upper = nextLevelXp(level), maxed = level >= 100;
+      levelLabel.textContent = "\u0627\u0644\u0645\u0633\u062A\u0648\u0649 " + level;
+      xpLabel.textContent = maxed ? "\u0627\u0644\u062D\u062F \u0627\u0644\u0623\u0642\u0635\u0649 \xB7 " + state.xp + " XP" : state.xp + " / " + upper + " XP";
+      xpFill.style.width = (maxed ? 100 : Math.max(0, Math.min(100, (state.xp - lower) / (upper - lower) * 100))) + "%";
+      xpTrack.setAttribute("aria-valuemin", String(lower));
+      xpTrack.setAttribute("aria-valuemax", String(maxed ? state.xp : upper));
+      xpTrack.setAttribute("aria-valuenow", String(state.xp));
+      list.innerHTML = achievements.map(function(item) {
+        const value = achievementValue(item), done = value >= item.target, isClaimed = !!state.claimed[item.id];
+        const label = isClaimed ? "\u062A\u0645 \u0627\u0644\u0627\u0633\u062A\u0644\u0627\u0645 \u2713" : done ? "\u0627\u0633\u062A\u0644\u0627\u0645 " + item.reward + " \u0630\u0647\u0628" : "\u0642\u064A\u062F \u0627\u0644\u062A\u0642\u062F\u0645";
+        return '<article class="terra-farm-achievement"><b>' + safeText(item.title) + "</b><p>" + safeText(item.text) + "</p><footer><span>" + Math.min(value, item.target) + " / " + item.target + '</span><button type="button" data-terra-achievement="' + safeText(item.id) + '"' + (isClaimed || !done ? " disabled" : "") + ">" + safeText(label) + "</button></footer></article>";
+      }).join("");
+    }
+    function record(detail) {
+      if (!detail || !kinds.includes(detail.type)) return;
+      const amount = Number.isSafeInteger(detail.completed) ? Math.max(0, Math.min(120, detail.completed)) : 0;
+      if (!amount) return;
+      const type = detail.type;
+      const xp = type === "market" ? 15 : type === "harvest" ? amount * 2 : amount;
+      state.counts[type] = Math.min(Number.MAX_SAFE_INTEGER, state.counts[type] + amount);
+      state.xp = Math.min(Number.MAX_SAFE_INTEGER, state.xp + xp);
+      render();
+      save();
+    }
+    window.addEventListener("terra-farm-job-finished", function(event) {
+      record(event.detail);
+    });
+    window.addEventListener("terra-farm-progression-action", function(event) {
+      record(event.detail);
+    });
+    section.addEventListener("pointerdown", function(event) {
+      event.stopPropagation();
+    });
+    section.addEventListener("click", function(event) {
+      event.stopPropagation();
+      const button = event.target.closest("[data-terra-achievement]");
+      if (!button || button.disabled) return;
+      const item = achievements.find(function(entry) {
+        return entry.id === button.dataset.terraAchievement;
+      });
+      if (!item || state.claimed[item.id] || achievementValue(item) < item.target) return;
+      state.claimed[item.id] = true;
+      game.money += item.reward;
+      updateHud();
+      save();
+      render();
+      say("\u0645\u0628\u0631\u0648\u0643! \u0623\u0646\u062C\u0632\u062A \xAB" + item.title + "\xBB \u0648\u062D\u0635\u0644\u062A \u0639\u0644\u0649 " + item.reward + " \u0630\u0647\u0628.");
+    });
+    const previousHud = updateHud;
+    updateHud = function() {
+      previousHud();
+      if (!panel.hidden) render();
+    };
+    render();
+    save();
+  })();
 })();
 /*! Bundled license information:
 
