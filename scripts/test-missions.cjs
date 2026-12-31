@@ -287,7 +287,7 @@ console.log('Phase nine ambient animation regression checks passed.');
 
 // Phase ten: fishing bait, daily catch cap, inventory persistence and one-time sale.
 const fishingNormalize=source.match(/function normalizeTerraFishing\(raw,day\)\s*\{[\s\S]*?\n\}/);
-const fishingBuy=source.match(/function buyTerraFishingBait\(raw,money,quantity\)\s*\{[\s\S]*?\n\}/);
+const fishingBuy=source.match(/function buyTerraFishingBait\(raw,money,quantity,day\)\s*\{[\s\S]*?\n\}/);
 const fishingCatch=source.match(/function catchTerraFish\(raw,fishKey,day\)\s*\{[\s\S]*?\n\}/);
 const fishingSell=source.match(/function sellTerraFish\(raw,day\)\s*\{[\s\S]*?\n\}/);
 assert.ok(fishingNormalize&&fishingBuy&&fishingCatch&&fishingSell,'fishing economy helpers must exist');
