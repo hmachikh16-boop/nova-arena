@@ -3,8 +3,12 @@
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#17251d"><title>Terra Verde — أرض الحياة</title><link rel="stylesheet" href="farm3d.css"></head>
 <body>
 <div class="shell">
+<button type="button" id="openSettings" class="terra-settings-toggle" aria-expanded="false" aria-controls="settingsPanel">⚙️ الإعدادات</button>
+<section id="settingsPanel" class="terra-settings-panel" hidden aria-label="إعدادات اللعبة">
+<div class="terra-settings-panel-head"><strong>⚙️ إعدادات اللعبة</strong><button type="button" id="closeSettings" aria-label="إغلاق الإعدادات">✕</button></div>
 <header class="topbar"><div class="brand"><span>🌿</span><div><small>حياة تنمو معك</small><h1>أرض الحياة <b>TERRA VERDE 3D</b></h1></div></div>
 <div class="header-meta"><span id="season">🌷 الربيع</span><span id="weather">☀️ مشمس</span></div><div class="resources"><span>🪙 <b id="gold">100</b></span><span>🌰 <b id="seeds">10</b></span><span>🧺 <b id="stock">0</b></span></div><button id="checkUpdates" class="update-button">↻ تحديث اللعبة</button></header>
+</section>
 <main>
 <section class="world-column"><div class="world-top"><div><small>مزرعتك ثلاثية الأبعاد</small><h2>وادي الخُضرة</h2></div><div class="day-chip" id="dayLabel">اليوم 1 · الربيع</div></div>
 <div class="viewport"><div id="stage"></div><div class="scene-label">المزرعة الرئيسية <small>عالم ثلاثي الأبعاد قابل للاستكشاف</small></div><div class="camera-hint">اسحب لتدوير الكاميرا · عجلة الفأرة للتقريب</div><div id="toast" role="status">اختر أداة ثم انقر على حوض زراعي.</div></div>
