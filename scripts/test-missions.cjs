@@ -249,5 +249,6 @@ assert.match(source,/installTerraLandExpansion/,'land expansion UI must be insta
 assert.match(source,/terraLandUnlock/,'player must have a real purchase action for new land');
 assert.match(source,/game\.plots\.push\(\.\.\.newPlots\)/,'buying land must add persistent playable plots to the game state');
 assert.match(source,/plotViews\[index\]=\{group,row:-1\}/,'new plots must have actual selectable 3D field views');
+assert.match(source,/for\(let parcel=1;parcel<=game\.landExpansion\.level;parcel\+\+\)addParcelVisuals\(parcel\)/,'reloading a level-two save must rebuild both unlocked land parcels');
 console.log('Phase seven land expansion regression checks passed.');
 
