@@ -30209,7 +30209,7 @@ void main() {
   };
   var seasons = [{ name: "\u0627\u0644\u0631\u0628\u064A\u0639", icon: "\u{1F337}" }, { name: "\u0627\u0644\u0635\u064A\u0641", icon: "\u2600\uFE0F" }, { name: "\u0627\u0644\u062E\u0631\u064A\u0641", icon: "\u{1F342}" }, { name: "\u0627\u0644\u0634\u062A\u0627\u0621", icon: "\u2744\uFE0F" }];
   var weatherTypes = [{ key: "sunny", name: "\u0645\u0634\u0645\u0633", icon: "\u2600\uFE0F", temp: 24 }, { key: "cloudy", name: "\u063A\u0627\u0626\u0645", icon: "\u26C5", temp: 19 }, { key: "rainy", name: "\u0645\u0645\u0637\u0631", icon: "\u{1F327}\uFE0F", temp: 16 }, { key: "windy", name: "\u0639\u0627\u0635\u0641", icon: "\u{1F32C}\uFE0F", temp: 21 }];
-  var fresh = () => ({ money: 100, seeds: 10, stock: 0, stockValue: 0, activeCrop: "wheat", fieldCrop: null, day: 1, seasonIndex: 0, weather: "sunny", animals: [], feed: 0, compost: 2, animalGoods: { eggs: 0, milk: 0, wool: 0 }, cropInventory: { wheat: 0, carrot: 0, pumpkin: 0 }, legacyStock: 0, pomegranateOrchardOwned: false, cattleFarmOwned: false, cattleStatus: [], plots: Array.from({ length: 120 }, () => ({ tilled: false, crop: false, water: 0, age: 0, kind: "wheat", fertility: 100, weed: false })) });
+  var fresh = () => ({ money: 100, seeds: 10, stock: 0, stockValue: 0, activeCrop: "wheat", fieldCrop: null, day: 1, seasonIndex: 0, weather: "sunny", animals: [], feed: 0, compost: 2, animalGoods: { eggs: 0, milk: 0, wool: 0 }, cropInventory: { wheat: 0, carrot: 0, pumpkin: 0 }, legacyStock: 0, pomegranateOrchardOwned: false, cattleFarmOwned: false, buildingLevels: { farmhouse: 1, barn: 1, coop: 1, orchard: 0, cattle: 0 }, cattleStatus: [], plots: Array.from({ length: 120 }, () => ({ tilled: false, crop: false, water: 0, age: 0, kind: "wheat", fertility: 100, weed: false })) });
   var game = fresh();
   try {
     const saved = JSON.parse(localStorage.getItem("terra-verde-save") || "null");
@@ -30246,6 +30246,12 @@ void main() {
   game.animals = Array.isArray(game.animals) ? game.animals.filter((a) => animalTypes[a.type]).map((a) => ({ ...a, fedToday: !!a.fedToday })) : [];
   game.pomegranateOrchardOwned = !!game.pomegranateOrchardOwned;
   game.cattleFarmOwned = !!game.cattleFarmOwned;
+  var savedBuildingLevels = game.buildingLevels && typeof game.buildingLevels === "object" ? game.buildingLevels : {};
+  game.buildingLevels = { farmhouse: 1, barn: 1, coop: 1, orchard: game.pomegranateOrchardOwned ? 1 : 0, cattle: game.cattleFarmOwned ? 1 : 0 };
+  for (const key of Object.keys(game.buildingLevels)) {
+    const level = Number(savedBuildingLevels[key]);
+    if (Number.isInteger(level)) game.buildingLevels[key] = Math.max(key === "orchard" && !game.pomegranateOrchardOwned || key === "cattle" && !game.cattleFarmOwned ? 0 : 1, Math.min(5, level));
+  }
   game.day = Number.isInteger(game.day) && game.day > 0 ? game.day : 1;
   game.seasonIndex = Number.isInteger(game.seasonIndex) ? (game.seasonIndex % 4 + 4) % 4 : 0;
   game.compost = Number.isFinite(game.compost) ? Math.max(0, game.compost) : 2;
@@ -30254,9 +30260,51 @@ void main() {
   var toastTimer = 0;
   var selectedCrop = crops[game.fieldCrop || game.activeCrop] ? game.fieldCrop || game.activeCrop : "wheat";
   var farmBuildings = [];
+  var FARM_BUILDING_DEFS = { farmhouse: { label: "\u0645\u0646\u0632\u0644 \u0627\u0644\u0645\u0632\u0627\u0631\u0639", effect: "\u062F\u062E\u0644 \u064A\u0648\u0645\u064A \u0625\u0636\u0627\u0641\u064A", baseCost: 120 }, barn: { label: "\u0627\u0644\u062D\u0638\u064A\u0631\u0629", effect: "\u0632\u064A\u0627\u062F\u0629 \u0642\u064A\u0645\u0629 \u0627\u0644\u0645\u062D\u0627\u0635\u064A\u0644 \u0627\u0644\u0645\u0628\u0627\u0639\u0629", baseCost: 140 }, coop: { label: "\u0628\u064A\u062A \u0627\u0644\u062F\u062C\u0627\u062C", effect: "\u0632\u064A\u0627\u062F\u0629 \u0625\u0646\u062A\u0627\u062C \u0627\u0644\u0628\u064A\u0636", baseCost: 130 }, orchard: { label: "\u0628\u0633\u062A\u0627\u0646 \u0627\u0644\u0631\u0645\u0627\u0646", effect: "\u0645\u0643\u0627\u0641\u0622\u062A \u0623\u0641\u0636\u0644 \u0645\u0646 \u0637\u0644\u0628\u0627\u062A \u0627\u0644\u0633\u0648\u0642", baseCost: 180 }, cattle: { label: "\u062D\u0636\u064A\u0631\u0629 \u0627\u0644\u0623\u0628\u0642\u0627\u0631", effect: "\u0632\u064A\u0627\u062F\u0629 \u0643\u0645\u064A\u0629 \u0627\u0644\u062D\u0644\u064A\u0628 \u0627\u0644\u0645\u062C\u0645\u0648\u0639\u0629", baseCost: 190 } };
+  function farmBuildingKey(name) {
+    if (name.includes("\u0628\u0633\u062A\u0627\u0646")) return "orchard";
+    if (name.includes("\u0623\u0628\u0642\u0627\u0631")) return "cattle";
+    if (name.includes("\u0627\u0644\u062F\u062C\u0627\u062C")) return "coop";
+    if (name.includes("\u0627\u0644\u062D\u0638\u064A\u0631\u0629")) return "barn";
+    return "farmhouse";
+  }
   function registerFarmBuilding(group, name, subtitle, icon) {
-    group.userData.farmBuilding = { name, subtitle, icon };
+    const key = farmBuildingKey(name);
+    group.userData.farmBuilding = { key, name, subtitle, icon };
     farmBuildings.push(group);
+  }
+  function farmBuildingLevel(key) {
+    return Math.max(0, Math.min(5, Number(game.buildingLevels?.[key]) || 0));
+  }
+  function farmBuildingOwned(key) {
+    return key === "orchard" ? game.pomegranateOrchardOwned : key === "cattle" ? game.cattleFarmOwned : true;
+  }
+  function farmBuildingUpgradeCost(key) {
+    const level = farmBuildingLevel(key);
+    return (FARM_BUILDING_DEFS[key]?.baseCost || 150) + Math.max(0, level - 1) * 110;
+  }
+  function upgradeFarmBuilding(key) {
+    const def = FARM_BUILDING_DEFS[key], level = farmBuildingLevel(key);
+    if (!def || !farmBuildingOwned(key)) {
+      say("\u064A\u062C\u0628 \u0627\u0645\u062A\u0644\u0627\u0643 \u0627\u0644\u0645\u0628\u0646\u0649 \u0623\u0648\u0644\u0627\u064B \u0642\u0628\u0644 \u062A\u0637\u0648\u064A\u0631\u0647.");
+      return;
+    }
+    if (level >= 5) {
+      say("\u0648\u0635\u0644 \u0627\u0644\u0645\u0628\u0646\u0649 \u0625\u0644\u0649 \u0623\u0639\u0644\u0649 \u0645\u0633\u062A\u0648\u0649 \u062A\u0637\u0648\u064A\u0631.");
+      return;
+    }
+    const cost = farmBuildingUpgradeCost(key);
+    if (game.money < cost) {
+      say("\u062A\u062D\u062A\u0627\u062C \u0625\u0644\u0649 " + (cost - game.money) + " \u0630\u0647\u0628 \u0625\u0636\u0627\u0641\u064A \u0644\u062A\u0637\u0648\u064A\u0631 " + def.label + ".");
+      return;
+    }
+    game.money -= cost;
+    game.buildingLevels[key] = level + 1;
+    window.dispatchEvent(new CustomEvent("terra-farm-progression-action", { detail: { type: "building_upgrade", building: key, level: level + 1 } }));
+    updateHud();
+    save();
+    if (currentBuildingRoot) showBuilding(currentBuildingRoot);
+    say("\u062A\u0645 \u062A\u0637\u0648\u064A\u0631 " + def.label + " \u0625\u0644\u0649 \u0627\u0644\u0645\u0633\u062A\u0648\u0649 " + (level + 1) + "!");
   }
   var save = () => {
     if (farmJob) return;
@@ -33880,7 +33928,8 @@ void main() {
         p.water = 0;
         p.fertility = Math.max(0, p.fertility - 15);
         game.stock++;
-        game.stockValue += crop.value;
+        const harvestValue = Math.round(crop.value * (1 + Math.max(0, farmBuildingLevel("barn") - 1) * 0.06));
+        game.stockValue += harvestValue;
         game.cropInventory[p.kind in crops ? p.kind : "wheat"] = (game.cropInventory[p.kind in crops ? p.kind : "wheat"] || 0) + 1;
       }
       job.index++;
@@ -34160,17 +34209,32 @@ void main() {
   var pointer = new Vector2();
   var buildingCard = document.createElement("div");
   buildingCard.className = "farm-building-card";
-  buildingCard.setAttribute("role", "status");
-  buildingCard.setAttribute("aria-live", "polite");
-  buildingCard.innerHTML = '<span class="farm-building-icon">\u{1F3E1}</span><span class="farm-building-copy"><small>\u0645\u0628\u0646\u0649 \u0627\u0644\u0645\u0632\u0631\u0639\u0629</small><strong></strong><em></em></span><button type="button" aria-label="\u0625\u063A\u0644\u0627\u0642">\xD7</button>';
+  buildingCard.setAttribute("role", "dialog");
+  buildingCard.setAttribute("aria-label", "\u0625\u062F\u0627\u0631\u0629 \u0645\u0628\u0646\u0649 \u0627\u0644\u0645\u0632\u0631\u0639\u0629");
+  buildingCard.innerHTML = '<span class="farm-building-icon">\u{1F3E1}</span><span class="farm-building-copy"><small>\u0625\u062F\u0627\u0631\u0629 \u0627\u0644\u0645\u0628\u0646\u0649</small><strong></strong><em></em><span class="farm-building-level"></span><span class="farm-building-effect"></span><button type="button" class="farm-building-upgrade">\u062A\u0631\u0642\u064A\u0629 \u0627\u0644\u0645\u0628\u0646\u0649</button></span><button type="button" class="farm-building-close" aria-label="\u0625\u063A\u0644\u0627\u0642">\xD7</button>';
   host.appendChild(buildingCard);
-  buildingCard.querySelector("button").addEventListener("click", () => buildingCard.classList.remove("visible"));
+  var buildingStyle = document.createElement("style");
+  buildingStyle.textContent = ".farm-building-card{display:flex;align-items:flex-start;gap:12px;max-width:min(390px,calc(100vw - 24px));padding:15px 16px;border:2px solid #dfc27e;border-radius:17px;background:linear-gradient(145deg,#fff4d8,#ead3a1);box-shadow:0 12px 32px #0007;color:#5b472d;direction:rtl}.farm-building-copy{display:grid;gap:7px;min-width:0}.farm-building-copy strong{font-size:15px}.farm-building-copy em,.farm-building-effect{font-size:11px;line-height:1.6;font-style:normal;color:#80633d}.farm-building-level{font-weight:900;color:#477638}.farm-building-upgrade{padding:9px 12px;border:1px solid #638f43;border-radius:10px;background:linear-gradient(#a9d86f,#6ca84b);color:#fffced;font-weight:800;cursor:pointer}.farm-building-upgrade:disabled{opacity:.55;cursor:default}.farm-building-close{width:28px;height:28px;border:1px solid #c79a4e;border-radius:8px;background:#f7e5bd;color:#704d2b;cursor:pointer}";
+  document.head.appendChild(buildingStyle);
+  var currentBuildingRoot = null;
+  buildingCard.querySelector(".farm-building-close").addEventListener("click", () => buildingCard.classList.remove("visible"));
+  buildingCard.querySelector(".farm-building-upgrade").addEventListener("click", () => {
+    if (currentBuildingRoot?.userData?.farmBuilding) upgradeFarmBuilding(currentBuildingRoot.userData.farmBuilding.key);
+  });
   function showBuilding(building) {
     const data = building.userData.farmBuilding;
     if (!data) return;
+    currentBuildingRoot = building;
+    const key = data.key || farmBuildingKey(data.name), def = FARM_BUILDING_DEFS[key], level = farmBuildingLevel(key), owned = farmBuildingOwned(key);
     buildingCard.querySelector(".farm-building-icon").textContent = data.icon;
     buildingCard.querySelector("strong").textContent = data.name;
     buildingCard.querySelector("em").textContent = data.subtitle;
+    buildingCard.querySelector(".farm-building-level").textContent = owned ? "\u0627\u0644\u0645\u0633\u062A\u0648\u0649 " + level + " / 5" : "\u0645\u0628\u0646\u0649 \u063A\u064A\u0631 \u0645\u0645\u0644\u0648\u0643";
+    buildingCard.querySelector(".farm-building-effect").textContent = owned ? "\u0645\u064A\u0632\u0629 \u0627\u0644\u062A\u0637\u0648\u064A\u0631: " + def.effect + " \xB7 " + (key === "farmhouse" ? (level - 1) * 8 + " \u0630\u0647\u0628/\u064A\u0648\u0645" : key === "barn" ? (level - 1) * 6 + "% \u0642\u064A\u0645\u0629 \u0625\u0636\u0627\u0641\u064A\u0629" : key === "coop" ? "\u0625\u0646\u062A\u0627\u062C \u0628\u064A\u0636 \u0625\u0636\u0627\u0641\u064A \u0643\u0644 \u0645\u0633\u062A\u0648\u064A\u064A\u0646" : key === "orchard" ? (level - 1) * 5 + "% \u0645\u0643\u0627\u0641\u0623\u0629 \u0633\u0648\u0642 \u0625\u0636\u0627\u0641\u064A\u0629" : (level - 1) * 10 + "% \u062D\u0644\u064A\u0628 \u0625\u0636\u0627\u0641\u064A") : "\u0627\u0634\u062A\u0631\u0650 \u0627\u0644\u0639\u0642\u0627\u0631 \u0623\u0648\u0644\u0627\u064B \u0644\u0641\u062A\u062D \u0627\u0644\u062A\u0637\u0648\u064A\u0631\u0627\u062A.";
+    const button = buildingCard.querySelector(".farm-building-upgrade");
+    button.hidden = !owned;
+    button.disabled = level >= 5;
+    button.textContent = level >= 5 ? "\u0627\u0643\u062A\u0645\u0644 \u0627\u0644\u062A\u0637\u0648\u064A\u0631" : "\u062A\u0631\u0642\u064A\u0629 \u0625\u0644\u0649 \u0627\u0644\u0645\u0633\u062A\u0648\u0649 " + (level + 1) + " \xB7 " + farmBuildingUpgradeCost(key) + " \u0630\u0647\u0628";
     buildingCard.classList.add("visible");
   }
   var selectedPlots = /* @__PURE__ */ new Set();
@@ -34220,7 +34284,8 @@ void main() {
       const ranchHits = selectionRaycaster.intersectObject(cattleFarm.ranch, true);
       if (ranchHits.length) {
         if (cattleActors.some((c) => c.milkReady)) {
-          const count = cattleActors.filter((c) => c.milkReady).length;
+          const baseCount = cattleActors.filter((c) => c.milkReady).length;
+          const count = Math.round(baseCount * (1 + Math.max(0, farmBuildingLevel("cattle") - 1) * 0.1));
           cattleActors.forEach((c) => {
             if (c.milkReady) {
               c.milkReady = false;
@@ -34401,9 +34466,10 @@ void main() {
     for (const a of game.animals) {
       if (a.fedToday) {
         const product = animalTypes[a.type].product;
-        game.animalGoods[product] = (game.animalGoods[product] || 0) + 1;
+        const productUnits = 1 + (a.type === "chicken" ? Math.floor(Math.max(0, farmBuildingLevel("coop") - 1) / 2) : 0);
+        game.animalGoods[product] = (game.animalGoods[product] || 0) + productUnits;
         a.fedToday = false;
-        produced++;
+        produced += productUnits;
       }
     }
     if (fed) game.compost = Math.min(30, game.compost + Math.max(1, Math.ceil(fed / 2)));
@@ -34415,6 +34481,7 @@ void main() {
         }
       });
     }
+    game.money += Math.max(0, farmBuildingLevel("farmhouse") - 1) * 8;
     game.day++;
     if (game.cattleFarmOwned) {
       cattleActors.forEach((cow) => {
@@ -34643,6 +34710,7 @@ void main() {
       }
       game.money -= CATTLE_FARM_COST;
       game.cattleFarmOwned = true;
+      game.buildingLevels.cattle = Math.max(1, farmBuildingLevel("cattle"));
       cattleFarm.ranch.visible = true;
       cattleFarm.sale.visible = false;
       save();
@@ -34657,6 +34725,7 @@ void main() {
       }
       game.money -= POMEGRANATE_ORCHARD_COST;
       game.pomegranateOrchardOwned = true;
+      game.buildingLevels.orchard = Math.max(1, farmBuildingLevel("orchard"));
       pomegranateOrchard.estate.visible = true;
       pomegranateOrchard.sale.visible = false;
       save();
@@ -35311,14 +35380,15 @@ void main() {
       game.legacyStock = inventoryAfter.legacy;
       game.stock -= order.quantity;
       game.stockValue = Math.max(0, Math.round(game.stockValue - unitValue * order.quantity));
-      game.money += order.reward;
+      const marketReward = Math.round(order.reward * (1 + Math.max(0, farmBuildingLevel("orchard") - 1) * 0.05));
+      game.money += marketReward;
       orderState.completed += 1;
       game.marketOrders = orderState;
       window.dispatchEvent(new CustomEvent("terra-farm-progression-action", { detail: { type: "market", completed: 1, quantity: order.quantity } }));
       updateHud();
       renderOrder();
       save();
-      say("\u062A\u0645 \u062A\u0633\u0644\u064A\u0645 \u0637\u0644\u0628 " + order.name + " \u0628\u0646\u062C\u0627\u062D! \u062D\u0635\u0644\u062A \u0639\u0644\u0649 " + order.reward + " \u0630\u0647\u0628.");
+      say("\u062A\u0645 \u062A\u0633\u0644\u064A\u0645 \u0637\u0644\u0628 " + order.name + " \u0628\u0646\u062C\u0627\u062D! \u062D\u0635\u0644\u062A \u0639\u0644\u0649 " + marketReward + " \u0630\u0647\u0628.");
     }
     button.addEventListener("click", function(event) {
       event.stopPropagation();
