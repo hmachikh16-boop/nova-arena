@@ -21,6 +21,16 @@
 <section class="panel"><small class="eyebrow">صحة الأرض</small><h3>خصوبة التربة</h3><div class="meter"><span>متوسط الخصوبة</span><b id="fertility">100%</b></div><div class="bar"><i id="fertilityBar"></i></div><div class="soil-stats"><span>🌿 أعشاب <b id="weeds">0</b></span><span>♻️ سماد <b id="compost">2</b></span></div></section>
 <section class="panel"><small class="eyebrow">الحظيرة</small><h3>الحيوانات</h3><div class="animal-shop"><button data-buy-animal="chicken">🐔<b>دجاجة</b><small>60 ذهب</small></button><button data-buy-animal="sheep">🐑<b>خروف</b><small>130 ذهب</small></button><button data-buy-animal="cow">🐄<b>بقرة</b><small>180 ذهب</small></button></div><div id="animalList" class="animal-list"><p class="empty">لا توجد حيوانات بعد.</p></div><div class="animal-resources"><span>🐾 <b id="animalCount">0</b></span><span>🌾 علف <b id="feedCount">0</b></span></div><div class="button-row"><button id="buyFeed" class="action">＋ شراء علف · 20</button><button id="feedAnimals" class="action">🌾 إطعام</button></div><div class="goods"><span>🥚 <b id="eggs">0</b></span><span>🥛 <b id="milk">0</b></span><span>🧶 <b id="wool">0</b></span><button id="sellGoods" class="action small-action">بيع</button></div></section>
 <section class="panel"><small class="eyebrow">اقتصاد المزرعة</small><h3>المخزن</h3><button id="sellCrops" class="action wide">🧺 بيع المحصول المخزن</button></section>
+
+<section class="panel terra-fishing-panel" id="fishingPanel">
+ <small class="eyebrow">صيد البحيرة · مرحلة 10</small><h3>🎣 رصيف الصيد</h3>
+ <p class="fishing-description">اشترِ الطُعم، ألقِ السنارة، واسحبها فور ظهور العضة. لكل يوم 6 أسماك كحد أقصى.</p>
+ <div class="fishing-stats"><span>🪱 الطُعم <b id="fishingBait">0</b></span><span>🐟 المخزون <b id="fishingStock">0</b></span><span>📅 اليوم <b id="fishingDaily">0/6</b></span></div>
+ <p id="fishingStatus" class="fishing-status" role="status">الرصيف جاهز. اشترِ الطُعم لبدء الصيد.</p>
+ <div class="button-row"><button id="buyFishingBait" class="action">＋ 5 طُعم · 30 ذهب</button><button id="castFishing" class="action">🎣 ألقِ السنارة</button></div>
+ <button id="hookFishing" class="action wide fishing-hook" hidden>🐟 اسحب السنارة الآن!</button>
+ <button id="sellFishing" class="action wide" disabled>بيع الأسماك المخزنة</button>
+</section>
 <button id="nextDay" class="next-day">🌅 إنهاء اليوم والانتقال لليوم التالي</button><button id="saveButton" class="save-button">💾 حفظ التقدم الآن</button>
 <p class="offline-note">محرك 3D محلي داخل التطبيق. بيانات المزرعة القديمة محفوظة في نفس ملف الحفظ.</p>
 </aside>
