@@ -61,3 +61,11 @@ assert.match(main,/check=' \+ Date\.now\(\)/,'manifest requests must bypass stal
 assert.match(main,/crypto\.createHash\('sha256'\)\.update\(bytes\)/,'downloaded bytes must be verified');
 assert.match(main,/repaired: repair/,'repair result must be reported');
 console.log('Manual runtime repair regression checks passed');
+
+
+// Farm 3D runtime updates are staged and applied on the next normal launch.
+assert.doesNotMatch(index, /applyRuntimeUpdate|إعادة تحميل تحسينات المزرعة/, 'the confusing manual farm reload button must not exist');
+assert.doesNotMatch(engine, /applyRuntimeUpdate|window\.location\.reload/, 'farm runtime notices must not force a page reload');
+assert.match(main, /ستُفعّل تلقائيًا عند فتح اللعبة القادم/, 'the updater must explain automatic next-launch activation');
+assert.match(main, /current-runtime\.json/, 'the verified runtime pointer must remain the activation source');
+console.log('Farm runtime automatic activation regression checks passed');

@@ -40,3 +40,48 @@ assert.match(source, /game\.storyMissionState = storyState/, 'mission progress m
 assert.match(source, /if \(storyState\.step === 4 && game\.stock === 0\)/, 'sale objective must only complete after stock is actually sold');
 assert.match(source, /window\.addEventListener\('terra-farm-job-finished'/, 'mission progress must listen to confirmed job completion');
 console.log('Story mission regression checks passed.');
+
+const economyHelpers = source.match(/function normalizeTerraCropInventory\(raw, stock\) \{[\s\S]*?\n\}/);
+const consumeHelper = source.match(/function consumeTerraCropInventory\(raw, legacy, quantity\) \{[\s\S]*?\n\}/);
+assert.ok(economyHelpers && consumeHelper, 'crop inventory migration and consumption helpers must exist');
+const economySandbox = {};
+vm.createContext(economySandbox);
+vm.runInContext(economyHelpers[0] + '\n' + consumeHelper[0] + '\nthis.normalize=normalizeTerraCropInventory;this.consume=consumeTerraCropInventory;', economySandbox);
+const migrated = economySandbox.normalize({ wheat: 2, carrot: 1, pumpkin: 9 }, 7);
+assert.deepEqual(JSON.parse(JSON.stringify(migrated)), { items: { wheat: 2, carrot: 1, pumpkin: 4 }, legacy: 0 }, 'legacy saves must preserve total stock without exceeding it');
+const oldSave = economySandbox.normalize(undefined, 6);
+assert.deepEqual(JSON.parse(JSON.stringify(oldSave)), { items: { wheat: 0, carrot: 0, pumpkin: 0 }, legacy: 6 }, 'pre-inventory stock must remain sellable');
+const consumed = economySandbox.consume({ wheat: 2, carrot: 3, pumpkin: 1 }, 1, 4);
+assert.deepEqual(JSON.parse(JSON.stringify(consumed)), { items: { wheat: 0, carrot: 2, pumpkin: 1 }, legacy: 0, consumed: 4 }, 'market orders must consume exact quantities without losing inventory');
+const oversell = economySandbox.consume({ wheat: 1, carrot: 0, pumpkin: 0 }, 0, 4);
+assert.equal(oversell.consumed, 1, 'inventory consumption must report shortage instead of creating stock');
+assert.match(source, /game\.cropInventory\[p\.kind\]=\(game\.cropInventory\[p\.kind\]\|\|0\)\+1/, 'single-plot harvest must record the actual crop type');
+assert.match(source, /inventoryText\.textContent=\['wheat','carrot','pumpkin'\]/, 'market must display per-crop stock');
+console.log('Crop inventory and legacy-save regression checks passed.');
+
+assert.match(source, /id="terraMarketInventory"/, 'market panel must contain the inventory display element');
+assert.match(source, /inventoryText\.textContent=\['wheat','carrot','pumpkin'\]/, 'market panel must render separate crop quantities');
+assert.match(source, /inventoryAfter\.consumed!==order\.quantity/, 'market delivery must reject a quantity shortfall');
+assert.match(source, /game\.cropInventory=\{wheat:0,carrot:0,pumpkin:0\};game\.legacyStock=0/, 'selling all crops must clear the tracked inventory only after a successful sale');
+assert.match(source, /game\.cropInventory\[p\.kind\]=\(game\.cropInventory\[p\.kind\]\|\|0\)\+1/, 'manual harvest must count the actual crop kind');
+assert.match(source, /game\.cropInventory\[p\.kind in crops\?p\.kind:'wheat'\]=\(game\.cropInventory\[p\.kind in crops\?p\.kind:'wheat'\]\|\|0\)\+1/, 'bulk harvest must count each plot crop kind');
+console.log('Market inventory UI and harvest integration regression checks passed.');
+
+assert.match(source, /installTerraEconomyDock/, 'economy interface must be installed in the live runtime');
+assert.match(source, /id="terraStockWheat"/, 'economy panel must show wheat inventory');
+assert.match(source, /id="terraStockCarrot"/, 'economy panel must show carrot inventory');
+assert.match(source, /id="terraStockPumpkin"/, 'economy panel must show pumpkin inventory');
+assert.match(source, /id="terraOpenMarket"/, 'economy panel must provide a market action');
+assert.match(source, /directSell=legacy&&legacy\.querySelector\('#sellCrops'\)/, 'redesign must preserve the original direct-sell button and its click handler');
+assert.match(source, /panel\.querySelector\('#terraDirectSell'\)\.appendChild\(directSell\)/, 'original sell control must be moved, not recreated');
+assert.match(source, /panel\.querySelector\('#terraStockTotal'\)\.textContent=game\.stock\|\|0/, 'total stock must update with the live HUD');
+console.log('Economy interface integration regression checks passed.');
+
+
+assert.match(fs.readFileSync('3d/farm3d.html', 'utf8'), /id="settingsPanel"[\s\S]*<header class="topbar">/, 'former top HUD must live inside the settings panel');
+assert.match(fs.readFileSync('3d/farm3d.html', 'utf8'), /id="openSettings"/, 'main interface must expose a settings toggle instead of the top HUD');
+assert.match(source, /function setSettingsOpen\(open\)/, 'settings drawer must have an explicit open/close controller');
+assert.match(source, /settingsClose\.addEventListener\('click'/, 'settings drawer must be closable');
+assert.match(source, /event\.key === 'Escape'[\s\S]*setSettingsOpen\(false\)/, 'Escape must close the settings drawer');
+assert.match(source, /querySelector\('\.terra-settings-toggle'\)/, 'market overlays must position relative to the compact settings control, not the removed header');
+console.log('Settings relocation regression checks passed.');
