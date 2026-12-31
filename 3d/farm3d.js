@@ -3518,6 +3518,51 @@ function advanceTerraStoryMission(state, action) {
     const index = orderState.completed % customers.length;
     return { ...customers[index], quantity: 3 + (orderState.completed % 3), reward: 45 + Math.min(orderState.completed, 20) * 12 };
   }
+  // Build the settings drawer at runtime so existing desktop installations can receive it
+  // through the live 3D runtime without requiring an HTML installer rebuild.
+  const header = document.querySelector('.topbar');
+  let settingsOpen = document.getElementById('openSettings');
+  let settingsPanel = document.getElementById('settingsPanel');
+  let settingsClose = document.getElementById('closeSettings');
+  if (header) {
+    if (!settingsOpen) {
+      settingsOpen = document.createElement('button');
+      settingsOpen.type = 'button';
+      settingsOpen.id = 'openSettings';
+      settingsOpen.className = 'terra-settings-toggle';
+      settingsOpen.textContent = '⚙ الإعدادات';
+      settingsOpen.setAttribute('aria-controls', 'settingsPanel');
+      settingsOpen.setAttribute('aria-expanded', 'false');
+      document.body.insertBefore(settingsOpen, document.body.firstChild);
+    }
+    if (!settingsPanel) {
+      settingsPanel = document.createElement('section');
+      settingsPanel.id = 'settingsPanel';
+      settingsPanel.className = 'terra-settings-panel';
+      settingsPanel.hidden = true;
+      settingsPanel.setAttribute('aria-label', 'إعدادات اللعبة');
+      const panelHead = document.createElement('div');
+      panelHead.className = 'terra-settings-panel-head';
+      const heading = document.createElement('strong');
+      heading.textContent = 'إعدادات اللعبة';
+      settingsClose = document.createElement('button');
+      settingsClose.type = 'button';
+      settingsClose.id = 'closeSettings';
+      settingsClose.textContent = '×';
+      settingsClose.setAttribute('aria-label', 'إغلاق الإعدادات');
+      panelHead.append(heading, settingsClose);
+      settingsPanel.appendChild(panelHead);
+      document.body.appendChild(settingsPanel);
+    } else if (!settingsClose) {
+      settingsClose = document.createElement('button');
+      settingsClose.type = 'button';
+      settingsClose.id = 'closeSettings';
+      settingsClose.textContent = '×';
+      settingsClose.setAttribute('aria-label', 'إغلاق الإعدادات');
+      settingsPanel.querySelector('.terra-settings-panel-head')?.appendChild(settingsClose);
+    }
+    if (header.parentElement !== settingsPanel) settingsPanel.appendChild(header);
+  }
   function syncHeaderSafeArea() {
     const settingsButton = document.querySelector('.terra-settings-toggle');
     const bottom = settingsButton ? Math.ceil(settingsButton.getBoundingClientRect().bottom + 12) : 72;
@@ -3529,9 +3574,6 @@ function advanceTerraStoryMission(state, action) {
     const headerObserver = new ResizeObserver(syncHeaderSafeArea);
     headerObserver.observe(settingsButton);
   }
-  const settingsPanel = document.getElementById('settingsPanel');
-  const settingsOpen = document.getElementById('openSettings');
-  const settingsClose = document.getElementById('closeSettings');
   function setSettingsOpen(open) {
     settingsPanel.hidden = !open;
     settingsOpen.setAttribute('aria-expanded', String(open));
