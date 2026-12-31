@@ -229,3 +229,25 @@ assert.equal(source.includes('installTerraTradeLogistics'),true,'phase six logis
 assert.match(source,/data-terra-pack="premiumCrate"/,'premium packing must have a working UI action');
 assert.match(source,/terraContractDeliver/,'shipment delivery must be exposed in the UI');
 console.log('Phase six timed production and trade contract regression checks passed.');
+ 
+// Phase seven: persistent land unlocks, safe migration and 60 real new plots per parcel.
+const landNormalize=source.match(/function normalizeTerraLandExpansion\(raw\)\s*\{[\s\S]*?\n\}/);
+const landPlots=source.match(/function createTerraLandPlots\(existing,count\)\s*\{[\s\S]*?\n\}/);
+assert.ok(landNormalize&&landPlots,'land expansion helpers must exist');
+const landSandbox={};vm.createContext(landSandbox);
+vm.runInContext(landNormalize[0]+'\n'+landPlots[0]+'\nthis.normalize=normalizeTerraLandExpansion;this.create=createTerraLandPlots;',landSandbox);
+assert.deepEqual(JSON.parse(JSON.stringify(landSandbox.normalize({level:1})),{level:1},'one unlocked parcel must survive save migration');
+assert.deepEqual(JSON.parse(JSON.stringify(landSandbox.normalize({level:99})),{level:2},'expansion level must be capped at two');
+assert.deepEqual(JSON.parse(JSON.stringify(landSandbox.normalize({level:-4})),{level:0},'negative expansion levels must reset safely');
+const firstParcel=landSandbox.create(Array.from({length:120},()=>({crop:false})),60);
+assert.equal(firstParcel.length,60,'each purchased parcel must create sixty playable plots');
+assert.equal(firstParcel[0].id,120);assert.equal(firstParcel[59].id,179);
+assert.ok(firstParcel.every(p=>!p.crop&&!p.tilled&&p.fertility===100),'new plots must start as usable, clean farmland');
+assert.match(source,/game\.landExpansion=normalizeTerraLandExpansion\(game\.landExpansion\)/,'land ownership must migrate safely into old saves');
+assert.match(source,/saved\.plots\.length<=240/,'expanded plot saves must be accepted on reload');
+assert.match(source,/installTerraLandExpansion/,'land expansion UI must be installed');
+assert.match(source,/terraLandUnlock/,'player must have a real purchase action for new land');
+assert.match(source,/game\.plots\.push\(\.\.\.newPlots\)/,'buying land must add persistent playable plots to the game state');
+assert.match(source,/plotViews\[index\]=\{group,row:-1\}/,'new plots must have actual selectable 3D field views');
+console.log('Phase seven land expansion regression checks passed.');
+
