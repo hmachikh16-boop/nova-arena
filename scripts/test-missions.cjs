@@ -306,6 +306,8 @@ assert.equal(fishing.totalCaught,6);assert.equal(fishing.fish.sardine,6);
 const sold=fishingSandbox.sell(fishing,4);assert.equal(sold.quantity,6);assert.equal(sold.reward,132);assert.equal(sold.state.fish.sardine,0);
 assert.equal(fishingSandbox.sell(sold.state,4).quantity,0,'selling twice must not duplicate rewards');
 assert.match(htmlSource,/id="fishingPanel"/,'fishing panel must be present in the playable interface');
+assert.match(source,/const fishingDock3D=new THREE\.Group\(\)/,'fishing pier must be a real 3D model in the pond scene');
+assert.match(source,/scene\.add\(fishingDock3D\)/,'fishing pier must be added to the live 3D world');
 assert.match(htmlSource,/id="hookFishing"/,'the bite timing action must be exposed to the player');
 assert.match(source,/setTimeout\(\(\)=>\{[\s\S]*biteReady=true/,'fish must have a timed bite window');
 assert.match(source,/game\.fishing=normalizeTerraFishing\(game\.fishing,game\.day\)/,'fishing inventory must migrate into the existing save');
