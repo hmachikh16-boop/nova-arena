@@ -133,7 +133,7 @@ const say=message=>{const el=$('#toast');if(!el)return;el.textContent=message;el
 const currentWeather=()=>weatherTypes[(game.day*7+game.seasonIndex*3)%weatherTypes.length];
 const isRipe=p=>!!p.crop&&p.age>=(crops[p.kind]||crops.wheat).days;
 const mat=(color,roughness=.92)=>new THREE.MeshStandardMaterial({color,roughness});
-const ISLAND_WIDTH=2969,ISLAND_DEPTH=2544;
+const ISLAND_WIDTH=180,ISLAND_DEPTH=150;
 const ISLAND_HALF_WIDTH=ISLAND_WIDTH/2,ISLAND_HALF_DEPTH=ISLAND_DEPTH/2;
 const scene=new THREE.Scene();scene.background=new THREE.Color('#c5d8b4');scene.fog=new THREE.Fog('#c5d8b4',2850,5600);
 const camera=new THREE.OrthographicCamera(-16,16,12,-12,.1,420);camera.position.set(18,22,20);camera.lookAt(0,0,0);
@@ -149,7 +149,7 @@ try{
  host.appendChild(renderer.domElement);
 }catch(error){host.innerHTML='<div class="webgl-error"><b>تعذر تشغيل الرسوم ثلاثية الأبعاد</b><p>تأكد من تفعيل تسريع الرسوميات في Windows وتحديث تعريف بطاقة العرض.</p><small>'+String(error.message||error)+'</small></div>';throw error}
 const controls=new OrbitControls(camera,renderer.domElement);controls.target.set(0,0,0);controls.enableDamping=true;controls.dampingFactor=.085;controls.panSpeed=.9;controls.screenSpacePanning=true;controls.enablePan=true;controls.mouseButtons={LEFT:THREE.MOUSE.PAN,MIDDLE:THREE.MOUSE.DOLLY,RIGHT:THREE.MOUSE.ROTATE};controls.minPolarAngle=.35;controls.maxPolarAngle=1.48;controls.minZoom=.0001;controls.maxZoom=2.4;controls.rotateSpeed=.8;controls.zoomSpeed=1;controls.enableRotate=true;camera.far=10000;camera.updateProjectionMatrix();controls.update();
-const CAMERA_STORAGE_KEY='terra-verde-camera-v4';
+const CAMERA_STORAGE_KEY='terra-verde-camera-v5';
 let savedCamera=null;
 try{
  const rawCamera=JSON.parse(localStorage.getItem(CAMERA_STORAGE_KEY)||'null');
@@ -3276,7 +3276,7 @@ function fitWholeIsland(){
  camera.position.copy(target).addScaledVector(direction,300);
  camera.lookAt(target);camera.updateMatrixWorld(true);
  let minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity;
- for(const x of [-ISLAND_WIDTH*.75-12,ISLAND_WIDTH*.75+12])for(const z of [-ISLAND_DEPTH*.75-12,ISLAND_DEPTH*.75+12])for(const y of [-4,24]){
+ for(const x of [-ISLAND_HALF_WIDTH-12,ISLAND_HALF_WIDTH+12])for(const z of [-ISLAND_HALF_DEPTH-12,ISLAND_HALF_DEPTH+12])for(const y of [-4,24]){
   const point=new THREE.Vector3(x,y,z).applyMatrix4(camera.matrixWorldInverse);
   minX=Math.min(minX,point.x);maxX=Math.max(maxX,point.x);
   minY=Math.min(minY,point.y);maxY=Math.max(maxY,point.y);
