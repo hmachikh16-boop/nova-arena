@@ -138,12 +138,13 @@ const ISLAND_HALF_WIDTH=ISLAND_WIDTH/2,ISLAND_HALF_DEPTH=ISLAND_DEPTH/2;
 const scene=new THREE.Scene();scene.background=new THREE.Color('#c5d8b4');scene.fog=new THREE.Fog('#c5d8b4',2850,5600);
 const camera=new THREE.OrthographicCamera(-16,16,12,-12,.1,420);camera.position.set(18,22,20);camera.lookAt(0,0,0);
 let renderer;
-let adaptiveRenderScale=1,renderCostAverage=16,lastScaleAdjustment=0;
+const terraQualityPresets={balanced:{scale:1,shadow:1536},high:{scale:1.25,shadow:2048},ultra:{scale:1.5,shadow:3072}};
+let terraQuality=localStorage.getItem('terra-graphics-quality')||'high';if(!terraQualityPresets[terraQuality])terraQuality='high';
+let adaptiveRenderScale=terraQualityPresets[terraQuality].scale;
 try{
  renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance',alpha:false});
  // Render at native CSS-pixel resolution: never downscale the image below 1:1.
- adaptiveRenderScale=1;
- renderer.setPixelRatio(1);renderer.setSize(host.clientWidth,host.clientHeight);
+ renderer.setPixelRatio(adaptiveRenderScale);renderer.setSize(host.clientWidth,host.clientHeight);
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
  renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;
  host.appendChild(renderer.domElement);
@@ -195,7 +196,7 @@ renderer.domElement.addEventListener('pointermove',e=>{
 renderer.domElement.addEventListener('pointercancel',e=>{if(farmPointerGesture?.id===e.pointerId)farmPointerGesture=null});
 scene.add(new THREE.HemisphereLight(0xf2f6df,0x596b45,1.55));
 scene.add(new THREE.AmbientLight(0xffffff,.22));
-const sun=new THREE.DirectionalLight(0xffe8c7,2.55);sun.position.set(-12,22,10);sun.castShadow=true;sun.shadow.mapSize.set(1536,1536);sun.shadow.camera.left=-150;sun.shadow.camera.right=150;sun.shadow.camera.top=132;sun.shadow.camera.bottom=-132;sun.shadow.bias=-.00025;scene.add(sun);
+const sun=new THREE.DirectionalLight(0xffe8c7,2.55);sun.position.set(-12,22,10);sun.castShadow=true;sun.shadow.mapSize.set(terraQualityPresets[terraQuality].shadow,terraQualityPresets[terraQuality].shadow);sun.shadow.camera.left=-150;sun.shadow.camera.right=150;sun.shadow.camera.top=132;sun.shadow.camera.bottom=-132;sun.shadow.bias=-.00025;scene.add(sun);
 function makeFarmTexture(base,tones,seed,style='speckle'){
  const canvas=document.createElement('canvas');canvas.width=256;canvas.height=256;
  const ctx=canvas.getContext('2d');ctx.fillStyle=base;ctx.fillRect(0,0,256,256);
@@ -3556,19 +3557,11 @@ function animate(now=0){requestAnimationFrame(animate);if(now-lastRenderTime<FRA
    const phase=t*a.walkSpeed+a.phase,px=Math.sin(phase)*a.roamX,pz=Math.cos(phase*.72)*a.roamZ,dx=Math.cos(phase)*a.roamX*a.walkSpeed,dz=-Math.sin(phase*.72)*.72*a.roamZ*a.walkSpeed;a.group.position.x=a.baseX+px;a.group.position.z=a.baseZ+pz;a.group.position.y=.12+Math.abs(Math.sin(phase*2.1))*.025;a.group.rotation.y=Math.atan2(dx,dz);if(a.head)a.head.rotation.z=Math.sin(t*1.15+a.phase)*.055;if(a.tail)a.tail.rotation.z=Math.sin(t*1.8+a.phase)*.16;a.legs?.forEach((leg,j)=>{leg.rotation.x=Math.sin(phase*2.3+a.phase+(j%2)*Math.PI)*.22});
   });
  controls.update();
- const renderStart=performance.now();renderer.render(scene,camera);
- const renderCost=performance.now()-renderStart;renderCostAverage=renderCostAverage*.9+renderCost*.1;
- if(now-lastScaleAdjustment>1800){
-  const nextScale=1; // Keep native-resolution output; do not blur the island to chase frame time.
-  if(Math.abs(nextScale-adaptiveRenderScale)>.005){
-   adaptiveRenderScale=nextScale;renderer.setPixelRatio(adaptiveRenderScale);
-   renderer.setSize(host.clientWidth,host.clientHeight,false);lastScaleAdjustment=now;
-  }
- }
+ renderer.render(scene,camera);
 }
 animate();
 window.__terraFarm3dReady=true;
-const resize=new ResizeObserver(()=>{const w=Math.max(1,host.clientWidth),h=Math.max(1,host.clientHeight),aspect=w/h,frustum=17;renderer.setPixelRatio(1);renderer.setSize(w,h,false);camera.left=-frustum*aspect/1.35;camera.right=frustum*aspect/1.35;camera.top=frustum/1.35;camera.bottom=-frustum/1.35;camera.updateProjectionMatrix();if(initialIslandFitPending){fitWholeIsland();initialIslandFitPending=false}else if(cameraFitOnResize)fitWholeIsland()});resize.observe(host);
+const resize=new ResizeObserver(()=>{const w=Math.max(1,host.clientWidth),h=Math.max(1,host.clientHeight),aspect=w/h,frustum=17;renderer.setPixelRatio(adaptiveRenderScale);renderer.setSize(w,h,false);camera.left=-frustum*aspect/1.35;camera.right=frustum*aspect/1.35;camera.top=frustum/1.35;camera.bottom=-frustum/1.35;camera.updateProjectionMatrix();if(initialIslandFitPending){fitWholeIsland();initialIslandFitPending=false}else if(cameraFitOnResize)fitWholeIsland()});resize.observe(host);
 window.addEventListener('beforeunload',()=>{save();persistFarmCamera()});window.addEventListener('pagehide',persistFarmCamera);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')persistFarmCamera()});setInterval(save,15000);
 
 
@@ -3720,6 +3713,7 @@ function advanceTerraStoryMission(state, action) {
       settingsPanel.querySelector('.terra-settings-panel-head')?.appendChild(settingsClose);
     }
     if (header.parentElement !== settingsPanel) settingsPanel.appendChild(header);
+    if(!document.getElementById('terraGraphicsQuality')){const label=document.createElement('label');label.textContent='جودة الرسوم: ';const select=document.createElement('select');select.id='terraGraphicsQuality';[['balanced','متوازنة'],['high','عالية'],['ultra','فائقة']].forEach(([value,name])=>{const option=document.createElement('option');option.value=value;option.textContent=name;select.appendChild(option)});select.value=terraQuality;select.addEventListener('change',()=>{terraQuality=select.value;localStorage.setItem('terra-graphics-quality',terraQuality);adaptiveRenderScale=terraQualityPresets[terraQuality].scale;renderer.setPixelRatio(adaptiveRenderScale);renderer.setSize(host.clientWidth,host.clientHeight,false);const size=terraQualityPresets[terraQuality].shadow;sun.shadow.mapSize.set(size,size);sun.shadow.map?.dispose();sun.shadow.map=null;sun.shadow.needsUpdate=true;});label.appendChild(select);settingsPanel.appendChild(label);}
   }
   function syncHeaderSafeArea() {
     const settingsButton = document.querySelector('.terra-settings-toggle');
