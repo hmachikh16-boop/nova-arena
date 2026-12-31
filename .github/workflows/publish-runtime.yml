@@ -25,47 +25,55 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Build 3D runtime bundle
-        run: |
-          npm install --no-audit --no-fund
-          npm run build:renderer
-          cp 3d/farm3d.bundle.js live-updates/farm3d.bundle.js
-          cp 3d/farm3d.css live-updates/farm3d.css
-      - name: Update runtime manifest and publish bundle
+      - name: Install build dependencies
+        run: npm install --no-audit --no-fund
+      - name: Build latest runtime and publish with retry
         shell: bash
         run: |
-          node <<'NODE'
-          const fs = require('fs');
-          const crypto = require('crypto');
-          const manifestPath = 'live-updates/manifest.json';
-          const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
-          const parts = String(manifest.version || '1.0.0').split('.').map(Number);
-          while (parts.length < 3) parts.push(0);
-          parts[2] += 1;
-          manifest.version = parts.join('.');
-          manifest.files = manifest.files || {};
-          const sources = {
-            'game.js': 'live-updates/game.js',
-            'style.css': 'live-updates/style.css',
-            'farm3d.bundle.js': 'live-updates/farm3d.bundle.js',
-            'farm3d.css': 'live-updates/farm3d.css'
-          };
-          for (const [name, file] of Object.entries(sources)) {
-            const bytes = fs.readFileSync(file);
-            manifest.files[name] = {
-              file: name,
-              sha256: crypto.createHash('sha256').update(bytes).digest('hex')
-            };
-          }
-          fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\n');
-          console.log('Published runtime version:', manifest.version);
-          NODE
+          set -e
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add live-updates/farm3d.bundle.js live-updates/farm3d.css live-updates/manifest.json
-          git commit -m "Publish live 3D runtime bundle" || echo "No runtime changes to publish"
-          # Other main-branch commits can land while the bundle is building. Rebase the
-          # generated runtime commit onto the latest main before pushing to avoid a race.
-          git fetch origin main
-          git rebase origin/main
-          git push origin HEAD:main
+          for attempt in 1 2 3; do
+            echo "Publishing attempt $attempt"
+            git fetch origin main
+            git reset --hard origin/main
+            npm run build:renderer
+            cp 3d/farm3d.bundle.js live-updates/farm3d.bundle.js
+            cp 3d/farm3d.css live-updates/farm3d.css
+            node <<'NODE'
+            const fs = require('fs');
+            const crypto = require('crypto');
+            const manifestPath = 'live-updates/manifest.json';
+            const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+            const parts = String(manifest.version || '1.0.0').split('.').map(Number);
+            while (parts.length < 3) parts.push(0);
+            parts[2] += 1;
+            manifest.version = parts.join('.');
+            manifest.files = manifest.files || {};
+            const sources = {
+              'game.js': 'live-updates/game.js',
+              'style.css': 'live-updates/style.css',
+              'farm3d.bundle.js': 'live-updates/farm3d.bundle.js',
+              'farm3d.css': 'live-updates/farm3d.css'
+            };
+            for (const [name, file] of Object.entries(sources)) {
+              const bytes = fs.readFileSync(file);
+              manifest.files[name] = {
+                file: name,
+                sha256: crypto.createHash('sha256').update(bytes).digest('hex')
+              };
+            }
+            fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\\n');
+            console.log('Published runtime version:', manifest.version);
+            NODE
+            git add live-updates/farm3d.bundle.js live-updates/farm3d.css live-updates/manifest.json
+            git commit -m "Publish live 3D runtime bundle" || echo "No runtime changes to publish"
+            if git push origin HEAD:main; then
+              echo "Runtime publication succeeded."
+              exit 0
+            fi
+            echo "main moved during publication; retrying from latest main."
+            sleep 2
+          done
+          echo "Runtime publication failed after three attempts."
+          exit 1
