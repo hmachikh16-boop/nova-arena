@@ -30177,6 +30177,31 @@ void main() {
     carrot: { name: "\u0627\u0644\u062C\u0632\u0631", emoji: "\u{1F955}", value: 14, days: 3, color: "#e68b45" },
     pumpkin: { name: "\u0627\u0644\u0642\u0631\u0639", emoji: "\u{1F383}", value: 24, days: 4, color: "#e98d3d" }
   };
+  function normalizeTerraCropInventory(raw, stock) {
+    const keys = ["wheat", "carrot", "pumpkin"];
+    const available = Math.max(0, Number.isSafeInteger(stock) ? stock : 0);
+    const items = {};
+    let tracked = 0;
+    for (const key of keys) {
+      const count = raw && Number.isSafeInteger(raw[key]) ? Math.max(0, raw[key]) : 0;
+      items[key] = Math.min(count, Math.max(0, available - tracked));
+      tracked += items[key];
+    }
+    return { items, legacy: Math.max(0, available - tracked) };
+  }
+  function consumeTerraCropInventory(raw, legacy, quantity) {
+    const remaining = Math.max(0, Number.isSafeInteger(quantity) ? quantity : 0);
+    const items = { wheat: 0, carrot: 0, pumpkin: 0 };
+    let left = remaining, old = Math.min(Math.max(0, Number.isSafeInteger(legacy) ? legacy : 0), left);
+    left -= old;
+    for (const key of ["wheat", "carrot", "pumpkin"]) {
+      const count = Math.max(0, Number.isSafeInteger(raw && raw[key]) ? raw[key] : 0);
+      const used = Math.min(count, left);
+      items[key] = count - used;
+      left -= used;
+    }
+    return { items, legacy: Math.max(0, (Number.isSafeInteger(legacy) ? legacy : 0) - old), consumed: remaining - left };
+  }
   var animalTypes = {
     chicken: { name: "\u062F\u062C\u0627\u062C\u0629", icon: "\u{1F414}", cost: 60, product: "eggs", productName: "\u0628\u064A\u0636", price: 12, feed: 1 },
     cow: { name: "\u0628\u0642\u0631\u0629", icon: "\u{1F404}", cost: 180, product: "milk", productName: "\u062D\u0644\u064A\u0628", price: 28, feed: 2 },
@@ -30184,7 +30209,7 @@ void main() {
   };
   var seasons = [{ name: "\u0627\u0644\u0631\u0628\u064A\u0639", icon: "\u{1F337}" }, { name: "\u0627\u0644\u0635\u064A\u0641", icon: "\u2600\uFE0F" }, { name: "\u0627\u0644\u062E\u0631\u064A\u0641", icon: "\u{1F342}" }, { name: "\u0627\u0644\u0634\u062A\u0627\u0621", icon: "\u2744\uFE0F" }];
   var weatherTypes = [{ key: "sunny", name: "\u0645\u0634\u0645\u0633", icon: "\u2600\uFE0F", temp: 24 }, { key: "cloudy", name: "\u063A\u0627\u0626\u0645", icon: "\u26C5", temp: 19 }, { key: "rainy", name: "\u0645\u0645\u0637\u0631", icon: "\u{1F327}\uFE0F", temp: 16 }, { key: "windy", name: "\u0639\u0627\u0635\u0641", icon: "\u{1F32C}\uFE0F", temp: 21 }];
-  var fresh = () => ({ money: 100, seeds: 10, stock: 0, stockValue: 0, activeCrop: "wheat", fieldCrop: null, day: 1, seasonIndex: 0, weather: "sunny", animals: [], feed: 0, compost: 2, animalGoods: { eggs: 0, milk: 0, wool: 0 }, pomegranateOrchardOwned: false, cattleFarmOwned: false, cattleStatus: [], plots: Array.from({ length: 120 }, () => ({ tilled: false, crop: false, water: 0, age: 0, kind: "wheat", fertility: 100, weed: false })) });
+  var fresh = () => ({ money: 100, seeds: 10, stock: 0, stockValue: 0, activeCrop: "wheat", fieldCrop: null, day: 1, seasonIndex: 0, weather: "sunny", animals: [], feed: 0, compost: 2, animalGoods: { eggs: 0, milk: 0, wool: 0 }, cropInventory: { wheat: 0, carrot: 0, pumpkin: 0 }, legacyStock: 0, pomegranateOrchardOwned: false, cattleFarmOwned: false, cattleStatus: [], plots: Array.from({ length: 120 }, () => ({ tilled: false, crop: false, water: 0, age: 0, kind: "wheat", fertility: 100, weed: false })) });
   var game = fresh();
   try {
     const saved = JSON.parse(localStorage.getItem("terra-verde-save") || "null");
@@ -30215,6 +30240,9 @@ void main() {
   if (game.fieldCrop) game.plots.forEach((p) => {
     if (p.crop) p.kind = game.fieldCrop;
   });
+  var normalizedCropInventory = normalizeTerraCropInventory(game.cropInventory, game.stock);
+  game.cropInventory = normalizedCropInventory.items;
+  game.legacyStock = normalizedCropInventory.legacy;
   game.animals = Array.isArray(game.animals) ? game.animals.filter((a) => animalTypes[a.type]).map((a) => ({ ...a, fedToday: !!a.fedToday })) : [];
   game.pomegranateOrchardOwned = !!game.pomegranateOrchardOwned;
   game.cattleFarmOwned = !!game.cattleFarmOwned;
@@ -33853,6 +33881,7 @@ void main() {
         p.fertility = Math.max(0, p.fertility - 15);
         game.stock++;
         game.stockValue += crop.value;
+        game.cropInventory[p.kind in crops ? p.kind : "wheat"] = (game.cropInventory[p.kind in crops ? p.kind : "wheat"] || 0) + 1;
       }
       job.index++;
       job.completedCells++;
@@ -33998,6 +34027,8 @@ void main() {
     $("#wool").textContent = game.animalGoods.wool;
     $("#dayLabel").textContent = "\u0627\u0644\u064A\u0648\u0645 " + game.day + " \xB7 " + season.name;
     $("#sellCrops").disabled = !game.stock;
+    const sellButton = $("#sellCrops");
+    if (sellButton) sellButton.textContent = "\u{1F9FA} \u0628\u064A\u0639 \u0627\u0644\u0645\u062E\u0632\u0648\u0646 \u0645\u0628\u0627\u0634\u0631\u0629";
     $("#sellGoods").disabled = !(game.animalGoods.eggs + game.animalGoods.milk + game.animalGoods.wool);
     $("#saveStatus").textContent = "\u062D\u0641\u0638 \u062A\u0644\u0642\u0627\u0626\u064A";
     renderAnimalList();
@@ -34285,6 +34316,8 @@ void main() {
     game.money += value;
     game.stock = 0;
     game.stockValue = 0;
+    game.cropInventory = { wheat: 0, carrot: 0, pumpkin: 0 };
+    game.legacyStock = 0;
     updateHud();
     say("\u0628\u0639\u062A \u0627\u0644\u0645\u062D\u0635\u0648\u0644 \u0645\u0642\u0627\u0628\u0644 " + value + " \u0642\u0637\u0639\u0629 \u0630\u0647\u0628\u064A\u0629.");
   });
@@ -34420,12 +34453,10 @@ void main() {
   function applyFarm3dRuntimeNotice(data) {
     if (!data) return;
     showUpdateNotice(data);
-    $("#applyRuntimeUpdate").hidden = data.status !== "downloaded";
   }
   if (window.terraDesktop) {
     window.terraDesktop.onUpdateStatus(applyRuntimeNotice);
     if (window.terraDesktop.onRuntimeUpdateStatus) window.terraDesktop.onRuntimeUpdateStatus(applyFarm3dRuntimeNotice);
-    $("#applyRuntimeUpdate").addEventListener("click", () => window.location.reload());
     window.terraDesktop.onContentUpdateStatus((data) => {
       if (!data) return;
       $("#updateText").textContent = data.message || "\u062A\u062D\u062F\u064A\u062B \u0627\u0644\u0645\u062D\u062A\u0648\u0649";
@@ -35156,20 +35187,41 @@ void main() {
       return { ...customers[index], quantity: 3 + orderState.completed % 3, reward: 45 + Math.min(orderState.completed, 20) * 12 };
     }
     function syncHeaderSafeArea() {
-      const bar = document.querySelector(".topbar");
-      const bottom = bar ? Math.ceil(bar.getBoundingClientRect().bottom + 12) : 88;
+      const settingsButton2 = document.querySelector(".terra-settings-toggle");
+      const bottom = settingsButton2 ? Math.ceil(settingsButton2.getBoundingClientRect().bottom + 12) : 72;
       document.documentElement.style.setProperty("--terra-overlay-top", Math.max(72, bottom) + "px");
     }
     syncHeaderSafeArea();
-    const header = document.querySelector(".topbar");
-    if (header && typeof ResizeObserver !== "undefined") {
+    const settingsButton = document.querySelector(".terra-settings-toggle");
+    if (settingsButton && typeof ResizeObserver !== "undefined") {
       const headerObserver = new ResizeObserver(syncHeaderSafeArea);
-      headerObserver.observe(header);
+      headerObserver.observe(settingsButton);
     }
+    const settingsPanel = document.getElementById("settingsPanel");
+    const settingsOpen = document.getElementById("openSettings");
+    const settingsClose = document.getElementById("closeSettings");
+    function setSettingsOpen(open) {
+      settingsPanel.hidden = !open;
+      settingsOpen.setAttribute("aria-expanded", String(open));
+      if (open) settingsClose.focus();
+      else settingsOpen.focus();
+    }
+    settingsOpen.addEventListener("click", function() {
+      setSettingsOpen(settingsPanel.hidden);
+    });
+    settingsClose.addEventListener("click", function() {
+      setSettingsOpen(false);
+    });
+    document.addEventListener("keydown", function(event) {
+      if (event.key === "Escape" && !settingsPanel.hidden) setSettingsOpen(false);
+    });
+    document.addEventListener("pointerdown", function(event) {
+      if (!settingsPanel.hidden && !settingsPanel.contains(event.target) && !settingsOpen.contains(event.target)) setSettingsOpen(false);
+    });
     window.addEventListener("resize", syncHeaderSafeArea, { passive: true });
     const style = document.createElement("style");
     style.id = "terra-market-orders-style";
-    style.textContent = ".terra-market-button{position:absolute;z-index:26;top:var(--terra-overlay-top,88px);right:14px;border:2px solid #d7e7a5;border-radius:13px;padding:10px 14px;background:linear-gradient(#e7f5c6,#a8d477);color:#35552b;font:800 12px Tahoma,sans-serif;box-shadow:0 3px 0 #56783d,0 8px 20px #17241455;cursor:pointer;pointer-events:auto}.terra-market-panel{position:absolute;z-index:27;top:calc(var(--terra-overlay-top,88px) + 48px);right:14px;width:min(330px,calc(100% - 28px));padding:15px;border:2px solid #c6db91;border-radius:18px;background:linear-gradient(155deg,#fbffe9,#e2efc5);color:#4d5f37;box-shadow:0 12px 38px #17241488;direction:rtl;text-align:right;pointer-events:auto;font-family:Tahoma,Arial,sans-serif}.terra-market-panel[hidden]{display:none}.terra-market-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}.terra-market-head strong{font-size:14px;color:#426d31}.terra-market-close{width:30px;height:30px;border:1px solid #a8c47b;border-radius:9px;background:#f5ffdf;color:#526c39;font-size:19px;cursor:pointer}.terra-market-customer{display:flex;align-items:center;gap:10px;padding:10px;border-radius:12px;background:#d9e9b8}.terra-market-avatar{display:grid;place-items:center;flex:0 0 43px;width:43px;height:43px;border-radius:50%;background:#f8ffdf;font-size:25px}.terra-market-customer b{display:block;font-size:12px;color:#426d31}.terra-market-customer p{margin:4px 0 0;font-size:10px;line-height:1.7;color:#63764a}.terra-market-kicker{margin:13px 0 5px;color:#839b5d;font-size:10px;font-weight:800}.terra-market-order{margin:0;color:#4f6838;font-size:13px;font-weight:800;line-height:1.8}.terra-market-reward{display:flex;justify-content:space-between;gap:8px;margin:11px 0;padding:10px;border-radius:10px;background:#edf6d9;color:#58743c;font-size:11px;font-weight:800}.terra-market-deliver{width:100%;border:1px solid #6e9b4e;border-radius:11px;padding:11px;background:linear-gradient(#9fd16d,#69a94b);color:#fffdf0;font:800 12px Tahoma,sans-serif;box-shadow:0 3px 0 #477638;cursor:pointer}.terra-market-deliver:disabled{opacity:.48;cursor:not-allowed;box-shadow:none}.terra-market-foot{margin:9px 0 0;color:#75865b;font-size:9px;line-height:1.7}@media(max-width:600px){.terra-market-button{top:var(--terra-overlay-top,112px);right:8px;padding:8px 10px;font-size:10px}.terra-market-panel{top:calc(var(--terra-overlay-top,112px) + 44px);right:8px;width:min(300px,calc(100% - 16px));padding:12px}}";
+    style.textContent = ".terra-market-button{position:absolute;z-index:26;top:var(--terra-overlay-top,88px);right:14px;border:2px solid #d7e7a5;border-radius:13px;padding:10px 14px;background:linear-gradient(#e7f5c6,#a8d477);color:#35552b;font:800 12px Tahoma,sans-serif;box-shadow:0 3px 0 #56783d,0 8px 20px #17241455;cursor:pointer;pointer-events:auto}.terra-market-panel{position:absolute;z-index:27;top:calc(var(--terra-overlay-top,88px) + 48px);right:14px;width:min(330px,calc(100% - 28px));padding:15px;border:2px solid #c6db91;border-radius:18px;background:linear-gradient(155deg,#fbffe9,#e2efc5);color:#4d5f37;box-shadow:0 12px 38px #17241488;direction:rtl;text-align:right;pointer-events:auto;font-family:Tahoma,Arial,sans-serif}.terra-market-panel[hidden]{display:none}.terra-market-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}.terra-market-head strong{font-size:14px;color:#426d31}.terra-market-close{width:30px;height:30px;border:1px solid #a8c47b;border-radius:9px;background:#f5ffdf;color:#526c39;font-size:19px;cursor:pointer}.terra-market-customer{display:flex;align-items:center;gap:10px;padding:10px;border-radius:12px;background:#d9e9b8}.terra-market-avatar{display:grid;place-items:center;flex:0 0 43px;width:43px;height:43px;border-radius:50%;background:#f8ffdf;font-size:25px}.terra-market-customer b{display:block;font-size:12px;color:#426d31}.terra-market-customer p{margin:4px 0 0;font-size:10px;line-height:1.7;color:#63764a}.terra-market-kicker{margin:13px 0 5px;color:#839b5d;font-size:10px;font-weight:800}.terra-market-order{margin:0;color:#4f6838;font-size:13px;font-weight:800;line-height:1.8}.terra-market-reward{display:flex;justify-content:space-between;gap:8px;margin:11px 0;padding:10px;border-radius:10px;background:#edf6d9;color:#58743c;font-size:11px;font-weight:800}.terra-market-inventory{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0;padding:9px;border-radius:10px;background:#f1f7e3;color:#536c3d;font-size:10px;font-weight:700}.terra-market-inventory span{white-space:nowrap}.terra-market-deliver{width:100%;border:1px solid #6e9b4e;border-radius:11px;padding:11px;background:linear-gradient(#9fd16d,#69a94b);color:#fffdf0;font:800 12px Tahoma,sans-serif;box-shadow:0 3px 0 #477638;cursor:pointer}.terra-market-deliver:disabled{opacity:.48;cursor:not-allowed;box-shadow:none}.terra-market-foot{margin:9px 0 0;color:#75865b;font-size:9px;line-height:1.7}@media(max-width:600px){.terra-market-button{top:var(--terra-overlay-top,112px);right:8px;padding:8px 10px;font-size:10px}.terra-market-panel{top:calc(var(--terra-overlay-top,112px) + 44px);right:8px;width:min(300px,calc(100% - 16px));padding:12px}}";
     document.head.appendChild(style);
     const button = document.createElement("button");
     button.type = "button";
@@ -35182,17 +35234,20 @@ void main() {
     panel.className = "terra-market-panel";
     panel.hidden = true;
     panel.setAttribute("aria-label", "\u0637\u0644\u0628\u0627\u062A \u0632\u0628\u0627\u0626\u0646 \u0627\u0644\u0633\u0648\u0642");
-    panel.innerHTML = '<div class="terra-market-head"><strong>\u{1F4E6} \u0633\u0648\u0642 \u0648\u0627\u062F\u064A \u0627\u0644\u062E\u0636\u0631\u0629</strong><button type="button" class="terra-market-close" aria-label="\u0625\u063A\u0644\u0627\u0642">\xD7</button></div><div class="terra-market-customer"><span class="terra-market-avatar" id="terraMarketAvatar"></span><div><b id="terraMarketCustomer"></b><p id="terraMarketNote"></p></div></div><div class="terra-market-kicker">\u0637\u0644\u0628 \u0627\u0644\u0632\u0628\u0648\u0646 \u0627\u0644\u062D\u0627\u0644\u064A</div><p class="terra-market-order" id="terraMarketOrder"></p><div class="terra-market-reward"><span id="terraMarketStock"></span><b id="terraMarketReward"></b></div><button type="button" class="terra-market-deliver" id="terraMarketDeliver"></button><p class="terra-market-foot">\u062A\u064F\u062E\u0635\u0645 \u0627\u0644\u0643\u0645\u064A\u0629 \u0627\u0644\u0645\u0637\u0644\u0648\u0628\u0629 \u0641\u0642\u0637 \u0645\u0646 \u0627\u0644\u0645\u062E\u0632\u0646\u060C \u0648\u062A\u064F\u0636\u0627\u0641 \u0627\u0644\u0645\u0643\u0627\u0641\u0623\u0629 \u0625\u0644\u0649 \u0631\u0635\u064A\u062F\u0643 \u0628\u0639\u062F \u062A\u0623\u0643\u064A\u062F \u0627\u0644\u062A\u0633\u0644\u064A\u0645. \u0627\u0644\u0637\u0644\u0628 \u064A\u0628\u0642\u0649 \u0645\u062D\u0641\u0648\u0638\u0627\u064B \u062D\u062A\u0649 \u062A\u0646\u062C\u0632\u0647.</p>';
+    panel.innerHTML = '<div class="terra-market-head"><strong>\u{1F4E6} \u0633\u0648\u0642 \u0648\u0627\u062F\u064A \u0627\u0644\u062E\u0636\u0631\u0629</strong><button type="button" class="terra-market-close" aria-label="\u0625\u063A\u0644\u0627\u0642">\xD7</button></div><div class="terra-market-customer"><span class="terra-market-avatar" id="terraMarketAvatar"></span><div><b id="terraMarketCustomer"></b><p id="terraMarketNote"></p></div></div><div class="terra-market-inventory" id="terraMarketInventory"></div><div class="terra-market-kicker">\u0637\u0644\u0628 \u0627\u0644\u0632\u0628\u0648\u0646 \u0627\u0644\u062D\u0627\u0644\u064A</div><p class="terra-market-order" id="terraMarketOrder"></p><div class="terra-market-reward"><span id="terraMarketStock"></span><b id="terraMarketReward"></b></div><button type="button" class="terra-market-deliver" id="terraMarketDeliver"></button><p class="terra-market-foot">\u062A\u064F\u062E\u0635\u0645 \u0627\u0644\u0643\u0645\u064A\u0629 \u0627\u0644\u0645\u0637\u0644\u0648\u0628\u0629 \u0641\u0642\u0637 \u0645\u0646 \u0627\u0644\u0645\u062E\u0632\u0646\u060C \u0648\u062A\u064F\u0636\u0627\u0641 \u0627\u0644\u0645\u0643\u0627\u0641\u0623\u0629 \u0625\u0644\u0649 \u0631\u0635\u064A\u062F\u0643 \u0628\u0639\u062F \u062A\u0623\u0643\u064A\u062F \u0627\u0644\u062A\u0633\u0644\u064A\u0645. \u0627\u0644\u0637\u0644\u0628 \u064A\u0628\u0642\u0649 \u0645\u062D\u0641\u0648\u0638\u0627\u064B \u062D\u062A\u0649 \u062A\u0646\u062C\u0632\u0647.</p>';
     host.append(button, panel);
     const avatar = panel.querySelector("#terraMarketAvatar"), customer = panel.querySelector("#terraMarketCustomer");
     const note = panel.querySelector("#terraMarketNote"), orderText = panel.querySelector("#terraMarketOrder");
-    const stockText = panel.querySelector("#terraMarketStock"), rewardText = panel.querySelector("#terraMarketReward");
+    const stockText = panel.querySelector("#terraMarketStock"), rewardText = panel.querySelector("#terraMarketReward"), inventoryText = panel.querySelector("#terraMarketInventory");
     const deliver = panel.querySelector("#terraMarketDeliver");
     function renderOrder() {
       const order = currentOrder(), enough = game.stock >= order.quantity;
       avatar.textContent = order.icon;
       customer.textContent = order.name;
       note.textContent = order.note;
+      inventoryText.textContent = ["wheat", "carrot", "pumpkin"].map(function(key) {
+        return crops[key].emoji + " " + crops[key].name + ": " + game.cropInventory[key];
+      }).join("  \xB7  ") + (game.legacyStock ? "  \xB7  \u{1F4E6} \u0645\u062E\u0632\u0648\u0646 \u0642\u062F\u064A\u0645: " + game.legacyStock : "");
       orderText.textContent = "\u0646\u062D\u062A\u0627\u062C \u0625\u0644\u0649 " + order.quantity + " \u0648\u062D\u062F\u0627\u062A \u0645\u0646 \u0645\u062D\u0627\u0635\u064A\u0644 \u0645\u0632\u0631\u0639\u062A\u0643.";
       stockText.textContent = "\u0627\u0644\u0645\u062E\u0632\u0646: " + game.stock + " / " + order.quantity;
       rewardText.textContent = "\u{1F381} " + order.reward + " \u0630\u0647\u0628";
@@ -35207,6 +35262,13 @@ void main() {
         return;
       }
       const unitValue = game.stock > 0 && game.stockValue > 0 ? game.stockValue / game.stock : 8;
+      const inventoryAfter = consumeTerraCropInventory(game.cropInventory, game.legacyStock, order.quantity);
+      if (inventoryAfter.consumed !== order.quantity) {
+        renderOrder();
+        return;
+      }
+      game.cropInventory = inventoryAfter.items;
+      game.legacyStock = inventoryAfter.legacy;
       game.stock -= order.quantity;
       game.stockValue = Math.max(0, Math.round(game.stockValue - unitValue * order.quantity));
       game.money += order.reward;
@@ -35258,6 +35320,45 @@ void main() {
       if (!panel.hidden) renderOrder();
     };
     renderOrder();
+  })();
+  (function installTerraEconomyDock() {
+    if (window.__terraEconomyDockInstalled || !host || !game) return;
+    const aside = document.querySelector("aside");
+    if (!aside) return;
+    window.__terraEconomyDockInstalled = true;
+    const panel = document.createElement("section");
+    panel.className = "panel terra-economy-panel";
+    panel.setAttribute("aria-label", "\u0645\u062E\u0632\u0648\u0646 \u0627\u0644\u0645\u062D\u0627\u0635\u064A\u0644 \u0648\u0627\u0644\u0633\u0648\u0642");
+    panel.innerHTML = '<small class="eyebrow">\u0627\u0642\u062A\u0635\u0627\u062F \u0627\u0644\u0645\u0632\u0631\u0639\u0629</small><h3>\u0627\u0644\u0645\u062E\u0632\u0648\u0646 \u0648\u0627\u0644\u0633\u0648\u0642</h3><div class="terra-crop-stock-grid"><div><span>\u{1F33E}</span><b id="terraStockWheat">0</b><small>\u0642\u0645\u062D</small></div><div><span>\u{1F955}</span><b id="terraStockCarrot">0</b><small>\u062C\u0632\u0631</small></div><div><span>\u{1F383}</span><b id="terraStockPumpkin">0</b><small>\u0642\u0631\u0639</small></div></div><div class="terra-stock-total"><span>\u0625\u062C\u0645\u0627\u0644\u064A \u0627\u0644\u0645\u062E\u0632\u0648\u0646</span><b id="terraStockTotal">0</b></div><button type="button" class="terra-open-market" id="terraOpenMarket">\u{1F4E6} \u0641\u062A\u062D \u0637\u0644\u0628\u0627\u062A \u0627\u0644\u0633\u0648\u0642</button><div id="terraDirectSell"></div><p class="terra-economy-hint">\u0627\u062D\u0635\u062F \u0627\u0644\u0645\u062D\u0627\u0635\u064A\u0644\u060C \u0631\u0627\u0642\u0628 \u0627\u0644\u0643\u0645\u064A\u0627\u062A\u060C \u062B\u0645 \u0633\u0644\u0651\u0645 \u0637\u0644\u0628\u0627\u062A \u0627\u0644\u0632\u0628\u0627\u0626\u0646 \u0644\u062A\u062D\u0635\u0644 \u0639\u0644\u0649 \u0627\u0644\u0645\u0643\u0627\u0641\u0622\u062A.</p>';
+    const legacy = aside.querySelector("#sellCrops")?.closest(".panel");
+    const directSell = legacy && legacy.querySelector("#sellCrops");
+    if (directSell) {
+      directSell.textContent = "\u{1F9FA} \u0628\u064A\u0639 \u0627\u0644\u0645\u062E\u0632\u0648\u0646 \u0645\u0628\u0627\u0634\u0631\u0629";
+      panel.querySelector("#terraDirectSell").appendChild(directSell);
+      legacy.replaceWith(panel);
+    } else aside.appendChild(panel);
+    const open = panel.querySelector("#terraOpenMarket");
+    open.addEventListener("click", function() {
+      const marketButton = host.querySelector(".terra-market-button");
+      if (marketButton) {
+        marketButton.click();
+        return;
+      }
+      say("\u0627\u0644\u0633\u0648\u0642 \u0642\u064A\u062F \u0627\u0644\u062A\u062C\u0647\u064A\u0632\u060C \u062D\u0627\u0648\u0644 \u0628\u0639\u062F \u0644\u062D\u0638\u0629.");
+    });
+    const originalHud = updateHud;
+    updateHud = function() {
+      originalHud();
+      const inventory = game.cropInventory || {};
+      panel.querySelector("#terraStockWheat").textContent = inventory.wheat || 0;
+      panel.querySelector("#terraStockCarrot").textContent = inventory.carrot || 0;
+      panel.querySelector("#terraStockPumpkin").textContent = inventory.pumpkin || 0;
+      panel.querySelector("#terraStockTotal").textContent = game.stock || 0;
+      const enough = Number(game.stock) > 0;
+      open.disabled = !host.querySelector(".terra-market-button");
+      open.setAttribute("aria-disabled", String(!enough));
+    };
+    updateHud();
   })();
   (function installTerraFarmProgression() {
     if (window.__terraFarmProgressionInstalled || !host || !game) return;
