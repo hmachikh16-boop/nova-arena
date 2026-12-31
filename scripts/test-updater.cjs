@@ -69,3 +69,15 @@ assert.doesNotMatch(engine, /applyRuntimeUpdate|window\.location\.reload/, 'farm
 assert.match(main, /ستُفعّل تلقائيًا عند فتح اللعبة القادم/, 'the updater must explain automatic next-launch activation');
 assert.match(main, /current-runtime\.json/, 'the verified runtime pointer must remain the activation source');
 console.log('Farm runtime automatic activation regression checks passed');
+
+
+// The update action must be hidden in expandable settings, never in the game HUD.
+const topbar = index.slice(index.indexOf('<header class="topbar"'), index.indexOf('</header>'));
+assert.doesNotMatch(topbar, /checkUpdates|تحديث اللعبة/, 'the main HUD must not contain an update button');
+assert.match(index, /<details class="settings-details">[\\s\\S]*?id="checkUpdates"/, 'manual update check must be inside expandable game settings');
+assert.match(index, /id="installUpdate"[\\s\\S]*?hidden/, 'program installation action must remain hidden until downloaded');
+assert.match(index, /id="updateStatus"/, 'update status must be shown inside settings');
+assert.doesNotMatch(index, /id="updateToast"/, 'the fixed update banner must be removed from the game screen');
+assert.match(engine, /\$\('#updateStatus'\)/, 'update messages must target the settings status area');
+assert.doesNotMatch(engine, /\$\('#updateToast'\)/, 'update messages must not recreate the floating banner');
+console.log('Update controls settings-only regression checks passed');
