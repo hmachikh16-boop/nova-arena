@@ -176,9 +176,9 @@ assert.match(source, /save\(\);updateHud\(\);render\(\)/, 'tool purchases must s
 console.log('Phase four tool and irrigation regression checks passed.');
 
 
-const orchardNormalize = source.match(/function normalizeTerraFruitOrchard\(raw\) \{[\s\S]*?\n\}/);
-const orchardAdvance = source.match(/function advanceTerraFruitOrchard\(raw\) \{[\s\S]*?\n\}/);
-const orchardHarvest = source.match(/function harvestTerraFruitOrchard\(raw\) \{[\s\S]*?\n\}/);
+const orchardNormalize = source.match(/function normalizeTerraFruitOrchard\(raw\)\s*\{[\s\S]*?\n\}/);
+const orchardAdvance = source.match(/function advanceTerraFruitOrchard\(raw\)\s*\{[\s\S]*?\n\}/);
+const orchardHarvest = source.match(/function harvestTerraFruitOrchard\(raw\)\s*\{[\s\S]*?\n\}/);
 assert.ok(orchardNormalize && orchardAdvance && orchardHarvest, 'fruit orchard gameplay helpers must exist');
 const orchardSandbox = {};
 vm.createContext(orchardSandbox);
