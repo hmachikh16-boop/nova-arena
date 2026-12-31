@@ -3176,13 +3176,13 @@ function farmerInteract(){
  const pos=farmerActor.group.position;
  if(!game.cattleFarmOwned&&Math.hypot(pos.x-cattleFarmPurchasePoint.x,pos.z-cattleFarmPurchasePoint.z)<3.8){
   if(game.money<CATTLE_FARM_COST){say('حضيرة الأبقار للبيع مقابل 650 ذهباً. تحتاج إلى '+(CATTLE_FARM_COST-game.money)+' ذهب إضافي.');return}
-  game.money-=CATTLE_FARM_COST;game.cattleFarmOwned=true;
+  game.money-=CATTLE_FARM_COST;game.cattleFarmOwned=true;game.buildingLevels.cattle=Math.max(1,farmBuildingLevel('cattle'));
   cattleFarm.ranch.visible=true;cattleFarm.sale.visible=false;
   save();updateHud();say('مبروك! أصبحت حضيرة الأبقار ملكك. الحظيرة والمعدات والأبقار أصبحت جاهزة.');return;
  }
  if(!game.pomegranateOrchardOwned&&Math.hypot(pos.x-pomegranatePurchasePoint.x,pos.z-pomegranatePurchasePoint.z)<3.8){
   if(game.money<POMEGRANATE_ORCHARD_COST){say('بستان الرمان للبيع مقابل 450 ذهباً. تحتاج إلى '+(POMEGRANATE_ORCHARD_COST-game.money)+' ذهب إضافي.');return}
-  game.money-=POMEGRANATE_ORCHARD_COST;game.pomegranateOrchardOwned=true;
+  game.money-=POMEGRANATE_ORCHARD_COST;game.pomegranateOrchardOwned=true;game.buildingLevels.orchard=Math.max(1,farmBuildingLevel('orchard'));
   pomegranateOrchard.estate.visible=true;pomegranateOrchard.sale.visible=false;
   save();updateHud();say('مبروك! أصبح بستان الرمان ملكك. فُتح السياج والكوخ والمعدات جاهزة للعمل.');return;
  }
