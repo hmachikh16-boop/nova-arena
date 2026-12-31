@@ -137,7 +137,7 @@ for (const [key,label] of [['dairy','معمل الألبان'],['oilPress','مع
 }
 assert.match(source, /function addProductionWorkshop\(x,z,key\)/, 'new production buildings must have actual 3D models');
 assert.match(source, /game\.animalGoods\.milk-=2;game\.products\.cheese\+=1/, 'dairy must consume milk and create cheese');
-assert.match(source, /game\.cropInventory\.pumpkin-=2;game\.stock=Math\.max\(0,game\.stock-2\);game\.products\.pumpkinOil\+=1/, 'oil press must consume pumpkin stock and create oil');
+assert.match(source, /game\.cropInventory\.pumpkin-=2;game\.stock=Math\.max\(0,game\.stock-2\);game\.stockValue=Math\.max\(0,game\.stockValue-48\);game\.products\.pumpkinOil\+=1/, 'oil press must consume pumpkin stock and create oil');
 assert.match(source, /game\.pomegranates-=2;game\.products\.jam\+=1/, 'jam kitchen must consume orchard fruit and create jam');
 assert.match(source, /game\.pomegranates\+=2\+Math\.max\(0,farmBuildingLevel\('orchard'\)-1\)/, 'owned pomegranate orchard must replenish fruit each game day');
 assert.match(source, /function sellProductionGoods\(key\)/, 'all finished goods must have a real selling transaction');
