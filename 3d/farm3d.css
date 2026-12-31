@@ -244,3 +244,19 @@ body.management-open aside{border:3px solid #d9b66b;border-radius:23px;backgroun
  .fullscreen-quickbar{gap:3px;padding:5px}
  .fullscreen-quickbar button{min-width:33px;padding:5px 4px}
 }
+
+/* Phase 1 — economy-first action panel */
+.terra-economy-panel{border-color:#d9e6b52b;background:linear-gradient(145deg,#314a35,#1a2c21)}
+.terra-economy-panel h3{display:flex;align-items:center;justify-content:space-between}
+.terra-crop-stock-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:10px 0}
+.terra-crop-stock-grid>div{display:grid;justify-items:center;gap:3px;padding:10px 4px;border:1px solid #ffffff18;border-radius:11px;background:#12221988}
+.terra-crop-stock-grid span{font-size:22px}
+.terra-crop-stock-grid b{font-size:17px;color:#f4e5bd;font-variant-numeric:tabular-nums}
+.terra-crop-stock-grid small{font-size:10px;color:#bdc9b5}
+.terra-stock-total{display:flex;justify-content:space-between;align-items:center;padding:8px 10px;margin:7px 0 9px;border-radius:9px;background:#ffffff0b;color:#cbd6c1;font-size:11px}
+.terra-stock-total b{font-size:16px;color:#f2dfad;font-variant-numeric:tabular-nums}
+.terra-open-market{width:100%;border:1px solid #d5e6a1;border-radius:10px;padding:11px;background:linear-gradient(120deg,#d8e8ad,#a8c87d);color:#263b26;font:800 11px Tahoma,sans-serif;cursor:pointer;box-shadow:0 4px 12px #0002;transition:transform .16s ease,filter .16s ease}
+.terra-open-market:hover:not(:disabled){transform:translateY(-2px);filter:brightness(1.06)}
+.terra-open-market:disabled{opacity:.65;cursor:default}
+.terra-economy-hint{margin:8px 2px 0;color:#b8c7ae;font-size:9px;line-height:1.7}
+#sellCrops{border-color:#d5c28a;background:linear-gradient(120deg,#e5d29a,#c5a86c);color:#3b321f}
