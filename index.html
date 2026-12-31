@@ -4,7 +4,7 @@
 <body>
 <div class="shell">
 <header class="topbar"><div class="brand"><span>🌿</span><div><small>حياة تنمو معك</small><h1>أرض الحياة <b>TERRA VERDE 3D</b></h1></div></div>
-<div class="header-meta"><span id="season">🌷 الربيع</span><span id="weather">☀️ مشمس</span></div><div class="resources"><span>🪙 <b id="gold">100</b></span><span>🌰 <b id="seeds">10</b></span><span>🧺 <b id="stock">0</b></span></div><button id="toggleManagement" type="button">⚙ إدارة</button><button id="checkUpdates" class="update-button">↻ تحديث اللعبة</button></header>
+<div class="header-meta"><span id="season">🌷 الربيع</span><span id="weather">☀️ مشمس</span></div><div class="resources"><span>🪙 <b id="gold">100</b></span><span>🌰 <b id="seeds">10</b></span><span>🧺 <b id="stock">0</b></span></div><button id="toggleManagement" type="button">⚙ إدارة</button></header>
 <main>
 <section class="world-column"><div class="world-top"><div><small>مزرعتك ثلاثية الأبعاد</small><h2>وادي الخُضرة</h2></div><div class="day-chip" id="dayLabel">اليوم 1 · الربيع</div></div>
 <div class="viewport"><div id="stage"></div><div class="scene-label">المزرعة الرئيسية <small>عالم ثلاثي الأبعاد قابل للاستكشاف</small></div><div class="camera-hint">اضغط على الأرض لاختيار المربع كاملاً · عجلة الفأرة للتقريب</div><div id="toast" role="status">اضغط على الأرض لاختيار المزرعة كاملة، ثم اختر المهمة.</div><div class="fullscreen-quickbar" aria-label="اختصارات المزرعة">
@@ -27,12 +27,13 @@
 <section class="panel"><small class="eyebrow">الحظيرة</small><h3>الحيوانات</h3><div class="animal-shop"><button data-buy-animal="chicken">🐔<b>دجاجة</b><small>60 ذهب</small></button><button data-buy-animal="sheep">🐑<b>خروف</b><small>130 ذهب</small></button><button data-buy-animal="cow">🐄<b>بقرة</b><small>180 ذهب</small></button></div><div id="animalList" class="animal-list"><p class="empty">لا توجد حيوانات بعد.</p></div><div class="animal-resources"><span>🐾 <b id="animalCount">0</b></span><span>🌾 علف <b id="feedCount">0</b></span></div><div class="button-row"><button id="buyFeed" class="action">＋ شراء علف · 20</button><button id="feedAnimals" class="action">🌾 إطعام</button></div><div class="goods"><span>🥚 <b id="eggs">0</b></span><span>🥛 <b id="milk">0</b></span><span>🧶 <b id="wool">0</b></span><button id="sellGoods" class="action small-action">بيع</button></div></section>
 <section class="panel"><small class="eyebrow">اقتصاد المزرعة</small><h3>المخزن</h3><button id="sellCrops" class="action wide">🧺 بيع المحصول المخزن</button></section>
 <button id="nextDay" class="next-day">🌅 إنهاء اليوم والانتقال لليوم التالي</button><button id="saveButton" class="save-button">💾 حفظ التقدم الآن</button>
+<details class="settings-details"><summary>⚙ إعدادات اللعبة</summary><div class="settings-update-controls"><button id="checkUpdates" class="update-button" type="button">↻ فحص التحديثات</button><p id="updateStatus" class="update-status" role="status" hidden>لم يتم فحص التحديثات بعد.</p><button id="installUpdate" class="settings-install-button" type="button" hidden>إعادة التشغيل وتثبيت تحديث البرنامج</button></div></details>
 <p class="offline-note">محرك 3D محلي داخل التطبيق. بيانات المزرعة القديمة محفوظة في نفس ملف الحفظ.</p>
 </aside>
 </main>
 <footer><span>🌿 Terra Verde</span><span>كل يوم فرصة لشيء جديد</span><span>إصدار محرك 3D</span></footer>
 </div>
-<div id="updateToast" class="update-toast" role="status"><span id="updateText">حالة التحديث</span><button id="installUpdate" hidden>إعادة التشغيل وتثبيت تحديث البرنامج</button></div>
+
 <script>
 (async function loadFarm3dRuntime(){
   const stage=document.getElementById('stage');
