@@ -160,7 +160,7 @@ assert.equal(toolsSandbox.irrigate(plots,0,p=>p.ripe),0,'level zero must not aut
 assert.equal(toolsSandbox.irrigate(plots,1,p=>p.ripe),12,'level one must water at most twelve unripe crops');
 assert.equal(plots.filter(p=>p.water===1).length,12,'level one must actually mark watered crops');
 assert.equal(plots[2].water,0,'ripe crops must not consume irrigation capacity');
-assert.equal(toolsSandbox.irrigate(plots,2,p=>p.ripe),7,'level two must water every remaining unripe crop');
+const allPlots = Array.from({length:20}, (_,i)=>({crop:true,water:0,ripe:i===2}));\nassert.equal(toolsSandbox.irrigate(allPlots,2,p=>p.ripe),19,'level two must water every unripe crop');\nassert.equal(allPlots[2].water,0,'level two must leave ripe crops untouched');
 assert.equal(toolsSandbox.compost(0),35,'base compost must restore 35 fertility');
 assert.equal(toolsSandbox.compost(1),50,'first fertilizer upgrade must restore 50 fertility');
 assert.equal(toolsSandbox.compost(2),65,'second fertilizer upgrade must restore 65 fertility');
